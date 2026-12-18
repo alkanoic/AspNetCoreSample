@@ -129,6 +129,12 @@ dotnet run --project src/AspNetCoreSample.AppHost   # Aspire オーケストレ�
 - ブランチは不要になったら削除する。
 - 例外的に hotfix 等で直接 push が必要な場合は、事前に明示的な承認を得ること。
 
+## 作業場所（worktree）
+
+- エージェントは作業を必ず git worktree 上で行い、**メイン worktree（リポジトリ本体のチェックアウト）は触らない**。
+- 作業開始前に `worktree-session.sh` などで `../<name>/` に worktree（ブランチ `feat/<name>`）を作成し、その中で編集・ビルド・テストを行う。
+- 作業が終われば worktree を削除する（`git worktree remove <path>` 等）。メイン worktree に未コミットの変更を残さない。
+
 ## 生成物の扱い
 - `src/CodeGen/Outputs/**`, `src/CodeGen.Result/**`, `src/CodeGen.Result.Kiota/**` はテスト生成である。テンプレート変更時は再生成して `Outputs` をビルド可能に保つこと。
 - 自動生成・生成テンプレート・SBOM・playwright-report は手で編集しない。
