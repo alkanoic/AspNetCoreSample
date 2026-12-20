@@ -1,6 +1,6 @@
 # Web API 処理方式
 
-`src/AspNetCoreSample.WebApi/` の実装規則を定める。Controller は使わず、Minimal API で実装する。
+[アーキテクチャ概要](index.md) のうち、`src/AspNetCoreSample.WebApi/` の実装規則を定める。Controller は使わず、Minimal API で実装する。
 
 ## 方針
 

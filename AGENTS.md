@@ -32,7 +32,7 @@
 
 ## 処理方式（実装規則）
 
-- WebApi は **Minimal API**（`Endpoints/`、`TypedResults`、XML コメント必須）で実装する。詳細は `docs/processing-method/webapi.md` に従うこと。
+- WebApi は **Minimal API**（`Endpoints/`、`TypedResults`、XML コメント必須）で実装する。詳細は `docs/architecture/webapi.md` に従うこと。
 
 ## ビルド
 

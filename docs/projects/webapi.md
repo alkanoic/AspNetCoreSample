@@ -1,6 +1,6 @@
 # Web API
 
-`AspNetCoreSample.WebApi` は RESTful API を提供する ASP.NET Core Minimal API アプリケーションです。実装規則は [Web API 処理方式](../processing-method/webapi.md) を参照してください。
+`AspNetCoreSample.WebApi` は RESTful API を提供する ASP.NET Core Minimal API アプリケーションです。実装規則は [Web API 処理方式](../architecture/webapi.md) を参照してください。
 
 ## 起動
 

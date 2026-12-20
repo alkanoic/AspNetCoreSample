@@ -1,6 +1,6 @@
 nav:
   - index.md
-  - architecture.md
+  - アーキテクチャ: architecture
   - 設計書: design
   - プロジェクト構成: projects
   - 開発ガイド: development

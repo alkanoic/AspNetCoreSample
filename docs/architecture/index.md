@@ -53,6 +53,7 @@ graph TB
 - 多言語対応（ja / en）
 - FluentValidation による入力検証
 - SignalR Hub（QR コードリレー）
+- 実装規則は [Web API 処理方式](webapi.md) を参照
 
 ### gRPC サービス (`AspNetCoreSample.Grpc`)
 
@@ -102,6 +103,16 @@ sequenceDiagram
 - **Web API**: JWT Bearer 認証
 - **NuxtSample**: keycloak-js（SPA）
 - **動的ポリシー**: `CustomAuthorizationPolicyProvider` が DB からポリシーを動的解決
+
+## 処理方式
+
+アプリケーションごとの実装方式と、守るべき規則を定める。新規実装と修正は、この規則へ合わせること。規則を変える場合は、実装と同じ変更で文書も更新する。
+
+| 文書 | 対象 |
+| ---- | ---- |
+| [Web API 処理方式](webapi.md) | `src/AspNetCoreSample.WebApi/`（Minimal API） |
+
+各 API の仕様は [API ドキュメント](../api/overview.md) を参照する。ここには構成と実装方式だけを書く。
 
 ## 横断的関心事
 
