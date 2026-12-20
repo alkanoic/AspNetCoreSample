@@ -219,3 +219,4 @@ volumes:
   opencode-config:
   opencode-cache:
   opencode-bin:
+  claude-config:
