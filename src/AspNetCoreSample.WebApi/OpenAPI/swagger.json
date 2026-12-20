@@ -46,25 +46,17 @@
         },
         "responses": {
           "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
+            "description": ""
           }
         }
       }
     },
-    "/api/DbAccess": {
-      "get": {
+    "/api/Validation": {
+      "post": {
         "tags": [
-          "DbAccess"
+          "Validation"
         ],
-        "operationId": "DbAccess_Get",
+        "operationId": "Validation_Post",
         "parameters": [
           {
             "name": "Accept-Language",
@@ -85,1274 +77,23 @@
             "nullable": true
           }
         ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Name"
-                  }
-                }
+        "requestBody": {
+          "x-name": "data",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputData"
               }
             }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
           }
         }
-      },
-      "post": {
-        "tags": [
-          "DbAccess"
-        ],
-        "operationId": "DbAccess_Post",
-        "parameters": [
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "requestBody": {
-          "x-name": "name",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Name"
-              }
-            }
-          },
-          "required": true,
-          "x-position": 1
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/Keycloak/FetchUser": {
-      "get": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "ユーザー情報を取得",
-        "operationId": "Keycloak_FetchUser",
-        "parameters": [
-          {
-            "name": "username",
-            "in": "query",
-            "description": "ユーザー名",
-            "schema": {
-              "type": "string"
-            },
-            "x-position": 1
-          },
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/Keycloak/CreateUser": {
-      "post": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "ユーザーを作成する（認証済みユーザー用）",
-        "operationId": "Keycloak_CreateUser",
-        "parameters": [
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "requestBody": {
-          "x-name": "input",
-          "description": "ユーザー情報",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateUserInput"
-              }
-            }
-          },
-          "required": true,
-          "x-position": 1
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/Keycloak/CreateUserAdmin": {
-      "post": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "ユーザーを作成する（管理者権限で実行・認証不要）",
-        "operationId": "Keycloak_CreateUserAdmin",
-        "parameters": [
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "requestBody": {
-          "x-name": "input",
-          "description": "ユーザー情報",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateUserInput"
-              }
-            }
-          },
-          "required": true,
-          "x-position": 1
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/Keycloak/UpdateUser": {
-      "put": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "ユーザー情報を更新する",
-        "operationId": "Keycloak_UpdateUser",
-        "parameters": [
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "requestBody": {
-          "x-name": "input",
-          "description": "ユーザー情報",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateUserInput"
-              }
-            }
-          },
-          "required": true,
-          "x-position": 1
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/Keycloak/UpdateUserByUsername": {
-      "put": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "ユーザー情報を更新する\nユーザー名で更新する",
-        "operationId": "Keycloak_UpdateUserByUsername",
-        "parameters": [
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "requestBody": {
-          "x-name": "input",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateUserByUsernameInput"
-              }
-            }
-          },
-          "required": true,
-          "x-position": 1
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/Keycloak/ChangePassword": {
-      "put": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "ユーザーのパスワードを変更する",
-        "operationId": "Keycloak_ChangePassword",
-        "parameters": [
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "requestBody": {
-          "x-name": "input",
-          "description": "パスワード情報",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChangePasswordInput"
-              }
-            }
-          },
-          "required": true,
-          "x-position": 1
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/Keycloak/ChangePasswordByUsername": {
-      "put": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "ユーザーのパスワードを変更する",
-        "operationId": "Keycloak_ChangePasswordByUsername",
-        "parameters": [
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "requestBody": {
-          "x-name": "input",
-          "description": "パスワード情報",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChangePasswordByUsernameInput"
-              }
-            }
-          },
-          "required": true,
-          "x-position": 1
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/Keycloak/ResetPasswordByEmail": {
-      "put": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "ユーザーのパスワードをリセットするためのメールを送信",
-        "operationId": "Keycloak_ResetPasswordByEmail",
-        "parameters": [
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "requestBody": {
-          "x-name": "input",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResetPasswordByEmailInput"
-              }
-            }
-          },
-          "required": true,
-          "x-position": 1
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/Keycloak/ResetPasswordByEmailByUsername": {
-      "put": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "ユーザー名でユーザーのパスワードをリセットするためのメールを送信",
-        "operationId": "Keycloak_ResetPasswordByEmailByUsername",
-        "parameters": [
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "requestBody": {
-          "x-name": "input",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResetPasswordByEmailByUsernameInput"
-              }
-            }
-          },
-          "required": true,
-          "x-position": 1
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/Keycloak/DeleteUser/{userId}": {
-      "delete": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "ユーザーを削除する",
-        "operationId": "Keycloak_DeleteUser",
-        "parameters": [
-          {
-            "name": "userId",
-            "in": "path",
-            "required": true,
-            "description": "ユーザーID",
-            "schema": {
-              "type": "string"
-            },
-            "x-position": 1
-          },
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/Keycloak/DeleteUserByUsername/{username}": {
-      "delete": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "ユーザー名でユーザーを削除する",
-        "operationId": "Keycloak_DeleteUserByUsername",
-        "parameters": [
-          {
-            "name": "username",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "x-position": 1
-          },
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/Keycloak/FetchRoles": {
-      "get": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "Realmに登録されているロール一覧を取得",
-        "operationId": "Keycloak_FetchRoles",
-        "parameters": [
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/Keycloak/FetchUserRoleMappings": {
-      "get": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "ユーザーに登録されているロール一覧を取得",
-        "operationId": "Keycloak_FetchUserRoleMappings",
-        "parameters": [
-          {
-            "name": "userId",
-            "in": "query",
-            "description": "ユーザーID",
-            "schema": {
-              "type": "string"
-            },
-            "x-position": 1
-          },
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/Keycloak/AddUserRoleMapping": {
-      "post": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "ユーザーにロールをアタッチする",
-        "operationId": "Keycloak_AddUserRoleMapping",
-        "parameters": [
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "requestBody": {
-          "x-name": "input",
-          "description": "ユーザーとロール情報",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AddUserRoleMappingInput"
-              }
-            }
-          },
-          "required": true,
-          "x-position": 1
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/Keycloak/DeleteUserRoleMapping": {
-      "delete": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "ユーザーからロールをデタッチする",
-        "operationId": "Keycloak_DeleteUserRoleMapping",
-        "parameters": [
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "requestBody": {
-          "x-name": "input",
-          "description": "ユーザーとロール情報",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DeleteUserRoleMappingInput"
-              }
-            }
-          },
-          "required": true,
-          "x-position": 1
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/Keycloak/FetchClients": {
-      "get": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "Client一覧を取得する",
-        "operationId": "Keycloak_FetchClients",
-        "parameters": [
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/Keycloak/FetchClient": {
-      "get": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "ClientをClientIdで検索して取得する",
-        "operationId": "Keycloak_FetchClient",
-        "parameters": [
-          {
-            "name": "clientId",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            },
-            "x-position": 1
-          },
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/Keycloak/FetchClientRoles": {
-      "get": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "Client-Roleの一覧を取得する",
-        "operationId": "Keycloak_FetchClientRoles",
-        "parameters": [
-          {
-            "name": "clientUuid",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            },
-            "x-position": 1
-          },
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/Keycloak/FetchUserClientRoles": {
-      "get": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "ユーザーに紐づくClient-Roleを取得する",
-        "operationId": "Keycloak_FetchUserClientRoles",
-        "parameters": [
-          {
-            "name": "userId",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            },
-            "x-position": 1
-          },
-          {
-            "name": "clientUuid",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            },
-            "x-position": 2
-          },
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/Keycloak/AddUserClientRoleMappings": {
-      "post": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "ユーザーにClient-Roleをアタッチする",
-        "operationId": "Keycloak_AddUserClientRoleMappings",
-        "parameters": [
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "requestBody": {
-          "x-name": "input",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AddUserClientRoleMappingInput"
-              }
-            }
-          },
-          "required": true,
-          "x-position": 1
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/Keycloak/DeleteUserClientRoleMapping": {
-      "delete": {
-        "tags": [
-          "Keycloak"
-        ],
-        "summary": "ユーザーからClient-Roleをデタッチする",
-        "operationId": "Keycloak_DeleteUserClientRoleMapping",
-        "parameters": [
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "requestBody": {
-          "x-name": "input",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DeleteUserClientRoleMappingInput"
-              }
-            }
-          },
-          "required": true,
-          "x-position": 1
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
       }
     },
     "/api/Simple": {
@@ -1534,392 +275,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/Token/Auth": {
-      "post": {
-        "tags": [
-          "Token"
-        ],
-        "summary": "Keycloakによる認証を行う",
-        "operationId": "Token_Auth",
-        "parameters": [
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "requestBody": {
-          "x-name": "request",
-          "description": "ユーザ名およびパスワード",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TokenRequest"
-              }
-            }
-          },
-          "required": true,
-          "x-position": 1
-        },
-        "responses": {
-          "200": {
-            "description": "AccessTokenおよびRefreshTokenの取得",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/Token/RefreshToken": {
-      "post": {
-        "tags": [
-          "Token"
-        ],
-        "summary": "RefreshTokenを使用してAccessTokenを更新する",
-        "operationId": "Token_RefreshToken",
-        "parameters": [
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "requestBody": {
-          "x-name": "request",
-          "description": "RefreshToken",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateTokenRequest"
-              }
-            }
-          },
-          "required": true,
-          "x-position": 1
-        },
-        "responses": {
-          "200": {
-            "description": "AccessTokenおよびRefreshTokenの取得",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/Token/RevokeToken": {
-      "post": {
-        "tags": [
-          "Token"
-        ],
-        "summary": "RefreshTokenを無効化する",
-        "operationId": "Token_RevokeToken",
-        "parameters": [
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "requestBody": {
-          "x-name": "request",
-          "description": "RefreshToken",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RevokeTokenRequest"
-              }
-            }
-          },
-          "required": true,
-          "x-position": 1
-        },
-        "responses": {
-          "200": {
-            "description": "なし",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/TokenTest/Sample": {
-      "get": {
-        "tags": [
-          "TokenTest"
-        ],
-        "operationId": "TokenTest_Sample",
-        "parameters": [
-          {
-            "name": "sample",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            },
-            "x-position": 1
-          },
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/TokenTest/SampleUser": {
-      "get": {
-        "tags": [
-          "TokenTest"
-        ],
-        "operationId": "TokenTest_SampleUser",
-        "parameters": [
-          {
-            "name": "sample",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            },
-            "x-position": 1
-          },
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/TokenTest/SampleAdmin": {
-      "get": {
-        "tags": [
-          "TokenTest"
-        ],
-        "operationId": "TokenTest_SampleAdmin",
-        "parameters": [
-          {
-            "name": "sample",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            },
-            "x-position": 1
-          },
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ]
-      }
-    },
-    "/api/Validation": {
-      "post": {
-        "tags": [
-          "Validation"
-        ],
-        "operationId": "Validation_Post",
-        "parameters": [
-          {
-            "name": "Accept-Language",
-            "in": "header",
-            "required": true,
-            "description": "Language preference for the response.",
-            "schema": {
-              "type": "string",
-              "items": {
-                "type": "string"
-              },
-              "enum": [
-                "ja-JP",
-                "en-US"
-              ]
-            },
-            "default": "ja-JP",
-            "nullable": true
-          }
-        ],
-        "requestBody": {
-          "x-name": "data",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/InputData"
-              }
-            }
-          },
-          "required": true,
-          "x-position": 1
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
+            "description": ""
           }
         }
       }
@@ -2016,6 +372,1398 @@
           }
         }
       }
+    },
+    "/api/Token/Auth": {
+      "post": {
+        "tags": [
+          "Token"
+        ],
+        "operationId": "Token_Auth",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "requestBody": {
+          "x-name": "request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/Token/RefreshToken": {
+      "post": {
+        "tags": [
+          "Token"
+        ],
+        "operationId": "Token_RefreshToken",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "requestBody": {
+          "x-name": "request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTokenRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/Token/RevokeToken": {
+      "post": {
+        "tags": [
+          "Token"
+        ],
+        "operationId": "Token_RevokeToken",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "requestBody": {
+          "x-name": "request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeTokenRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/TokenTest/Sample": {
+      "get": {
+        "tags": [
+          "TokenTest"
+        ],
+        "operationId": "TokenTest_Sample",
+        "parameters": [
+          {
+            "name": "sample",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/TokenTest/SampleUser": {
+      "get": {
+        "tags": [
+          "TokenTest"
+        ],
+        "operationId": "TokenTest_SampleUser",
+        "parameters": [
+          {
+            "name": "sample",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/TokenTest/SampleAdmin": {
+      "get": {
+        "tags": [
+          "TokenTest"
+        ],
+        "operationId": "TokenTest_SampleAdmin",
+        "parameters": [
+          {
+            "name": "sample",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/DbAccess": {
+      "get": {
+        "tags": [
+          "DbAccess"
+        ],
+        "operationId": "DbAccess_Get",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Name"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "DbAccess"
+        ],
+        "operationId": "DbAccess_Post",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "requestBody": {
+          "x-name": "name",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Name"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/Keycloak/FetchUser": {
+      "get": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_FetchUser",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/Keycloak/CreateUser": {
+      "post": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_CreateUser",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "requestBody": {
+          "x-name": "input",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserInput"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/Keycloak/CreateUserAdmin": {
+      "post": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_CreateUserAdmin",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "requestBody": {
+          "x-name": "input",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserInput"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/Keycloak/UpdateUser": {
+      "put": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_UpdateUser",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "requestBody": {
+          "x-name": "input",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserInput"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/Keycloak/UpdateUserByUsername": {
+      "put": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_UpdateUserByUsername",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "requestBody": {
+          "x-name": "input",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserByUsernameInput"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/Keycloak/ChangePassword": {
+      "put": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_ChangePassword",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "requestBody": {
+          "x-name": "input",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordInput"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/Keycloak/ChangePasswordByUsername": {
+      "put": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_ChangePasswordByUsername",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "requestBody": {
+          "x-name": "input",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordByUsernameInput"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/Keycloak/ResetPasswordByEmail": {
+      "put": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_ResetPasswordByEmail",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "requestBody": {
+          "x-name": "input",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordByEmailInput"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/Keycloak/ResetPasswordByEmailByUsername": {
+      "put": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_ResetPasswordByEmailByUsername",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "requestBody": {
+          "x-name": "input",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordByEmailByUsernameInput"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/Keycloak/DeleteUser/{userId}": {
+      "delete": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_DeleteUser",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/Keycloak/DeleteUserByUsername/{username}": {
+      "delete": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_DeleteUserByUsername",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/Keycloak/FetchRoles": {
+      "get": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_FetchRoles",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/Keycloak/FetchUserRoleMappings": {
+      "get": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_FetchUserRoleMappings",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/Keycloak/AddUserRoleMapping": {
+      "post": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_AddUserRoleMapping",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "requestBody": {
+          "x-name": "input",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddUserRoleMappingInput"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/Keycloak/DeleteUserRoleMapping": {
+      "delete": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_DeleteUserRoleMapping",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "requestBody": {
+          "x-name": "input",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteUserRoleMappingInput"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/Keycloak/FetchClients": {
+      "get": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_FetchClients",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/Keycloak/FetchClient": {
+      "get": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_FetchClient",
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/Keycloak/FetchClientRoles": {
+      "get": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_FetchClientRoles",
+        "parameters": [
+          {
+            "name": "clientUuid",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/Keycloak/FetchUserClientRoles": {
+      "get": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_FetchUserClientRoles",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "clientUuid",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 2
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/Keycloak/AddUserClientRoleMappings": {
+      "post": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_AddUserClientRoleMappings",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "requestBody": {
+          "x-name": "input",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddUserClientRoleMappingInput"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
+    },
+    "/api/Keycloak/DeleteUserClientRoleMapping": {
+      "delete": {
+        "tags": [
+          "Keycloak"
+        ],
+        "operationId": "Keycloak_DeleteUserClientRoleMapping",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": true,
+            "description": "Language preference for the response.",
+            "schema": {
+              "type": "string",
+              "items": {
+                "type": "string"
+              },
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ]
+            },
+            "default": "ja-JP",
+            "nullable": true
+          }
+        ],
+        "requestBody": {
+          "x-name": "input",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteUserClientRoleMappingInput"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -2028,6 +1776,106 @@
         ],
         "properties": {
           "qrCode": {
+            "type": "string"
+          }
+        }
+      },
+      "InputData": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "stringValue": {
+            "type": "string",
+            "nullable": true
+          },
+          "numberValue": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dateValue": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SimpleOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "output": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "SimpleInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "input": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "WeatherForecast": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "temperatureC": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "temperatureF": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "summary": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "TokenRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "userName",
+          "password"
+        ],
+        "properties": {
+          "userName": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
+      "UpdateTokenRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "refreshToken"
+        ],
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          }
+        }
+      },
+      "RevokeTokenRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "refreshToken"
+        ],
+        "properties": {
+          "refreshToken": {
             "type": "string"
           }
         }
@@ -2342,106 +2190,6 @@
             "items": {
               "$ref": "#/components/schemas/DeleteUserRoleMappingInputDetail"
             }
-          }
-        }
-      },
-      "SimpleOutput": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "output": {
-            "type": "string",
-            "nullable": true
-          }
-        }
-      },
-      "SimpleInput": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "input": {
-            "type": "string",
-            "nullable": true
-          }
-        }
-      },
-      "TokenRequest": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "userName",
-          "password"
-        ],
-        "properties": {
-          "userName": {
-            "type": "string"
-          },
-          "password": {
-            "type": "string"
-          }
-        }
-      },
-      "UpdateTokenRequest": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "refreshToken"
-        ],
-        "properties": {
-          "refreshToken": {
-            "type": "string"
-          }
-        }
-      },
-      "RevokeTokenRequest": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "refreshToken"
-        ],
-        "properties": {
-          "refreshToken": {
-            "type": "string"
-          }
-        }
-      },
-      "InputData": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "stringValue": {
-            "type": "string",
-            "nullable": true
-          },
-          "numberValue": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "dateValue": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "WeatherForecast": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "date": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "temperatureC": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "temperatureF": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "summary": {
-            "type": "string",
-            "nullable": true
           }
         }
       }

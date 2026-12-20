@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 
 using AspNetCoreSample.DataModel.Models;
 using AspNetCoreSample.WebApi;
+using AspNetCoreSample.WebApi.Endpoints;
 using AspNetCoreSample.WebApi.Hubs;
 using AspNetCoreSample.WebApi.Logging;
 using AspNetCoreSample.WebApi.Options;
@@ -37,8 +38,6 @@ try
     builder.AddServiceDefaults();
 
     // Add services to the container.
-    builder.Services.AddControllers();
-
     var connectionString = builder.Configuration.GetConnectionString("Default") ?? "";
     builder.Services.AddDbContext<SampleContext>(
         options => options.UseNpgsql(connectionString));
@@ -48,6 +47,8 @@ try
     var keycloakSection = builder.Configuration.GetSection(nameof(KeycloakOptions));
     builder.Services.Configure<KeycloakOptions>(keycloakSection);
     var keycloakOptions = keycloakSection.Get<KeycloakOptions>()!;
+
+    builder.Services.AddScoped<DbAccessHandler>();
 
     builder.Services.AddSignalR();
 
@@ -180,7 +181,15 @@ try
         }
     });
 
-    app.MapControllers();
+    // Minimal API エンドポイント
+    app.MapSimpleEndpoints();
+    app.MapQrCodeEndpoints();
+    app.MapWeatherForecastEndpoints();
+    app.MapTokenEndpoints();
+    app.MapTokenTestEndpoints();
+    app.MapValidationEndpoints();
+    app.MapDbAccessEndpoints();
+    app.MapKeycloakEndpoints();
 
     app.MapHub<QrCodeHub>("/qrcodeHub");
 

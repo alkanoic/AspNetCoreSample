@@ -27,15 +27,15 @@ Authorization: Bearer <token>
 
 | メソッド | パス | コントローラー | 認証 |
 | ------- | ---- | ------------- | ---- |
-| GET/POST | `/api/Keycloak/*` | KeycloakController | 管理者 |
-| POST | `/api/Token/auth` | TokenController | 不要 |
-| POST | `/api/Token/refresh` | TokenController | 不要 |
-| POST | `/api/Token/revoke` | TokenController | 不要 |
-| GET/POST/PUT/DELETE | `/api/DbAccess/*` | DbAccessController | 要 |
-| GET/POST | `/api/Simple/*` | SimpleController | 一部不要 |
-| POST | `/api/Validation` | ValidationController | 不要 |
-| GET | `/api/WeatherForecast` | WeatherForecastController | 不要 |
-| POST | `/api/QrCode` | QrCodeController | 不要 |
+| GET/POST | `/api/Keycloak/*` | `KeycloakEndpoints` | 管理者 |
+| POST | `/api/Token/auth` | `TokenEndpoints` | 不要 |
+| POST | `/api/Token/refresh` | `TokenEndpoints` | 不要 |
+| POST | `/api/Token/revoke` | `TokenEndpoints` | 不要 |
+| GET/POST/PUT/DELETE | `/api/DbAccess/*` | `DbAccessEndpoints` | 要 |
+| GET/POST | `/api/Simple/*` | `SimpleEndpoints` | 一部不要 |
+| POST | `/api/Validation` | `ValidationEndpoints` | 不要 |
+| GET | `/api/WeatherForecast` | `WeatherForecastEndpoints` | 不要 |
+| POST | `/api/QrCode` | `QrCodeEndpoints` | 不要 |
 
 ## エラーレスポンス
 

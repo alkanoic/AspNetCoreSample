@@ -1,30 +1,29 @@
-using AspNetCoreSample.WebApi;
-
 using FluentValidation;
-using FluentValidation.Results;
 
-using Microsoft.AspNetCore.Mvc;
+namespace AspNetCoreSample.WebApi.Endpoints;
 
-namespace AspNetCoreSample.WebApi.Controllers;
-
-[ApiController]
-[Route("api/[controller]")]
-public class ValidationController : ControllerBase
+/// <summary>
+/// FluentValidation 動作確認用エンドポイント（/api/Validation）
+/// </summary>
+public static class ValidationEndpoints
 {
-    [HttpPost]
-    public IActionResult Post([FromBody] InputData data)
+    public static IEndpointRouteBuilder MapValidationEndpoints(this IEndpointRouteBuilder app)
     {
-        var validator = new InputDataValidator();
-        var validationResult = validator.Validate(data);
+        app.MapPost("/api/Validation", Post).WithName("Validation_Post").WithTags("Validation");
+        return app;
+    }
+
+    private static IResult Post(InputData data)
+    {
+        var validationResult = new InputDataValidator().Validate(data);
 
         if (!validationResult.IsValid)
         {
-            return BadRequest(CommonValidation.GetValidationErrors(validationResult));
+            return Results.BadRequest(CommonValidation.GetValidationErrors(validationResult));
         }
 
-        return Ok();
+        return Results.Ok();
     }
-
 }
 
 public class InputData
