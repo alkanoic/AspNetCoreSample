@@ -15,7 +15,7 @@
 | パス | 内容 |
 | ---- | ---- |
 | `src/AspNetCoreSample.Mvc/` | MVC+Razor、Vue/Lit/Htmx/SignalR/QrCode/Vite/Bootstrap/Blazor コンポーネント等のデモ実装 |
-| `src/AspNetCoreSample.WebApi/` | REST API（NSwag / Keycloak 認証・管理 API・CORS / gRPC は別） |
+| `src/AspNetCoreSample.WebApi/` | REST API（標準 OpenAPI / Keycloak 認証・管理 API・CORS / gRPC は別） |
 | `src/AspNetCoreSample.Grpc/` | gRPC サービス（Reflection 有効、`Protos/greet.proto`） |
 | `src/AspNetCoreSample.ServiceDefaults/` | Aspire 共有設定（OpenTelemetry / リカバリ / Service Discovery） |
 | `src/AspNetCoreSample.AppHost/` | Aspire オーケストレータ |
@@ -29,6 +29,10 @@
 | `.github/workflows/` | Azure デプロイ（main.yml でテスト成功時のみデプロイ） |
 | `.devcontainer/`, `keycloak/`, `localstack/`, `sbom/` | 開発環境・Keycloak 設定・Lambda 局所テスト・CycloneDX SBOM |
 | `.agents/skills/`, `skills-lock.json` | Agent Skills（自製 + 公式を混在）。`.agents/skills/` は Claude/Cursor/Codex/opencode 共通の汎用フォルダ、`skills-lock.json` で公式スキルのバージョン管理 |
+
+## 処理方式（実装規則）
+
+- WebApi は **Minimal API**（`Endpoints/`、`TypedResults`、XML コメント必須）で実装する。詳細は `docs/architecture/webapi.md` に従うこと。
 
 ## ビルド
 
@@ -78,7 +82,7 @@ dotnet test tests/AspNetCoreSample.Mvc.Container.Test     # Docker ビルド + M
 ```bash
 # ミドル（DB/Redis/Keycloak）は devcontainer の docker compose で起動済み想定
 dotnet run --project src/AspNetCoreSample.Mvc      # https://localhost:7079
-dotnet run --project src/AspNetCoreSample.WebApi    # https://localhost:7036 (swagger /swagger)
+dotnet run --project src/AspNetCoreSample.WebApi    # https://localhost:7036 (OpenAPI JSON /swagger/v1/swagger.json)
 dotnet run --project src/AspNetCoreSample.Grpc      # gRPC (ポートは launchSettings 参照)
 dotnet run --project src/AspNetCoreSample.AppHost   # Aspire オーケストレータ（Mvc+WebApi+Postgres を一括起動）
 ```

@@ -1,28 +1,27 @@
 # Web API
 
-`AspNetCoreSample.WebApi` は RESTful API を提供する ASP.NET Core Web API アプリケーションです。
+`AspNetCoreSample.WebApi` は RESTful API を提供する ASP.NET Core Minimal API アプリケーションです。実装規則は [Web API 処理方式](../architecture/webapi.md) を参照してください。
 
 ## 起動
 
 ```bash
 dotnet run --project src/AspNetCoreSample.WebApi
 # https://localhost:7036
-# Swagger UI: https://localhost:7036/swagger
-# ReDoc: https://localhost:7036/api-docs
+# OpenAPI JSON: https://localhost:7036/swagger/v1/swagger.json
 ```
 
-## コントローラー一覧
+## エンドポイント一覧
 
-| コントローラー | パス | 説明 |
-| -------------- | ---- | ---- |
-| `KeycloakController` | `/api/Keycloak` | Keycloak 管理 API（ユーザー CRUD、ロール、クライアント、パスワード管理） |
-| `TokenController` | `/api/Token` | Keycloak トークン認証・リフレッシュ・失効 |
-| `TokenTestController` | `/api/TokenTest` | トークンテストエンドポイント |
-| `DbAccessController` | `/api/DbAccess` | EF Core CRUD（`Name` エンティティ） |
-| `SimpleController` | `/api/Simple` | 簡易 I/O、多言語対応デモ |
-| `ValidationController` | `/api/Validation` | FluentValidation デモ |
-| `WeatherForecastController` | `/api/WeatherForecast` | 標準 Weather Forecast API |
-| `QrCodeController` | `/api/QrCode` | SignalR QR コードリレー |
+| エンドポイント定義（`Endpoints/`） | パス | 説明 |
+| ---------------------------------- | ---- | ---- |
+| `KeycloakEndpoints` | `/api/Keycloak` | Keycloak 管理 API（ユーザー CRUD、ロール、クライアント、パスワード管理） |
+| `TokenEndpoints` | `/api/Token` | Keycloak トークン認証・リフレッシュ・失効 |
+| `TokenTestEndpoints` | `/api/TokenTest` | トークンテストエンドポイント |
+| `DbAccessEndpoints` | `/api/DbAccess` | EF Core CRUD（`Name` エンティティ） |
+| `SimpleEndpoints` | `/api/Simple` | 簡易 I/O、多言語対応デモ |
+| `ValidationEndpoints` | `/api/Validation` | FluentValidation デモ |
+| `WeatherForecastEndpoints` | `/api/WeatherForecast` | 標準 Weather Forecast API |
+| `QrCodeEndpoints` | `/api/QrCode` | SignalR QR コードリレー |
 
 ## 認証・認可
 
@@ -67,12 +66,12 @@ builder.Services.AddAuthentication(options =>
 
 ## OpenAPI
 
-NSwag を使用して OpenAPI ドキュメントを生成します。
+標準の `Microsoft.AspNetCore.OpenApi` で OpenAPI ドキュメントを生成します。
 
-- Swagger UI: `/swagger`
-- ReDoc: `/api-docs`
-- JWT 認証スキームを含むセキュリティ定義
-- `Accept-Language` ヘッダーパラメータのカスタムプロセッサ
+- OpenAPI JSON: `/swagger/v1/swagger.json`（Development のみ。UI は無し。OpenAPI 3.1）
+- Debug ビルド時に `Microsoft.Extensions.ApiDescription.Server` が `OpenAPI/swagger.json` を出力
+- JWT 認証スキームを含むセキュリティ定義（`OpenApiTransformers/JwtSecurityTransformers.cs`）
+- `Accept-Language` ヘッダーパラメータのトランスフォーマー
 
 ## SignalR Hub
 

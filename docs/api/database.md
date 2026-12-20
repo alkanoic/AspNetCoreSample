@@ -1,6 +1,6 @@
 # データベース API
 
-`DbAccessController` が提供する EF Core を使用した CRUD API です。`Name` エンティティを操作します。
+`DbAccessEndpoints` が提供する EF Core を使用した CRUD API です。`Name` エンティティを操作します。
 
 ## ベースパス
 

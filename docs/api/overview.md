@@ -9,9 +9,9 @@
 
 ## OpenAPI ドキュメント
 
-- Swagger UI: `/swagger`
-- ReDoc: `/api-docs`
-- OpenAPI JSON: `/swagger/v1/swagger.json`
+- OpenAPI JSON（Development のみ）: `/swagger/v1/swagger.json`（OpenAPI 3.1）
+- UI は同梱していません。VS Code / Chrome の OpenAPI ビューア拡張で上記 JSON を開いてください
+- Debug ビルド時に `src/AspNetCoreSample.WebApi/OpenAPI/swagger.json` が自動生成される
 
 ## 認証
 
@@ -25,17 +25,17 @@ Authorization: Bearer <token>
 
 ## エンドポイント一覧
 
-| メソッド | パス | コントローラー | 認証 |
+| メソッド | パス | エンドポイント定義 | 認証 |
 | ------- | ---- | ------------- | ---- |
-| GET/POST | `/api/Keycloak/*` | KeycloakController | 管理者 |
-| POST | `/api/Token/auth` | TokenController | 不要 |
-| POST | `/api/Token/refresh` | TokenController | 不要 |
-| POST | `/api/Token/revoke` | TokenController | 不要 |
-| GET/POST/PUT/DELETE | `/api/DbAccess/*` | DbAccessController | 要 |
-| GET/POST | `/api/Simple/*` | SimpleController | 一部不要 |
-| POST | `/api/Validation` | ValidationController | 不要 |
-| GET | `/api/WeatherForecast` | WeatherForecastController | 不要 |
-| POST | `/api/QrCode` | QrCodeController | 不要 |
+| GET/POST | `/api/Keycloak/*` | `KeycloakEndpoints` | 管理者 |
+| POST | `/api/Token/auth` | `TokenEndpoints` | 不要 |
+| POST | `/api/Token/refresh` | `TokenEndpoints` | 不要 |
+| POST | `/api/Token/revoke` | `TokenEndpoints` | 不要 |
+| GET/POST/PUT/DELETE | `/api/DbAccess/*` | `DbAccessEndpoints` | 要 |
+| GET/POST | `/api/Simple/*` | `SimpleEndpoints` | 一部不要 |
+| POST | `/api/Validation` | `ValidationEndpoints` | 不要 |
+| GET | `/api/WeatherForecast` | `WeatherForecastEndpoints` | 不要 |
+| POST | `/api/QrCode` | `QrCodeEndpoints` | 不要 |
 
 ## エラーレスポンス
 

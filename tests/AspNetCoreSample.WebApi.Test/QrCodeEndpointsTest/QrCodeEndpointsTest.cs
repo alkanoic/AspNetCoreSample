@@ -1,27 +1,27 @@
+using AspNetCoreSample.WebApi.Endpoints;
 using AspNetCoreSample.WebApi.Hubs;
 using AspNetCoreSample.WebApi.Models;
 
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.SignalR;
 
 namespace AspNetCoreSample.WebApi.Test;
 
-public sealed class QrCodeControllerTest
+public sealed class QrCodeEndpointsTest
 {
     [Fact]
-    [Trait("Category", nameof(QrCodeControllerTest))]
+    [Trait("Category", nameof(QrCodeEndpointsTest))]
     public async Task PostSendsQRCodeDataToAllClients()
     {
         var mockClientProxy = new MockClientProxy();
         var mockHubClients = new MockHubClients { AllProxy = mockClientProxy };
         var mockHubContext = new MockHubContext<QrCodeHub>(mockHubClients);
 
-        var controller = new QrCodeController(mockHubContext);
         var model = new QrCodeRequest { QrCode = "test-qr-data" };
 
-        var result = await controller.Post(model);
+        var result = await QrCodeEndpoints.Post(model, mockHubContext);
 
-        Assert.IsType<OkResult>(result);
+        Assert.IsType<Ok>(result);
         Assert.True(mockClientProxy.SendCoreAsyncCalled);
         Assert.Equal("ReceiveQRCodeData", mockClientProxy.Method);
         Assert.NotNull(mockClientProxy.Args);

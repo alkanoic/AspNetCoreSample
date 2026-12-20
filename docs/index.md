@@ -34,18 +34,22 @@ dotnet run --project src/AspNetCoreSample.Mvc
 
 # Web API 起動
 dotnet run --project src/AspNetCoreSample.WebApi
-# → https://localhost:7036 (Swagger: /swagger)
+# → https://localhost:7036 (OpenAPI JSON: /swagger/v1/swagger.json)
 
 # Aspire オーケストレータ起動
 dotnet run --project src/AspNetCoreSample.AppHost
 ```
+
+## ドキュメント
+
+- [アーキテクチャ](architecture/index.md): 全体構成と処理方式（Web API は [Minimal API の実装規則](architecture/webapi.md)）
 
 ## ディレクトリ構成
 
 | パス | 内容 |
 | ---- | ---- |
 | `src/AspNetCoreSample.Mvc/` | MVC+Razor、Vue/Lit/Htmx/SignalR/QrCode/Vite/Bootstrap/Blazor コンポーネント等のデモ実装 |
-| `src/AspNetCoreSample.WebApi/` | REST API（NSwag / Keycloak 認証・管理 API・CORS） |
+| `src/AspNetCoreSample.WebApi/` | REST API（OpenAPI / Keycloak 認証・管理 API・CORS） |
 | `src/AspNetCoreSample.Grpc/` | gRPC サービス（Reflection 有効） |
 | `src/AspNetCoreSample.ServiceDefaults/` | Aspire 共有設定（OpenTelemetry / リカバリ / Service Discovery） |
 | `src/AspNetCoreSample.AppHost/` | Aspire オーケストレータ |

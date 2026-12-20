@@ -1,6 +1,6 @@
 # トークン API
 
-`TokenController` が提供する Keycloak トークン操作 API です。
+`TokenEndpoints` が提供する Keycloak トークン操作 API です。
 
 ## ベースパス
 

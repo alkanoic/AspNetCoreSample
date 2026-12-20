@@ -27,16 +27,13 @@ public sealed partial class WorkScheduleArchitectureTest
     }
 
     [Fact]
-    public void Controller以外はWebレイヤー_MVC_に依存しない()
+    public void 機能はMVCに依存しない_Minimal_APIで実装する()
     {
         var result = FeatureTypes()
-            .And().DoNotHaveNameEndingWith("Controller")
-            .And().DoNotHaveNameEndingWith("FilterAttribute")
-            .And().DoNotHaveNameEndingWith("Request")
             .ShouldNot().HaveDependencyOn("Microsoft.AspNetCore.Mvc")
             .GetResult();
 
-        AssertNoFailures(result, "Handler / Query / Validator / Loader / Saver は MVC に依存しない");
+        AssertNoFailures(result, "Endpoints / Handler / Query / Validator / Loader / Saver は MVC に依存しない");
     }
 
     [Fact]

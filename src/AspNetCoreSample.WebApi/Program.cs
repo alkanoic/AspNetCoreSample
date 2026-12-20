@@ -2,9 +2,11 @@ using System.Collections.Concurrent;
 
 using AspNetCoreSample.DataModel.Models;
 using AspNetCoreSample.WebApi;
+using AspNetCoreSample.WebApi.Endpoints;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
 using AspNetCoreSample.WebApi.Hubs;
 using AspNetCoreSample.WebApi.Logging;
+using AspNetCoreSample.WebApi.OpenApiTransformers;
 using AspNetCoreSample.WebApi.Options;
 using AspNetCoreSample.WebApi.Resources;
 using AspNetCoreSample.WebApi.Services.Keycloak.Admin;
@@ -18,9 +20,6 @@ using Microsoft.EntityFrameworkCore;
 
 using NLog;
 using NLog.Web;
-
-using NSwag;
-using NSwag.Generation.Processors.Security;
 
 // NLogの設定を初期化
 var logger = LogManager.Setup().LoadConfigurationFromAppSettings().GetCurrentClassLogger();
@@ -38,8 +37,6 @@ try
     builder.AddServiceDefaults();
 
     // Add services to the container.
-    builder.Services.AddControllers();
-
     var connectionString = builder.Configuration.GetConnectionString("Default") ?? "";
     builder.Services.AddDbContext<SampleContext>(
         options => options.UseNpgsql(connectionString));
@@ -49,6 +46,8 @@ try
     var keycloakSection = builder.Configuration.GetSection(nameof(KeycloakOptions));
     builder.Services.Configure<KeycloakOptions>(keycloakSection);
     var keycloakOptions = keycloakSection.Get<KeycloakOptions>()!;
+
+    builder.Services.AddScoped<DbAccessHandler>();
 
     builder.Services.AddSignalR();
 
@@ -98,22 +97,12 @@ try
             builder.WithOrigins(corsSection.MvcUrl).AllowAnyHeader().AllowAnyMethod();
         });
     });
-    builder.Services.AddEndpointsApiExplorer();
-    builder.Services.AddOpenApiDocument(configure =>
+    builder.Services.AddOpenApi("v1", options =>
     {
-        configure.Title = "AspNetCoreSample WebApi";
-        configure.AddSecurity("JWT", Enumerable.Empty<string>(), new OpenApiSecurityScheme
-        {
-            Type = OpenApiSecuritySchemeType.Http,
-            Scheme = JwtBearerDefaults.AuthenticationScheme,
-            BearerFormat = "JWT",
-            In = OpenApiSecurityApiKeyLocation.Header,
-            Description = "Bearer {token}"
-        });
-
-        configure.OperationProcessors.Add(new AspNetCoreOperationSecurityScopeProcessor("JWT"));
+        options.AddDocumentTransformer<JwtSecuritySchemeTransformer>();
+        options.AddOperationTransformer<JwtSecurityRequirementTransformer>();
         // OpenAPIでAccept-Languageを切り替える設定を追加
-        configure.OperationProcessors.Add(new AcceptLanguageHeaderParameter());
+        options.AddOperationTransformer<AcceptLanguageHeaderParameter>();
     });
 
     // Localizationを有効化
@@ -132,9 +121,8 @@ try
     // Configure the HTTP request pipeline.
     if (app.Environment.IsDevelopment())
     {
-        app.UseOpenApi(); // serve OpenAPI/Swagger documents
-        app.UseSwaggerUi(); // serve Swagger UI
-        app.UseReDoc(); // serve ReDoc UI
+        // 従来と同じ URL（/swagger/v1/swagger.json）で OpenAPI 定義を公開する
+        app.MapOpenApi("/swagger/{documentName}/swagger.json");
     }
 
     app.MapDefaultEndpoints();
@@ -184,7 +172,8 @@ try
         }
     });
 
-    app.MapControllers();
+    // Minimal API エンドポイント（登録は Endpoints/EndpointExtensions.cs に集約）
+    app.MapAllEndpoints();
 
     app.MapHub<QrCodeHub>("/qrcodeHub");
 
