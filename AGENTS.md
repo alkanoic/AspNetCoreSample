@@ -149,8 +149,8 @@ dotnet run --project src/AspNetCoreSample.AppHost   # Aspire オーケストレ�
 - **公式スキル**（`.agents/skills/`）: `npx skills add`（skills.sh）で導入。
   | スキル | 提供元 | 用途 |
   | ------ | ------ | ---- |
-  | dotnet-webapi / configuring-opentelemetry-dotnet / convert-blazor-server-to-webapp / minimal-api-file-upload | dotnet/skills（.NET チーム公式）の **dotnet-aspnetcore プラグイン** | ASP.NET Core（Web API・OTel・Blazor・Minimal API） |
-  | optimizing-ef-core-queries / create-datadriven-aspnetcore | dotnet/skills（.NET チーム公式）の dotnet-data プラグイン | EF Core・CRUD 生成 |
+  | dotnet-webapi / configuring-opentelemetry-dotnet | dotnet/skills（.NET チーム公式）の **dotnet-aspnetcore プラグイン** | ASP.NET Core（Web API・OTel） |
+  | optimizing-ef-core-queries | dotnet/skills（.NET チーム公式）の dotnet-data プラグイン | EF Core クエリ最適化 |
   | authoring-github-workflows | dotnet/skills（.NET チーム公式） | workflow YAML 検証 |
   | playwright-cli | microsoft/playwright-cli（Playwright 公式） | Playwright CLI によるブラウザ操作・テスト |
 - **管理コマンド**（npm ライク）: 追加 `npx skills add <repo> --skill <name> -a opencode`、一覧 `npx skills list`、復元 `npx skills experimental_install`（`skills-lock.json` から）。ここで導入した公式セットは `skills-lock.json` に記録され、**devcontainer の `postCreateCommand.sh` で自動復元される**。ロックファイルは手動編集しない。

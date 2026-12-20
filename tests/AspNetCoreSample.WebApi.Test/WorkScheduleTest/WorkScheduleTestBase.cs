@@ -1,0 +1,90 @@
+using AspNetCoreSample.DataModel.Models;
+using AspNetCoreSample.WebApi.Features.WorkSchedules;
+
+using Microsoft.EntityFrameworkCore;
+
+namespace AspNetCoreSample.WebApi.Test.WorkScheduleTest;
+
+/// <summary>
+/// 勤務予定テストの共通部品。各操作(Handler / Query)を実際の DB に対して実行する。
+/// </summary>
+public abstract class WorkScheduleTestBase
+{
+    protected const string User = "tester";
+
+    protected static readonly DateOnly Date = new(2026, 4, 1);
+    protected static readonly WorkScheduleDetailInput Morning = new(new TimeOnly(9, 0), new TimeOnly(12, 0));
+    protected static readonly WorkScheduleDetailInput Afternoon = new(new TimeOnly(13, 0), new TimeOnly(18, 0));
+
+    private readonly DbFixture _fixture;
+
+    protected WorkScheduleTestBase(DbFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    /// <summary>設定すると、以降に作る SampleContext の SQL を記録する(更新仕様の検証用)。</summary>
+    protected TableAccessRecorder? Recorder { get; set; }
+
+    protected SampleContext NewContext()
+    {
+        var options = new DbContextOptionsBuilder<SampleContext>().UseNpgsql(_fixture.DbConnectionString);
+        if (Recorder is not null)
+        {
+            options.AddInterceptors(Recorder);
+        }
+
+        return new SampleContext(options.Options);
+    }
+
+    protected async Task<int> CreateEmployeeAsync(string name = "テスト太郎")
+    {
+        await using var db = NewContext();
+        var now = DateTime.Now;
+        var employee = new Employee { EmployeeName = name, CreateAt = now, CreateUser = User, UpdateAt = now, UpdateUser = User };
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        return employee.Id;
+    }
+
+    protected async Task<int> RegisterAsync(int employeeId, DateOnly date, params WorkScheduleDetailInput[] details)
+    {
+        await using var db = NewContext();
+        var handler = new RegisterWorkScheduleHandler(
+            new RegisterWorkScheduleValidator(db), new WorkScheduleSaver(db), TimeProvider.System);
+        return await handler.HandleAsync(
+            new RegisterWorkScheduleCommand(employeeId, date, details, User), TestContext.Current.CancellationToken);
+    }
+
+    protected async Task<int> RowVersionAsync(int id)
+    {
+        await using var db = NewContext();
+        return await db.WorkSchedules.Where(s => s.Id == id).Select(s => s.RowVersion)
+            .SingleAsync(TestContext.Current.CancellationToken);
+    }
+
+    protected async Task ConfirmAsync(int id, int rowVersion)
+    {
+        await using var db = NewContext();
+        var handler = new ConfirmWorkScheduleHandler(
+            new ConfirmWorkScheduleValidator(db), new WorkScheduleLoader(db), new WorkScheduleSaver(db), TimeProvider.System);
+        await handler.HandleAsync(new ConfirmWorkScheduleCommand(id, rowVersion, User), TestContext.Current.CancellationToken);
+    }
+
+    protected async Task UnconfirmAsync(int id, int rowVersion)
+    {
+        await using var db = NewContext();
+        var handler = new UnconfirmWorkScheduleHandler(
+            new UnconfirmWorkScheduleValidator(db), new WorkScheduleLoader(db), new WorkScheduleSaver(db), TimeProvider.System);
+        await handler.HandleAsync(new UnconfirmWorkScheduleCommand(id, rowVersion, User), TestContext.Current.CancellationToken);
+    }
+
+    protected async Task ChangeAsync(int id, int rowVersion, params WorkScheduleDetailInput[] details)
+    {
+        await using var db = NewContext();
+        var handler = new ChangeWorkScheduleHandler(
+            new ChangeWorkScheduleValidator(db), new WorkScheduleLoader(db), new WorkScheduleSaver(db), TimeProvider.System);
+        await handler.HandleAsync(
+            new ChangeWorkScheduleCommand(id, rowVersion, details, User), TestContext.Current.CancellationToken);
+    }
+}

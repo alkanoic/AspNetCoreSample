@@ -2285,6 +2285,580 @@
           }
         ]
       }
+    },
+    "/api/work-schedules": {
+      "post": {
+        "tags": [
+          "WorkSchedules"
+        ],
+        "summary": "OP-WRK-001 登録",
+        "operationId": "WorkSchedules_Register",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language preference for the response.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ],
+              "type": "string",
+              "default": "ja-JP"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "登録内容",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterWorkScheduleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleErrorResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleCreated"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT": [ ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "WorkSchedules"
+        ],
+        "summary": "OP-WRK-011 一覧取得",
+        "operationId": "WorkSchedules_List",
+        "parameters": [
+          {
+            "name": "From",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "EmployeeId",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "PageSize",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 20
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language preference for the response.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ],
+              "type": "string",
+              "default": "ja-JP"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleListResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT": [ ]
+          }
+        ]
+      }
+    },
+    "/api/work-schedules/{id}": {
+      "put": {
+        "tags": [
+          "WorkSchedules"
+        ],
+        "summary": "OP-WRK-002 変更",
+        "operationId": "WorkSchedules_Change",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "勤務予定 ID",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language preference for the response.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ],
+              "type": "string",
+              "default": "ja-JP"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "変更内容（排他制御用の行バージョンを含む）",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeWorkScheduleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleErrorResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "JWT": [ ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "WorkSchedules"
+        ],
+        "summary": "OP-WRK-010 詳細取得",
+        "operationId": "WorkSchedules_Get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "勤務予定 ID",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language preference for the response.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ],
+              "type": "string",
+              "default": "ja-JP"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleDetailView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT": [ ]
+          }
+        ]
+      }
+    },
+    "/api/work-schedules/{id}/confirm": {
+      "post": {
+        "tags": [
+          "WorkSchedules"
+        ],
+        "summary": "OP-WRK-003 確定",
+        "operationId": "WorkSchedules_Confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "勤務予定 ID",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language preference for the response.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ],
+              "type": "string",
+              "default": "ja-JP"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "排他制御用の行バージョン",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkScheduleVersionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleErrorResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "JWT": [ ]
+          }
+        ]
+      }
+    },
+    "/api/work-schedules/{id}/unconfirm": {
+      "post": {
+        "tags": [
+          "WorkSchedules"
+        ],
+        "summary": "OP-WRK-004 確定解除",
+        "operationId": "WorkSchedules_Unconfirm",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "勤務予定 ID",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language preference for the response.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ],
+              "type": "string",
+              "default": "ja-JP"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "排他制御用の行バージョン",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkScheduleVersionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkScheduleErrorResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "JWT": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -2375,6 +2949,29 @@
           },
           "password": {
             "type": "string"
+          }
+        }
+      },
+      "ChangeWorkScheduleRequest": {
+        "required": [
+          "rowVersion",
+          "details"
+        ],
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkScheduleDetailInput"
+            }
           }
         }
       },
@@ -2657,6 +3254,34 @@
         "properties": {
           "qrCode": {
             "type": "string"
+          }
+        }
+      },
+      "RegisterWorkScheduleRequest": {
+        "required": [
+          "employeeId",
+          "workDate",
+          "details"
+        ],
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "workDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkScheduleDetailInput"
+            }
           }
         }
       },
@@ -2966,6 +3591,277 @@
             }
           }
         }
+      },
+      "WorkScheduleCreated": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "WorkScheduleDetailInput": {
+        "required": [
+          "startTime",
+          "endTime"
+        ],
+        "type": "object",
+        "properties": {
+          "startTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "time"
+          }
+        },
+        "description": "勤務予定明細の入力(時間帯)。登録・変更の Command で共有する。"
+      },
+      "WorkScheduleDetailLine": {
+        "required": [
+          "id",
+          "startTime",
+          "endTime"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "startTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "time"
+          }
+        }
+      },
+      "WorkScheduleDetailView": {
+        "required": [
+          "id",
+          "employeeId",
+          "employeeName",
+          "workDate",
+          "status",
+          "confirmedAt",
+          "confirmedBy",
+          "rowVersion",
+          "createAt",
+          "createUser",
+          "updateAt",
+          "updateUser",
+          "details"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "employeeId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "employeeName": {
+            "type": "string"
+          },
+          "workDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string"
+          },
+          "confirmedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "confirmedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "createAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createUser": {
+            "type": "string"
+          },
+          "updateAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updateUser": {
+            "type": "string"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkScheduleDetailLine"
+            }
+          }
+        },
+        "description": "OP-WRK-010 詳細取得の読み取りモデル(Entity は返さない)。"
+      },
+      "WorkScheduleErrorItem": {
+        "required": [
+          "code",
+          "message",
+          "field"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "field": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "WorkScheduleErrorResponse": {
+        "required": [
+          "errors"
+        ],
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkScheduleErrorItem"
+            }
+          }
+        }
+      },
+      "WorkScheduleListItem": {
+        "required": [
+          "id",
+          "workDate",
+          "status",
+          "employeeId",
+          "employeeName",
+          "detailCount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "workDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string"
+          },
+          "employeeId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "employeeName": {
+            "type": "string"
+          },
+          "detailCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        },
+        "description": "一覧の 1 行。明細は件数のみ。"
+      },
+      "WorkScheduleListResult": {
+        "required": [
+          "totalCount",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "totalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkScheduleListItem"
+            }
+          }
+        }
+      },
+      "WorkScheduleVersionRequest": {
+        "required": [
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
       }
     },
     "securitySchemes": {
@@ -3001,6 +3897,9 @@
     },
     {
       "name": "Keycloak"
+    },
+    {
+      "name": "WorkSchedules"
     }
   ]
 }

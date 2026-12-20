@@ -27,6 +27,15 @@ Endpoints/
 - 登録は `EndpointExtensions.MapAllEndpoints()` に 1 行追加する。`Program.cs` には追加しない（他ブランチとの競合を避けるため）。
 - `ILogger<T>` や `IStringLocalizer<T>` のカテゴリに static クラスは指定できない。マーカー型（`sealed class <名前>Marker`）を同じファイルに置く。
 
+### 業務機能（`Features/`）
+
+縦割りの業務機能は `Features/<機能>/<機能>Endpoints.cs` に置く。規則は `Endpoints/` の場合と同様に扱う。
+
+- 登録は同じく `MapAllEndpoints()` に追加する。
+- 業務エラーの HTTP 変換は、MVC の例外フィルターではなく `IEndpointFilter`（例: `WorkScheduleExceptionEndpointFilter`）で行い、グループに `AddEndpointFilter` で付ける。
+- フィルターが返す 404 / 409 / 422 は戻り値の型に現れないため、グループの `WithMetadata(new ProducesResponseTypeMetadata(...))` で OpenAPI に宣言する。
+- `Features/` の型は `Microsoft.AspNetCore.Mvc` に依存してはならない（`WorkScheduleArchitectureTest` が検査する）。複合型のクエリは `[AsParameters]` で受ける。
+
 ## 2. ルーティング
 
 ```csharp

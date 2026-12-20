@@ -1,0 +1,277 @@
+using AspNetCoreSample.DataModel.Models;
+using AspNetCoreSample.WebApi.Features.WorkSchedules;
+
+using FluentValidation;
+
+using Microsoft.EntityFrameworkCore;
+
+namespace AspNetCoreSample.WebApi.Test.WorkScheduleTest;
+
+/// <summary>
+/// AGG-WRK-001 勤務予定の通しテスト。設計書のディシジョンテーブルの各行を 1 ケースとして検証する。
+/// 従業員ごとに独立したデータを作るため、テスト間でデータは干渉しない。
+/// </summary>
+public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixture<DbFixture>
+{
+    public WorkScheduleFeatureTest(DbFixture fixture)
+        : base(fixture)
+    {
+    }
+
+    private static async Task AssertSingleErrorAsync(string expectedCode, Func<Task> action)
+    {
+        var ex = await Assert.ThrowsAsync<ValidationException>(action);
+        var error = Assert.Single(ex.Errors);
+        Assert.Equal(expectedCode, error.ErrorCode);
+    }
+
+    // DT-WRK-001 登録可否。"-" の列は、データを作れる範囲で他の条件も不成立側にして優先順位を確かめる
+    // (存在しない従業員の予定は FK 制約で作れないため、E004 の行のみ「同一日の予定あり」は false)。
+    [Theory]
+    [InlineData(false, true, true, true, "WRK-E001")]
+    [InlineData(true, false, false, true, "WRK-E004")]
+    [InlineData(true, true, true, true, "WRK-E002")]
+    [InlineData(true, true, false, true, "WRK-E003")]
+    [InlineData(true, true, false, false, null)]
+    public async Task DT_WRK_001_登録可否(
+        bool startBeforeEnd, bool employeeExists, bool sameDayExists, bool overlapped, string? expectedCode)
+    {
+        var employeeId = employeeExists ? await CreateEmployeeAsync() : int.MaxValue;
+        if (sameDayExists)
+        {
+            await RegisterAsync(employeeId, Date, Morning);
+        }
+
+        var details = new List<WorkScheduleDetailInput> { overlapped ? new(new TimeOnly(9, 0), new TimeOnly(12, 0)) : Morning };
+        details.Add(overlapped ? new(new TimeOnly(11, 0), new TimeOnly(15, 0)) : Afternoon);
+        if (!startBeforeEnd)
+        {
+            details[0] = new WorkScheduleDetailInput(new TimeOnly(10, 0), new TimeOnly(9, 0));
+        }
+
+        Task<int> Act() => RegisterAsync(employeeId, Date, [.. details]);
+
+        if (expectedCode is null)
+        {
+            var id = await Act();
+            await using var db = NewContext();
+            var saved = await db.WorkSchedules.Include(s => s.WorkScheduleDetails).SingleAsync(s => s.Id == id, TestContext.Current.CancellationToken);
+            Assert.Equal(WorkScheduleStatus.Draft, saved.Status);
+            Assert.Equal(1, saved.RowVersion);
+            Assert.Equal(2, saved.WorkScheduleDetails.Count);
+        }
+        else
+        {
+            await AssertSingleErrorAsync(expectedCode, Act);
+        }
+    }
+
+    [Fact]
+    public async Task 明細が隣接しているだけなら重複とみなさない()
+    {
+        var employeeId = await CreateEmployeeAsync();
+        var id = await RegisterAsync(employeeId, Date,
+            new WorkScheduleDetailInput(new TimeOnly(9, 0), new TimeOnly(12, 0)),
+            new WorkScheduleDetailInput(new TimeOnly(12, 0), new TimeOnly(15, 0)));
+        Assert.True(id > 0);
+    }
+
+    [Fact]
+    public async Task 同時登録による一意制約違反はWRK_E002に変換される()
+    {
+        var employeeId = await CreateEmployeeAsync();
+        await RegisterAsync(employeeId, Date, Morning);
+
+        // Validator をすり抜けた(同時実行を模した)状態で Saver を直接呼ぶ
+        await using var db = NewContext();
+        var now = DateTime.Now;
+        var duplicated = new WorkSchedule
+        {
+            EmployeeId = employeeId,
+            WorkDate = Date,
+            Status = WorkScheduleStatus.Draft,
+            RowVersion = 1,
+            CreateAt = now,
+            CreateUser = User,
+            UpdateAt = now,
+            UpdateUser = User,
+        };
+        var ex = await Assert.ThrowsAsync<WorkScheduleRuleException>(
+            () => new WorkScheduleSaver(db).InsertAsync(duplicated, TestContext.Current.CancellationToken));
+        Assert.Equal("WRK-E002", ex.ErrorCode);
+    }
+
+    [Fact]
+    public async Task OP_WRK_002_変更は明細を全置換しRowVersionを進める()
+    {
+        var employeeId = await CreateEmployeeAsync();
+        var id = await RegisterAsync(employeeId, Date, Morning, Afternoon);
+
+        await ChangeAsync(id, 1, new WorkScheduleDetailInput(new TimeOnly(10, 0), new TimeOnly(16, 0)));
+
+        await using var db = NewContext();
+        var saved = await db.WorkSchedules.Include(s => s.WorkScheduleDetails).SingleAsync(s => s.Id == id, TestContext.Current.CancellationToken);
+        Assert.Equal(2, saved.RowVersion);
+        var detail = Assert.Single(saved.WorkScheduleDetails);
+        Assert.Equal(new TimeOnly(10, 0), detail.StartTime);
+    }
+
+    [Fact]
+    public async Task OP_WRK_002_RowVersion不一致はWRK_E011で何も更新されない()
+    {
+        var employeeId = await CreateEmployeeAsync();
+        var id = await RegisterAsync(employeeId, Date, Morning);
+        await ChangeAsync(id, 1, Afternoon); // 別ユーザーが先に更新(RowVersion=2)
+
+        var ex = await Assert.ThrowsAsync<WorkScheduleRuleException>(() => ChangeAsync(id, 1, Morning));
+
+        Assert.Equal("WRK-E011", ex.ErrorCode);
+        await using var db = NewContext();
+        var detail = await db.WorkScheduleDetails.SingleAsync(d => d.WorkScheduleId == id, TestContext.Current.CancellationToken);
+        Assert.Equal(new TimeOnly(13, 0), detail.StartTime); // 先の更新内容のまま(全置換がロールバックされている)
+    }
+
+    [Fact]
+    public async Task OP_WRK_002_確定済みはWRK_E010()
+    {
+        var employeeId = await CreateEmployeeAsync();
+        var id = await RegisterAsync(employeeId, Date, Morning);
+        await ConfirmAsync(id, 1);
+
+        await AssertSingleErrorAsync("WRK-E010", () => ChangeAsync(id, 2, Afternoon));
+    }
+
+    [Fact]
+    public async Task OP_WRK_002_対象なしはNotFound()
+    {
+        await Assert.ThrowsAsync<WorkScheduleNotFoundException>(() => ChangeAsync(int.MaxValue, 1, Morning));
+    }
+
+    // DT-WRK-002 確定可否
+    [Fact]
+    public async Task DT_WRK_002_下書きで明細ありは確定できる()
+    {
+        var id = await RegisterAsync(await CreateEmployeeAsync(), Date, Morning);
+
+        await ConfirmAsync(id, 1);
+
+        await using var db = NewContext();
+        var saved = await db.WorkSchedules.SingleAsync(s => s.Id == id, TestContext.Current.CancellationToken);
+        Assert.Equal(WorkScheduleStatus.Confirmed, saved.Status);
+        Assert.Equal(User, saved.ConfirmedBy);
+        Assert.NotNull(saved.ConfirmedAt);
+        Assert.Equal(2, saved.RowVersion);
+    }
+
+    [Fact]
+    public async Task DT_WRK_002_下書きで明細なしはWRK_E012()
+    {
+        var id = await RegisterAsync(await CreateEmployeeAsync(), Date);
+
+        await AssertSingleErrorAsync("WRK-E012", () => ConfirmAsync(id, 1));
+    }
+
+    [Fact]
+    public async Task DT_WRK_002_確定済みはWRK_E013()
+    {
+        var id = await RegisterAsync(await CreateEmployeeAsync(), Date, Morning);
+        await ConfirmAsync(id, 1);
+
+        await AssertSingleErrorAsync("WRK-E013", () => ConfirmAsync(id, 2));
+    }
+
+    // DT-WRK-003 確定解除可否
+    [Fact]
+    public async Task DT_WRK_003_確定で実績なしは解除できる()
+    {
+        var id = await RegisterAsync(await CreateEmployeeAsync(), Date, Morning);
+        await ConfirmAsync(id, 1);
+
+        await UnconfirmAsync(id, 2);
+
+        await using var db = NewContext();
+        var saved = await db.WorkSchedules.SingleAsync(s => s.Id == id, TestContext.Current.CancellationToken);
+        Assert.Equal(WorkScheduleStatus.Draft, saved.Status);
+        Assert.Null(saved.ConfirmedAt);
+        Assert.Null(saved.ConfirmedBy);
+        Assert.Equal(3, saved.RowVersion);
+    }
+
+    [Fact]
+    public async Task DT_WRK_003_確定で実績ありはWRK_E014()
+    {
+        var employeeId = await CreateEmployeeAsync();
+        var id = await RegisterAsync(employeeId, Date, Morning);
+        await ConfirmAsync(id, 1);
+        await using (var db = NewContext())
+        {
+            var now = DateTime.Now;
+            db.WorkActuals.Add(new WorkActual
+            {
+                EmployeeId = employeeId,
+                WorkDate = Date,
+                WorkScheduleId = id,
+                Status = "InputInProgress",
+                DifferenceType = "None",
+                RowVersion = 1,
+                CreateAt = now,
+                CreateUser = User,
+                UpdateAt = now,
+                UpdateUser = User,
+            });
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await AssertSingleErrorAsync("WRK-E014", () => UnconfirmAsync(id, 2));
+    }
+
+    [Fact]
+    public async Task DT_WRK_003_下書きはWRK_E015()
+    {
+        var id = await RegisterAsync(await CreateEmployeeAsync(), Date, Morning);
+
+        await AssertSingleErrorAsync("WRK-E015", () => UnconfirmAsync(id, 1));
+    }
+
+    [Fact]
+    public async Task OP_WRK_010_詳細取得は明細を開始時刻順に射影する()
+    {
+        var employeeId = await CreateEmployeeAsync("詳細花子");
+        var id = await RegisterAsync(employeeId, Date, Afternoon, Morning);
+
+        await using var db = NewContext();
+        var view = await new GetWorkScheduleQuery(db).ExecuteAsync(id, TestContext.Current.CancellationToken);
+
+        Assert.Equal("詳細花子", view.EmployeeName);
+        Assert.Equal([Morning.StartTime, Afternoon.StartTime], view.Details.Select(d => d.StartTime));
+        await Assert.ThrowsAsync<WorkScheduleNotFoundException>(
+            () => new GetWorkScheduleQuery(db).ExecuteAsync(int.MaxValue, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task OP_WRK_011_一覧取得は条件で絞り込み勤務日降順でページングする()
+    {
+        var employeeId = await CreateEmployeeAsync("一覧次郎");
+        foreach (var day in new[] { 1, 2, 3 })
+        {
+            await RegisterAsync(employeeId, new DateOnly(2026, 5, day), Morning, Afternoon);
+        }
+
+        await using var db = NewContext();
+        var query = new ListWorkSchedulesQuery(db);
+
+        var page1 = await query.ExecuteAsync(new WorkScheduleSearchCriteria(EmployeeId: employeeId, PageSize: 2), TestContext.Current.CancellationToken);
+        Assert.Equal(3, page1.TotalCount);
+        Assert.Equal([new DateOnly(2026, 5, 3), new DateOnly(2026, 5, 2)], page1.Items.Select(i => i.WorkDate));
+        Assert.All(page1.Items, i => Assert.Equal(2, i.DetailCount));
+        Assert.All(page1.Items, i => Assert.Equal("一覧次郎", i.EmployeeName));
+
+        var page2 = await query.ExecuteAsync(new WorkScheduleSearchCriteria(EmployeeId: employeeId, Page: 2, PageSize: 2), TestContext.Current.CancellationToken);
+        Assert.Equal([new DateOnly(2026, 5, 1)], page2.Items.Select(i => i.WorkDate));
+
+        var ranged = await query.ExecuteAsync(
+            new WorkScheduleSearchCriteria(new DateOnly(2026, 5, 2), new DateOnly(2026, 5, 2), employeeId, WorkScheduleStatus.Draft),
+            TestContext.Current.CancellationToken);
+        Assert.Equal(1, ranged.TotalCount);
+    }
+}
