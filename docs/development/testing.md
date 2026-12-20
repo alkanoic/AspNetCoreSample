@@ -14,7 +14,7 @@
 | `tests/DbContainer.Test` | 統合テスト | PostgreSQL コンテナを使用した DB テスト |
 | `tests/AspNetCoreSample.WebApi.Test` | 統合テスト | WebApi の全テスト（Testcontainers で PostgreSQL + Keycloak 起動） |
 | `tests/AspNetCoreSample.Mvc.Test` | 統合テスト | Mvc 実行時検証（Playwright 必要） |
-| `tests/AspNetCoreSample.Spa.Test` | 統合テスト | SPA と WebApi の連携検証（Playwright + Nuxt dev サーバー必要） |
+| `tests/AspNetCoreSample.Spa.Test` | 統合テスト | SPA と WebApi の連携検証（Playwright + Nuxt ビルド必要） |
 | `e2e/` | E2E テスト | Node 版 Playwright（Prisma, Allure） |
 
 ## テスト実行
@@ -384,7 +384,7 @@ public sealed class MvcInProcessTest
 
 ### 3. SPA と WebApi を組み合わせる
 
-Nuxt 4（`src/NuxtSample`）と WebApi を C# の Playwright で検証する構成です。実装は `tests/AspNetCoreSample.Spa.Test` にあり、WebApi.Test や Mvc.Test と同じフィクスチャの仕組みを使います。C# のフィクスチャは別プロセスから共有できないため、SPA（Nuxt dev サーバー）の寿命も同じフィクスチャで管理します。
+Nuxt 4（`src/NuxtSample`）と WebApi を C# の Playwright で検証する構成です。実装は `tests/AspNetCoreSample.Spa.Test` にあり、WebApi.Test や Mvc.Test と同じフィクスチャの仕組みを使います。C# のフィクスチャは別プロセスから共有できないため、SPA（Nuxt のビルドと本番サーバー）の寿命も同じフィクスチャで管理します。
 
 #### 3-1. テストプロジェクトを準備する
 
@@ -399,14 +399,15 @@ bash tests/AspNetCoreSample.Spa.Test/install-playwright.sh
 
 #### 3-2. WebAPI と SPA をまとめて起動する
 
-`SpaTestFixture`（`IAsyncLifetime`）が、WebApi.Test と同じ `WebApplicationFactoryFixture<Program>` で PostgreSQL・Keycloak・Kestrel を起動します。`CreateDefaultClient()` で `HostUrl` を確定させた後、子プロセスで `pnpm dev --port 3000 --host 0.0.0.0` を起動します。`0.0.0.0` で待ち受け、ブラウザーが `localhost` を IPv4 / IPv6 のどちらで解決しても接続できるようにします。
+`SpaTestFixture`（`IAsyncLifetime`）が、WebApi.Test と同じ `WebApplicationFactoryFixture<Program>` で PostgreSQL・Keycloak・Kestrel を起動します。`CreateDefaultClient()` で `HostUrl` を確定させた後、子プロセスで `pnpm build` を実行し、`node .output/server/index.mjs` で本番サーバーを起動します。dev サーバーは初回アクセス時に Vite の依存関係を最適化してページを再読み込みするため、ログイン中のリクエストが中断されます。テストではビルド済みの成果物を配信します。`HOST=0.0.0.0` で待ち受け、ブラウザーが `localhost` を IPv4 / IPv6 のどちらで解決しても接続できるようにします。
 
 ```csharp
 startInfo.Environment["API_BASE_URL"] = WebApiUrl;
+startInfo.Environment["NUXT_PUBLIC_API_BASE_URL"] = WebApiUrl;
 startInfo.Environment["NUXT_PUBLIC_KEYCLOAK_URL"] = _webFactory.KeycloakBaseAddress;
 ```
 
-`nuxt.config.ts` の `runtimeConfig.public.apiBaseUrl` は `API_BASE_URL`、Keycloak の URL は `NUXT_PUBLIC_KEYCLOAK_URL` を参照するため、テスト用の公開 URL に合わせてから SPA を起動します。`/login` が応答するまで待ってからテストを始めます。`DisposeAsync()` では SPA のプロセスツリーを停止してからコンテナを破棄します。子プロセスの標準出力は `bin/*/spa-logs/nuxt.log` に保存します。
+`nuxt.config.ts` の `runtimeConfig.public.apiBaseUrl` は `API_BASE_URL`（実行時は `NUXT_PUBLIC_API_BASE_URL` で上書き）、Keycloak の URL は `NUXT_PUBLIC_KEYCLOAK_URL` を参照するため、テスト用の公開 URL に合わせてから SPA を起動します。`/login` が応答するまで待ってからテストを始めます。`DisposeAsync()` では SPA のプロセスツリーを停止してからコンテナを破棄します。子プロセスの標準出力は `bin/*/spa-logs/nuxt.log` に保存します。
 
 #### 3-3. SPA を操作して検証する
 
