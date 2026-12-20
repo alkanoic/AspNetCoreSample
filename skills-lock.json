@@ -1,35 +1,36 @@
 {
-  "version": 1,
   "skills": {
     "authoring-github-workflows": {
-      "source": "dotnet/skills",
-      "sourceType": "github",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "computedHash": "40c2593a62798bb4d53e88dc63954f6db7714be59204bc93d9329655254961cd",
       "skillPath": ".agents/skills/authoring-github-workflows/SKILL.md",
-      "computedHash": "8a1ab212d59191e828ad00d02060c93cb642ff35dcb1761212a7cd2dcef212cb"
+      "source": "dotnet/skills",
+      "sourceType": "github"
     },
     "configuring-opentelemetry-dotnet": {
-      "source": "dotnet/skills",
-      "sourceType": "github",
+      "computedHash": "56983d897afdff72de927d31d94175044f15142af33ffeeb7adbf0c24910a242",
       "skillPath": "plugins/dotnet-aspnetcore/skills/configuring-opentelemetry-dotnet/SKILL.md",
-      "computedHash": "736b7476710267bd46154714f38e16f5bac5498ce6a9aa980eb1d0a214960890"
+      "source": "dotnet/skills",
+      "sourceType": "github"
     },
     "dotnet-webapi": {
-      "source": "dotnet/skills",
-      "sourceType": "github",
+      "computedHash": "2aedc615b14b3027800a556a4bf0c28f28f21b09ffc7a546c3865f08a26b79b0",
       "skillPath": "plugins/dotnet-aspnetcore/skills/dotnet-webapi/SKILL.md",
-      "computedHash": "9f9ca386ddefb34ebeaf269c6a7dac0bd0a8e9ea901ad5c489cd4d5e7c61fb22"
+      "source": "dotnet/skills",
+      "sourceType": "github"
     },
     "optimizing-ef-core-queries": {
-      "source": "dotnet/skills",
-      "sourceType": "github",
+      "computedHash": "77548b7f6ddc8f1d1b2dc0f81839e9dbe4535226fd246a605f16189ec19cc71e",
       "skillPath": "plugins/dotnet-data/skills/optimizing-ef-core-queries/SKILL.md",
-      "computedHash": "98eb6bb1ab357806cf068908b5b00c3992b898b9428b587a7f357adb3387c8aa"
+      "source": "dotnet/skills",
+      "sourceType": "github"
     },
     "playwright-cli": {
-      "source": "microsoft/playwright-cli",
-      "sourceType": "github",
+      "computedHash": "286bd0df3589dc672306fbb032855d14c3c10e2c7688445003a03eb9d8c33d0a",
       "skillPath": "skills/playwright-cli/SKILL.md",
-      "computedHash": "f602822b51bcb6d033749c60731b8f1e80f308222fcb2e4af551905a817c6e08"
+      "source": "microsoft/playwright-cli",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

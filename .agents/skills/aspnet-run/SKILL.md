@@ -1,6 +1,7 @@
 ---
 name: aspnet-run
-description: Use when the user wants to start/stop the web apps or infrastructure locally (dotnet run, docker compose, Aspire AppHost, Keycloak, PostgreSQL, Redis, connection strings, ports). Trigger keywords: "起動", "ローカル実行", "dotnet run", "AppHost", "docker compose up", "Keycloak", "接続文字列", "ポート", "swagger".
+description: >-
+  Use when the user wants to start/stop the web apps or infrastructure locally (dotnet run, docker compose, Aspire AppHost, Keycloak, PostgreSQL, Redis, connection strings, ports). Trigger keywords: "起動", "ローカル実行", "dotnet run", "AppHost", "docker compose up", "Keycloak", "接続文字列", "ポート", "swagger".
 ---
 
 # ローカル起動・環境
