@@ -55,5 +55,8 @@ node_modules/
 # Nuxt の dist は絶対パスのシンボリックリンク（壊れている環境があるため Docker ビルドから除外）
 src/NuxtSample/dist
 
+# git worktree 作業ディレクトリ
+.worktrees/
+
 # devbox（絶対パスのシンボリックリンクを含むため Docker ビルドから除外）
 .devbox/

@@ -412,3 +412,6 @@ site/
 
 # Serena (semantic code analysis MCP)
 .serena/
+
+# git worktree 作業ディレクトリ
+.worktrees/
