@@ -99,10 +99,10 @@ if [ -f e2e/package.json ]; then
     (cd e2e && npm ci) || echo "npm ci (e2e) skipped"
 fi
 
-# MkDocs (ドキュメント生成) の依存関係をインストール
+# Zensical (ドキュメント生成) の依存関係をインストール
 if [ -f requirements.txt ]; then
     if [ ! -d .venv ]; then
         python3 -m venv .venv
     fi
-    .venv/bin/pip install -r requirements.txt || echo "pip install (mkdocs) skipped"
+    .venv/bin/pip install -r requirements.txt || echo "pip install (zensical) skipped"
 fi

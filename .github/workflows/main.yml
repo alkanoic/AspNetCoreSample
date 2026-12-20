@@ -523,11 +523,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install MkDocs dependencies
+      - name: Install Zensical dependencies
         run: pip install -r requirements.txt
 
-      - name: Build MkDocs site
-        run: mkdocs build
+      - name: Build Zensical site
+        run: zensical build --clean
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
