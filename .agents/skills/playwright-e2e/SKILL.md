@@ -1,6 +1,7 @@
 ---
 name: playwright-e2e
-description: Use when working with the Node.js Playwright E2E suite in e2e/ (npx playwright test, spec files, snapshots, Allure, Prisma, BASE_URL). Trigger keywords: "e2e", "Playwright", "spec", "スクリーンショット更新", "Allure", "codegen", "headed", "develop/production config".
+description: >-
+  Use when working with the Node.js Playwright E2E suite in e2e/ (npx playwright test, spec files, snapshots, Allure, Prisma, BASE_URL). Trigger keywords: "e2e", "Playwright", "spec", "スクリーンショット更新", "Allure", "codegen", "headed", "develop/production config".
 ---
 
 # E2E（`e2e/` Node 版 Playwright）
