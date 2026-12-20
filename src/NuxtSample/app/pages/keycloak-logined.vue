@@ -53,8 +53,8 @@
         }
       );
       if (response.ok) {
-        const data = await response.json();
-        webapi.value = data;
+        // /api/TokenTest/Sample は文字列を text/plain で返すため text() で読む
+        webapi.value = await response.text();
         return true;
       } else {
         console.log("webapi failed");
