@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 
 using AspNetCoreSample.DataModel.Models;
 using AspNetCoreSample.WebApi;
+using AspNetCoreSample.WebApi.Features.WorkSchedules;
 using AspNetCoreSample.WebApi.Hubs;
 using AspNetCoreSample.WebApi.Logging;
 using AspNetCoreSample.WebApi.Options;
@@ -70,6 +71,9 @@ try
     builder.Services.AddSingleton<PolicyService>();
 
     builder.Services.AddValidatorsFromAssemblyContaining<TokenRequestValidator>();
+
+    builder.Services.AddSingleton(TimeProvider.System);
+    builder.Services.AddWorkSchedules();
 
     var corsSection = builder.Configuration.GetSection(CorsOptions.Position).Get<CorsOptions>()!;
 

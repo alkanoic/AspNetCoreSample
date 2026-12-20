@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 
 from .checks import Issue, check_code_root, check_docs, check_er, expand_screen
+from .openitems import count_open, expand_index
 from .parser import ParseError, load_docs
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -48,6 +49,16 @@ def _run_expand(args: argparse.Namespace) -> int:
                 issues.append(Issue(screen.path, "ssot マーカー展開が最新ではありません"))
             else:
                 screen.path.write_text(expanded, encoding="utf-8")
+    index_path = args.docs / "index.md"
+    if index_path.is_file():
+        index_text = index_path.read_text(encoding="utf-8")
+        expanded_index = expand_index(index_text, aggregates, args.docs)
+        if expanded_index is not None and expanded_index != index_text:
+            changed += 1
+            if args.check:
+                issues.append(Issue(index_path, "未確定事項の一覧が最新ではありません"))
+            else:
+                index_path.write_text(expanded_index, encoding="utf-8")
     for issue in issues:
         print(issue, file=sys.stderr)
     if issues:
@@ -55,7 +66,7 @@ def _run_expand(args: argparse.Namespace) -> int:
     if args.check:
         print("ssot markers are up to date")
     else:
-        print(f"expanded {changed} screen(s)")
+        print(f"expanded {changed} file(s)")
     return 0
 
 
@@ -66,12 +77,19 @@ def _run_check(args: argparse.Namespace) -> int:
         issues.extend(check_code_root(aggregates, args.code_root))
     if args.er:
         issues.extend(check_er(aggregates, args.er))
+    index_path = args.docs / "index.md"
+    if index_path.is_file():
+        index_text = index_path.read_text(encoding="utf-8")
+        expanded_index = expand_index(index_text, aggregates, args.docs)
+        if expanded_index is not None and expanded_index != index_text:
+            issues.append(Issue(index_path, "未確定事項の一覧が最新ではありません (docsync expand を実行してください)"))
     for issue in issues:
         print(issue, file=sys.stderr)
     if issues:
         return 1
     print(
-        f"ok: {len(aggregates)} aggregate(s), {len(screens)} screen(s), 0 issue(s)"
+        f"ok: {len(aggregates)} aggregate(s), {len(screens)} screen(s), 0 issue(s), "
+        f"open items: {count_open(aggregates)}"
     )
     return 0
 

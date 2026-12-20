@@ -1,0 +1,51 @@
+using AspNetCoreSample.DataModel.Models;
+
+using Microsoft.EntityFrameworkCore;
+
+namespace AspNetCoreSample.WebApi.Features.WorkSchedules;
+
+/// <summary>
+/// OP-WRK-010 詳細取得。読み取り専用(AsNoTracking + 射影)。対象なしは NotFound。
+/// </summary>
+public sealed class GetWorkScheduleQuery
+{
+    private readonly SampleContext _db;
+
+    public GetWorkScheduleQuery(SampleContext db)
+    {
+        _db = db;
+    }
+
+    public async Task<WorkScheduleDetailView> ExecuteAsync(int id, CancellationToken cancellationToken)
+    {
+        var view = await _db.WorkSchedules
+            .AsNoTracking()
+            .Where(s => s.Id == id)
+            .Select(s => new
+            {
+                s.Id,
+                s.EmployeeId,
+                s.Employee.EmployeeName,
+                s.WorkDate,
+                s.Status,
+                s.ConfirmedAt,
+                s.ConfirmedBy,
+                s.RowVersion,
+                s.CreateAt,
+                s.CreateUser,
+                s.UpdateAt,
+                s.UpdateUser,
+                Details = s.WorkScheduleDetails
+                    .OrderBy(d => d.StartTime)
+                    .Select(d => new WorkScheduleDetailLine(d.Id, d.StartTime, d.EndTime))
+                    .ToList(),
+            })
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? throw new WorkScheduleNotFoundException(id);
+
+        return new WorkScheduleDetailView(
+            view.Id, view.EmployeeId, view.EmployeeName, view.WorkDate, view.Status,
+            view.ConfirmedAt, view.ConfirmedBy, view.RowVersion,
+            view.CreateAt, view.CreateUser, view.UpdateAt, view.UpdateUser, view.Details);
+    }
+}

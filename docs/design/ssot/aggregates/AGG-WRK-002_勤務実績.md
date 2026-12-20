@@ -3,6 +3,7 @@ id: AGG-WRK-002
 name: 勤務実績
 root: WORK_ACTUAL
 code: Features/WorkActuals
+code-status: planned
 ---
 # AGG-WRK-002 勤務実績
 
