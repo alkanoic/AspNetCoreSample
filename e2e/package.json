@@ -15,5 +15,10 @@
   },
   "dependencies": {
     "@prisma/client": "^6.19.3"
+  },
+  "allowScripts": {
+    "@prisma/client": true,
+    "@prisma/engines": true,
+    "prisma": true
   }
 }

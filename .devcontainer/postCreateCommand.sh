@@ -79,7 +79,7 @@ fi
 # Git hooks (lefthook: pre-commit は軽い検査のみ) を有効化する
 # 旧方式の core.hooksPath が残っていると lefthook install が失敗するため解除する
 if [ -f lefthook.yml ]; then
-    command -v lefthook >/dev/null 2>&1 || npm install -g lefthook || echo "lefthook install failed"
+    command -v lefthook >/dev/null 2>&1 || npm install -g --allow-scripts=lefthook lefthook || echo "lefthook install failed"
     git config --unset core.hooksPath 2>/dev/null || true
     lefthook install || echo "lefthook install failed"
 fi

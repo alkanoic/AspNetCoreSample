@@ -1,6 +1,7 @@
 ---
 name: dotnet-build-test
-description: Use when the user asks to build the .NET solution or run tests (dotnet build, dotnet test, dotnet format, xunit). Covers the repo's xunit v3 + Testcontainers + Verify snapshot testing conventions for tests/DbContainer.Test, AspNetCoreSample.WebApi.Test, AspNetCoreSample.Mvc.Test, AspNetCoreSample.Mvc.Container.Test. Trigger keywords: "ビルド", "テスト実行", "dotnet test", "dotnet build", "testを追加", "Verify", "Testcontainers", "xunit".
+description: >-
+  Use when the user asks to build the .NET solution or run tests (dotnet build, dotnet test, dotnet format, xunit). Covers the repo's xunit v3 + Testcontainers + Verify snapshot testing conventions for tests/DbContainer.Test, AspNetCoreSample.WebApi.Test, AspNetCoreSample.Mvc.Test, AspNetCoreSample.Mvc.Container.Test. Trigger keywords: "ビルド", "テスト実行", "dotnet test", "dotnet build", "testを追加", "Verify", "Testcontainers", "xunit".
 ---
 
 # .NET ビルド & テスト

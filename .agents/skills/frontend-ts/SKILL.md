@@ -1,6 +1,7 @@
 ---
 name: frontend-ts
-description: Use when working with the TypeScript/Vite frontends in this repo: AspNetCoreSample.Mvc vite bundle, NuxtSample (Nuxt 4, pnpm), src/typescript (lit/vue-webcomponent/openapi-typescript/quicktype). Trigger keywords: "vite", "npm run build", "npm run publish", "tsc", "Nuxt", "lit", "vue", "quicktype", "フロントエンド", "CSS/SCSS", "pnpm".
+description: >-
+  Use when working with the TypeScript/Vite frontends in this repo: AspNetCoreSample.Mvc vite bundle, NuxtSample (Nuxt 4, pnpm), src/typescript (lit/vue-webcomponent/openapi-typescript/quicktype). Trigger keywords: "vite", "npm run build", "npm run publish", "tsc", "Nuxt", "lit", "vue", "quicktype", "フロントエンド", "CSS/SCSS", "pnpm".
 ---
 
 # フロントエンド（Vite / Nuxt / TypeScript）
