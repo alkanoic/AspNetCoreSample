@@ -2,7 +2,9 @@ using System.Diagnostics;
 
 namespace AspNetCoreSample.Spa.Test;
 
-// WebAPI（Testcontainers + Kestrel）と SPA（Nuxt dev サーバー）をまとめて起動し、同じフィクスチャで寿命を管理する。
+// WebAPI（Testcontainers + Kestrel）と SPA（Nuxt ビルドを本番サーバーで配信）をまとめて起動し、同じフィクスチャで寿命を管理する。
+// Nuxt の dev サーバーは初回アクセス時に Vite の依存関係最適化でページを再読み込みし、
+// ログイン中のリクエストが中断されることがあるため、テストではビルド済みの成果物を配信する。
 public sealed class SpaTestFixture : IAsyncLifetime
 {
     private readonly WebApplicationFactoryFixture<Program> _webFactory = new();
@@ -34,16 +36,22 @@ public sealed class SpaTestFixture : IAsyncLifetime
         _spaLog = File.AppendText(Path.Combine(logDir, "nuxt.log"));
         _spaLog.AutoFlush = true;
 
+        var nuxtDir = FindNuxtDir();
+        await BuildNuxtAsync(nuxtDir);
+
         var startInfo = new ProcessStartInfo
         {
-            FileName = "pnpm",
-            Arguments = "dev --port 3000 --host 0.0.0.0",
-            WorkingDirectory = FindNuxtDir(),
+            FileName = "node",
+            Arguments = ".output/server/index.mjs",
+            WorkingDirectory = nuxtDir,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
         };
+        startInfo.Environment["HOST"] = "0.0.0.0";
+        startInfo.Environment["PORT"] = "3000";
         startInfo.Environment["API_BASE_URL"] = WebApiUrl;
+        startInfo.Environment["NUXT_PUBLIC_API_BASE_URL"] = WebApiUrl;
         startInfo.Environment["NUXT_PUBLIC_KEYCLOAK_URL"] = _webFactory.KeycloakBaseAddress;
 
         _spaProcess = Process.Start(startInfo) ?? throw new InvalidOperationException("Nuxt の起動に失敗しました。");
@@ -78,6 +86,33 @@ public sealed class SpaTestFixture : IAsyncLifetime
         }
 
         await _webFactory.DisposeAsync();
+    }
+
+    private async Task BuildNuxtAsync(string nuxtDir)
+    {
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = "pnpm",
+            Arguments = "build",
+            WorkingDirectory = nuxtDir,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+        };
+        startInfo.Environment["API_BASE_URL"] = WebApiUrl;
+        startInfo.Environment["NUXT_PUBLIC_KEYCLOAK_URL"] = _webFactory.KeycloakBaseAddress;
+
+        using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Nuxt のビルドを開始できませんでした。");
+        process.OutputDataReceived += (_, e) => WriteLog(e.Data);
+        process.ErrorDataReceived += (_, e) => WriteLog(e.Data);
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+        await process.WaitForExitAsync();
+
+        if (process.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"Nuxt のビルドに失敗しました。(exit code: {process.ExitCode})");
+        }
     }
 
     private void WriteLog(string? data)
