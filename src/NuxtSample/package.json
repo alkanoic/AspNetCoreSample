@@ -13,29 +13,29 @@
     "updates": "npx npm-check-updates -u"
   },
   "devDependencies": {
-    "@nuxt/eslint-config": "^1.2.0",
-    "@nuxt/ui": "^3.0.0",
-    "@tsconfig/strictest": "^2.0.5",
-    "@types/tabulator-tables": "^6.2.7",
-    "eslint": "^9.31.0",
+    "@nuxt/eslint-config": "^1.17.0",
+    "@nuxt/ui": "^4.13.3",
+    "@tsconfig/strictest": "^2.0.9",
+    "@types/tabulator-tables": "^6.3.7",
+    "eslint": "^10.17.0",
     "eslint-plugin-tailwindcss": "^3.18.3",
-    "nuxt": "^4.0.3",
-    "prettier": "^3.6.2"
+    "nuxt": "^4.7.1",
+    "prettier": "^3.10.3"
   },
   "dependencies": {
-    "@fortawesome/free-solid-svg-icons": "^6.7.2",
-    "@fortawesome/vue-fontawesome": "^3.0.8",
-    "@pinia/nuxt": "^0.11.2",
+    "@fortawesome/free-solid-svg-icons": "^7.3.1",
+    "@fortawesome/vue-fontawesome": "^3.3.3",
+    "@pinia/nuxt": "^1.0.4",
     "@tanstack/vue-table": "^8.21.3",
     "@vee-validate/nuxt": "^4.15.1",
     "@vee-validate/yup": "^4.15.1",
     "jwt-decode": "^4.0.0",
-    "keycloak-js": "^26.2.0",
-    "luxon": "^3.7.1",
-    "pinia": "^3.0.3",
-    "tabulator-tables": "^6.3.1",
+    "keycloak-js": "^26.2.5",
+    "luxon": "^3.7.2",
+    "pinia": "^4.1.1",
+    "tabulator-tables": "^6.7.1",
     "vue-qrcode-reader": "^5.7.3",
-    "yup": "^1.6.1"
+    "yup": "^1.7.1"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

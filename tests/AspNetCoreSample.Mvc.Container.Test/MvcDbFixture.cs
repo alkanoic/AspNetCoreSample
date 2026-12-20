@@ -36,7 +36,7 @@ public sealed class MvcDbFixture : HttpClient, IAsyncLifetime
         _network = new NetworkBuilder().Build();
 
         _postgresqlContainer = new PostgreSqlBuilder("postgres:latest")
-            .WithResourceMapping("migrate", "/docker-entrypoint-initdb.d")
+            .WithResourceMapping(DirectoryPath.Of("migrate"), DirectoryPath.Of("/docker-entrypoint-initdb.d"))
             .WithEnvironment("TZ", "Asia/Tokyo")
             .WithEnvironment("POSTGRES_INITDB_ARGS", "--encoding=UTF-8")
             .WithNetwork(_network)
