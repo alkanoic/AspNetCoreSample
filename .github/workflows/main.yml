@@ -37,7 +37,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
-          node-version: "22.x"
+          node-version: "24.x"
 
       - name: Enable pnpm
         run: corepack enable pnpm
@@ -239,7 +239,7 @@ jobs:
       - name: Set up Node.js for Nuxt
         uses: actions/setup-node@v5
         with:
-          node-version: "22.x"
+          node-version: "24.x"
 
       - name: Enable pnpm
         run: corepack enable pnpm
@@ -452,7 +452,7 @@ jobs:
       - name: setup node
         uses: actions/setup-node@v5
         with:
-          node-version: "22.x"
+          node-version: "24.x"
 
       - name: enable pnpm
         run: corepack enable pnpm
