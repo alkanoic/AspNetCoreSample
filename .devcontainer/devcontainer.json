@@ -9,7 +9,9 @@
   "remoteUser": "vscode",
   "containerEnv": {
     "GITHUB_PERSONAL_ACCESS_TOKEN": "${localEnv:GITHUB_PERSONAL_ACCESS_TOKEN}",
-    "OPENCODE_SERVER_PASSWORD": "${localEnv:OPENCODE_SERVER_PASSWORD}"
+    "OPENCODE_SERVER_PASSWORD": "${localEnv:OPENCODE_SERVER_PASSWORD}",
+    // Claude Code: 設定・認証情報 (.claude.json 含む) を名前付きボリューム上に集約する
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
   },
   "features": {
     "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {},
@@ -25,7 +27,9 @@
     },
     "ghcr.io/schlich/devcontainer-features/playwright:0": {
       "browsers": ""
-    }
+    },
+    // Claude Code CLI (Anthropic 公式 feature。node feature の後にインストールされる)
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
   },
   "forwardPorts": [
     5074,
