@@ -1,6 +1,21 @@
+---
+related:
+  - path: webapi.md
+    note: "Minimal API の実装規則"
+  - path: ../development/setup.md
+    note: "前提条件と devcontainer"
+  - path: ../development/build-run.md
+    note: "ツール復元・ビルド・起動"
+---
 # アーキテクチャ概要
 
-> 関連文書: [Web API 処理方式](webapi.md) / [ローカル開発環境](../development/setup.md) / [ビルドと実行](../development/build-run.md)
+<!-- related:begin -->
+**関連文書**
+
+- [Web API 処理方式](webapi.md) — Minimal API の実装規則
+- [ローカル開発環境](../development/setup.md) — 前提条件と devcontainer
+- [ビルドと実行](../development/build-run.md) — ツール復元・ビルド・起動
+<!-- related:end -->
 
 ## 全体構成
 

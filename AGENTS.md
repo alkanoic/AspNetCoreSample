@@ -52,6 +52,7 @@ dotnet format                # フォーマットチェック・適用（editorc
 | ツール | 検知条件 / 対象 | 備考 |
 | ------ | ---------------- | ---- |
 | `dotnet format --verify-no-changes` | `*.cs` / `.csproj` 等の変更時、ソリューション全体の editorconfig 準拠を検証 | 整形済みリポジトリ前提のため軽量 |
+| `tools/doclinks/related.py` | `docs/**` の変更時、frontmatter の `related:`（正）と本文の「関連文書」箇条書き（生成物）の一致を検査。直すときは `--write` | CI の lint ジョブでも実行。本文のマーカー内は手編集しない |
 | `tools/doclinks/check_links.py` | `docs/**` の変更時、`docs/` 全体の相対リンク切れを検査 | 標準ライブラリのみ・高速。CI は `zensical build --strict` で検出（アンカー切れも対象） |
 | `actionlint` | `.github/workflows/*.yml` の変更時 | GitHub Actions の構文検証 |
 | `prettier --check`（NuxtSample） | `src/NuxtSample/` 配下の変更時、`app/**` を検証 | フロント相当 |

@@ -3,10 +3,26 @@ id: AGG-WRK-001
 name: 勤務予定
 root: WORK_SCHEDULE
 code: Features/WorkSchedules
+related:
+  - path: ../../index.md
+    note: "ID 規約・マーカー書式・未確定事項の一覧"
+  - path: AGG-WRK-002_勤務実績.md
+    note: "勤務予定を参照する勤務実績の塊"
+  - path: ../../screens/SCR-WRK-010_勤務予定登録.md
+    note: "操作の仕様を展開した画面設計"
+  - path: ../../../architecture/webapi.md
+    note: "Minimal API の実装規則"
 ---
 # AGG-WRK-001 勤務予定
 
-> 関連文書: [設計書サンプル(塊→操作→画面)](../../index.md) / [AGG-WRK-002 勤務実績](AGG-WRK-002_勤務実績.md) / [SCR-WRK-010 勤務予定の登録画面](../../screens/SCR-WRK-010_勤務予定登録.md) / [Web API 処理方式](../../../architecture/webapi.md)
+<!-- related:begin -->
+**関連文書**
+
+- [設計書サンプル(塊→操作→画面)](../../index.md) — ID 規約・マーカー書式・未確定事項の一覧
+- [AGG-WRK-002 勤務実績](AGG-WRK-002_勤務実績.md) — 勤務予定を参照する勤務実績の塊
+- [SCR-WRK-010 勤務予定の登録画面](../../screens/SCR-WRK-010_勤務予定登録.md) — 操作の仕様を展開した画面設計
+- [Web API 処理方式](../../../architecture/webapi.md) — Minimal API の実装規則
+<!-- related:end -->
 
 ## 目的
 従業員の日別の勤務予定(時間帯の明細を含む)を登録・変更・確定する単位。

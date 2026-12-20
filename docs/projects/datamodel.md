@@ -1,6 +1,21 @@
+---
+related:
+  - path: ../api/database.md
+    note: "`Name` エンティティの CRUD"
+  - path: webapi.md
+    note: "Minimal API プロジェクトの構成と起動"
+  - path: ../architecture/index.md
+    note: "全体構成図"
+---
 # データモデル
 
-> 関連文書: [データベース API](../api/database.md) / [Web API](webapi.md) / [アーキテクチャ概要](../architecture/index.md)
+<!-- related:begin -->
+**関連文書**
+
+- [データベース API](../api/database.md) — `Name` エンティティの CRUD
+- [Web API](webapi.md) — Minimal API プロジェクトの構成と起動
+- [アーキテクチャ概要](../architecture/index.md) — 全体構成図
+<!-- related:end -->
 
 `AspNetCoreSample.DataModel` は EF Core を使用した PostgreSQL 向けデータアクセス層です。
 

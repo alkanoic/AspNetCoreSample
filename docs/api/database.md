@@ -1,6 +1,24 @@
+---
+related:
+  - path: overview.md
+    note: "ベース URL・エンドポイント一覧"
+  - path: ../projects/datamodel.md
+    note: "SampleContext と EF Core"
+  - path: ../projects/webapi.md
+    note: "Minimal API プロジェクトの構成と起動"
+  - path: ../architecture/webapi.md
+    note: "Minimal API の実装規則"
+---
 # データベース API
 
-> 関連文書: [Web API 概要](overview.md) / [データモデル](../projects/datamodel.md) / [Web API](../projects/webapi.md) / [Web API 処理方式](../architecture/webapi.md)
+<!-- related:begin -->
+**関連文書**
+
+- [Web API 概要](overview.md) — ベース URL・エンドポイント一覧
+- [データモデル](../projects/datamodel.md) — SampleContext と EF Core
+- [Web API](../projects/webapi.md) — Minimal API プロジェクトの構成と起動
+- [Web API 処理方式](../architecture/webapi.md) — Minimal API の実装規則
+<!-- related:end -->
 
 `DbAccessEndpoints` が提供する EF Core を使用した CRUD API です。`Name` エンティティを操作します。
 

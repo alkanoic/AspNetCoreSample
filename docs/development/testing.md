@@ -1,6 +1,21 @@
+---
+related:
+  - path: build-run.md
+    note: "ツール復元・ビルド・起動"
+  - path: ci-cd.md
+    note: "GitHub Actions のワークフロー"
+  - path: setup.md
+    note: "前提条件と devcontainer"
+---
 # テスト
 
-> 関連文書: [ビルドと実行](build-run.md) / [CI/CD パイプライン](ci-cd.md) / [ローカル開発環境](setup.md)
+<!-- related:begin -->
+**関連文書**
+
+- [ビルドと実行](build-run.md) — ツール復元・ビルド・起動
+- [CI/CD パイプライン](ci-cd.md) — GitHub Actions のワークフロー
+- [ローカル開発環境](setup.md) — 前提条件と devcontainer
+<!-- related:end -->
 
 ## テストフレームワーク
 

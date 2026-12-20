@@ -1,6 +1,21 @@
+---
+related:
+  - path: overview.md
+    note: "ベース URL・エンドポイント一覧"
+  - path: keycloak.md
+    note: "管理者向けの Keycloak 操作"
+  - path: ../projects/webapi.md
+    note: "Minimal API プロジェクトの構成と起動"
+---
 # トークン API
 
-> 関連文書: [Web API 概要](overview.md) / [Keycloak 管理 API](keycloak.md) / [Web API](../projects/webapi.md)
+<!-- related:begin -->
+**関連文書**
+
+- [Web API 概要](overview.md) — ベース URL・エンドポイント一覧
+- [Keycloak 管理 API](keycloak.md) — 管理者向けの Keycloak 操作
+- [Web API](../projects/webapi.md) — Minimal API プロジェクトの構成と起動
+<!-- related:end -->
 
 `TokenEndpoints` が提供する Keycloak トークン操作 API です。
 

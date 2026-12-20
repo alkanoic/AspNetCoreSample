@@ -1,6 +1,21 @@
+---
+related:
+  - path: setup.md
+    note: "前提条件と devcontainer"
+  - path: testing.md
+    note: "xunit・Testcontainers・Playwright"
+  - path: deployment.md
+    note: "Azure Web Apps のデプロイ先と手順"
+---
 # ビルドと実行
 
-> 関連文書: [ローカル開発環境](setup.md) / [テスト](testing.md) / [Azure デプロイ](deployment.md)
+<!-- related:begin -->
+**関連文書**
+
+- [ローカル開発環境](setup.md) — 前提条件と devcontainer
+- [テスト](testing.md) — xunit・Testcontainers・Playwright
+- [Azure デプロイ](deployment.md) — Azure Web Apps のデプロイ先と手順
+<!-- related:end -->
 
 ## ツールの復元
 

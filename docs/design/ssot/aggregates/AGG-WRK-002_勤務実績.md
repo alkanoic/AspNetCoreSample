@@ -4,10 +4,23 @@ name: 勤務実績
 root: WORK_ACTUAL
 code: Features/WorkActuals
 code-status: planned
+related:
+  - path: ../../index.md
+    note: "ID 規約・マーカー書式・未確定事項の一覧"
+  - path: AGG-WRK-001_勤務予定.md
+    note: "業務ルール・更新仕様の正"
+  - path: ../../../architecture/webapi.md
+    note: "Minimal API の実装規則"
 ---
 # AGG-WRK-002 勤務実績
 
-> 関連文書: [設計書サンプル(塊→操作→画面)](../../index.md) / [AGG-WRK-001 勤務予定](AGG-WRK-001_勤務予定.md) / [Web API 処理方式](../../../architecture/webapi.md)
+<!-- related:begin -->
+**関連文書**
+
+- [設計書サンプル(塊→操作→画面)](../../index.md) — ID 規約・マーカー書式・未確定事項の一覧
+- [AGG-WRK-001 勤務予定](AGG-WRK-001_勤務予定.md) — 業務ルール・更新仕様の正
+- [Web API 処理方式](../../../architecture/webapi.md) — Minimal API の実装規則
+<!-- related:end -->
 
 ## 目的
 従業員の日別の勤務実績(実際の勤務時間帯)を登録・変更・確定する単位。

@@ -1,6 +1,18 @@
+---
+related:
+  - path: ../architecture/index.md
+    note: "全体構成図"
+  - path: ../development/build-run.md
+    note: "ツール復元・ビルド・起動"
+---
 # コード生成
 
-> 関連文書: [アーキテクチャ概要](../architecture/index.md) / [ビルドと実行](../development/build-run.md)
+<!-- related:begin -->
+**関連文書**
+
+- [アーキテクチャ概要](../architecture/index.md) — 全体構成図
+- [ビルドと実行](../development/build-run.md) — ツール復元・ビルド・起動
+<!-- related:end -->
 
 本リポジトリには複数のコード生成アプローチが含まれています。
 

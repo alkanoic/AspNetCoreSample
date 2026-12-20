@@ -19,6 +19,10 @@ pre-commit:
       glob: "docs/**"
       run: python3 -I tools/doclinks/check_links.py docs
 
+    - name: docs 関連文書 (frontmatter と本文の一致)
+      glob: "{docs/**/*.md,tools/doclinks/**}"
+      run: python3 -I tools/doclinks/related.py docs
+
     - name: markdownlint
       glob: "*.md"
       run: npx --yes markdownlint-cli2 --config .markdownlint.json {staged_files}

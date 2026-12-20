@@ -1,6 +1,21 @@
+---
+related:
+  - path: webapi.md
+    note: "Minimal API プロジェクトの構成と起動"
+  - path: ../architecture/index.md
+    note: "全体構成図"
+  - path: ../development/build-run.md
+    note: "ツール復元・ビルド・起動"
+---
 # gRPC サービス
 
-> 関連文書: [Web API](webapi.md) / [アーキテクチャ概要](../architecture/index.md) / [ビルドと実行](../development/build-run.md)
+<!-- related:begin -->
+**関連文書**
+
+- [Web API](webapi.md) — Minimal API プロジェクトの構成と起動
+- [アーキテクチャ概要](../architecture/index.md) — 全体構成図
+- [ビルドと実行](../development/build-run.md) — ツール復元・ビルド・起動
+<!-- related:end -->
 
 `AspNetCoreSample.Grpc` は gRPC サーバーアプリケーションです。
 

@@ -1,6 +1,18 @@
+---
+related:
+  - path: ci-cd.md
+    note: "GitHub Actions のワークフロー"
+  - path: build-run.md
+    note: "ツール復元・ビルド・起動"
+---
 # Azure デプロイ
 
-> 関連文書: [CI/CD パイプライン](ci-cd.md) / [ビルドと実行](build-run.md)
+<!-- related:begin -->
+**関連文書**
+
+- [CI/CD パイプライン](ci-cd.md) — GitHub Actions のワークフロー
+- [ビルドと実行](build-run.md) — ツール復元・ビルド・起動
+<!-- related:end -->
 
 ## デプロイ先
 

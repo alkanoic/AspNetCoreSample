@@ -1,6 +1,21 @@
+---
+related:
+  - path: testing.md
+    note: "xunit・Testcontainers・Playwright"
+  - path: deployment.md
+    note: "Azure Web Apps のデプロイ先と手順"
+  - path: build-run.md
+    note: "ツール復元・ビルド・起動"
+---
 # CI/CD パイプライン
 
-> 関連文書: [テスト](testing.md) / [Azure デプロイ](deployment.md) / [ビルドと実行](build-run.md)
+<!-- related:begin -->
+**関連文書**
+
+- [テスト](testing.md) — xunit・Testcontainers・Playwright
+- [Azure デプロイ](deployment.md) — Azure Web Apps のデプロイ先と手順
+- [ビルドと実行](build-run.md) — ツール復元・ビルド・起動
+<!-- related:end -->
 
 GitHub Actions で CI/CD を実行します。ワークフロー定義は `.github/workflows/main.yml` です。
 

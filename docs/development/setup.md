@@ -1,6 +1,21 @@
+---
+related:
+  - path: build-run.md
+    note: "ツール復元・ビルド・起動"
+  - path: testing.md
+    note: "xunit・Testcontainers・Playwright"
+  - path: ../architecture/index.md
+    note: "全体構成図"
+---
 # ローカル開発環境
 
-> 関連文書: [ビルドと実行](build-run.md) / [テスト](testing.md) / [アーキテクチャ概要](../architecture/index.md)
+<!-- related:begin -->
+**関連文書**
+
+- [ビルドと実行](build-run.md) — ツール復元・ビルド・起動
+- [テスト](testing.md) — xunit・Testcontainers・Playwright
+- [アーキテクチャ概要](../architecture/index.md) — 全体構成図
+<!-- related:end -->
 
 ## 前提条件
 

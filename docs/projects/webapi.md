@@ -1,6 +1,21 @@
+---
+related:
+  - path: ../architecture/webapi.md
+    note: "Minimal API の実装規則"
+  - path: ../api/overview.md
+    note: "ベース URL・エンドポイント一覧"
+  - path: datamodel.md
+    note: "SampleContext と EF Core"
+---
 # Web API
 
-> 関連文書: [Web API 処理方式](../architecture/webapi.md) / [Web API 概要](../api/overview.md) / [データモデル](datamodel.md)
+<!-- related:begin -->
+**関連文書**
+
+- [Web API 処理方式](../architecture/webapi.md) — Minimal API の実装規則
+- [Web API 概要](../api/overview.md) — ベース URL・エンドポイント一覧
+- [データモデル](datamodel.md) — SampleContext と EF Core
+<!-- related:end -->
 
 `AspNetCoreSample.WebApi` は RESTful API を提供する ASP.NET Core Minimal API アプリケーションです。実装規則は [Web API 処理方式](../architecture/webapi.md) を参照してください。
 

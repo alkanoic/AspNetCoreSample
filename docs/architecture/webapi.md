@@ -1,6 +1,21 @@
+---
+related:
+  - path: index.md
+    note: "全体構成図"
+  - path: ../projects/webapi.md
+    note: "Minimal API プロジェクトの構成と起動"
+  - path: ../api/overview.md
+    note: "ベース URL・エンドポイント一覧"
+---
 # Web API 処理方式
 
-> 関連文書: [アーキテクチャ概要](index.md) / [Web API](../projects/webapi.md) / [Web API 概要](../api/overview.md)
+<!-- related:begin -->
+**関連文書**
+
+- [アーキテクチャ概要](index.md) — 全体構成図
+- [Web API](../projects/webapi.md) — Minimal API プロジェクトの構成と起動
+- [Web API 概要](../api/overview.md) — ベース URL・エンドポイント一覧
+<!-- related:end -->
 
 [アーキテクチャ概要](index.md) のうち、`src/AspNetCoreSample.WebApi/` の実装規則を定める。Controller は使わず、Minimal API で実装する。
 

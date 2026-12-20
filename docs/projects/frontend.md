@@ -1,6 +1,18 @@
+---
+related:
+  - path: mvc.md
+    note: "Razor ビューとフロントエンドのデモ"
+  - path: ../architecture/index.md
+    note: "全体構成図"
+---
 # フロントエンド
 
-> 関連文書: [MVC アプリケーション](mvc.md) / [アーキテクチャ概要](../architecture/index.md)
+<!-- related:begin -->
+**関連文書**
+
+- [MVC アプリケーション](mvc.md) — Razor ビューとフロントエンドのデモ
+- [アーキテクチャ概要](../architecture/index.md) — 全体構成図
+<!-- related:end -->
 
 本リポジトリには複数のフロントエンド実装が含まれています。
 

@@ -1,6 +1,21 @@
+---
+related:
+  - path: frontend.md
+    note: "Nuxt・Lit・Vue の実装"
+  - path: webapi.md
+    note: "Minimal API プロジェクトの構成と起動"
+  - path: ../architecture/index.md
+    note: "全体構成図"
+---
 # MVC アプリケーション
 
-> 関連文書: [フロントエンド](frontend.md) / [Web API](webapi.md) / [アーキテクチャ概要](../architecture/index.md)
+<!-- related:begin -->
+**関連文書**
+
+- [フロントエンド](frontend.md) — Nuxt・Lit・Vue の実装
+- [Web API](webapi.md) — Minimal API プロジェクトの構成と起動
+- [アーキテクチャ概要](../architecture/index.md) — 全体構成図
+<!-- related:end -->
 
 `AspNetCoreSample.Mvc` は ASP.NET Core MVC + Razor ビューをベースに、多様なフロントエンド技術のデモを実装したアプリケーションです。
 
