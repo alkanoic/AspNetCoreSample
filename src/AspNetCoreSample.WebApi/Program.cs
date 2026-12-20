@@ -181,15 +181,8 @@ try
         }
     });
 
-    // Minimal API エンドポイント
-    app.MapSimpleEndpoints();
-    app.MapQrCodeEndpoints();
-    app.MapWeatherForecastEndpoints();
-    app.MapTokenEndpoints();
-    app.MapTokenTestEndpoints();
-    app.MapValidationEndpoints();
-    app.MapDbAccessEndpoints();
-    app.MapKeycloakEndpoints();
+    // Minimal API エンドポイント（登録は Endpoints/EndpointExtensions.cs に集約）
+    app.MapAllEndpoints();
 
     app.MapHub<QrCodeHub>("/qrcodeHub");
 
