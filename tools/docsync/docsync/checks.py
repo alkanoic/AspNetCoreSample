@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import re
 
+from .openitems import OPEN_ID, check_open_items, parse_open_items
 from .parser import (
     AggregateDoc,
     ERROR_CODE,
@@ -21,6 +22,12 @@ from .parser import (
 WRITE_ACTIONS = ("INSERT", "UPDATE", "DELETE")
 ENTITY_BLOCK = re.compile(r"^\[Entity\]\s*$", re.MULTILINE)
 ER_TABLE = re.compile(r"^PName=(.+)$", re.MULTILINE)
+MERMAID_STATE_BLOCK = re.compile(r"```mermaid\s*\n\s*stateDiagram(?:-v2)?\s*\n(.*?)```", re.DOTALL)
+MERMAID_TRANSITION = re.compile(r"^\s*(\S+)\s*-->\s*(\S+?)\s*(?::.*)?$")
+# 状態定数: 直前の <summary> に状態名(設計書の状態遷移図と同じ名前)を書く
+STATUS_CONSTANT = re.compile(
+    r"///\s*<summary>\s*([^<]+?)\s*</summary>\s*\n\s*public\s+const\s+string\s+\w+\s*="
+)
 
 
 @dataclass(frozen=True)
@@ -234,6 +241,44 @@ def _check_screens(
     return issues
 
 
+def parse_doc_states(text: str) -> set[str]:
+    """状態遷移図(mermaid stateDiagram)の状態名を抽出する。[*] は除く。"""
+    states: set[str] = set()
+    for block in MERMAID_STATE_BLOCK.findall(text):
+        for line in block.splitlines():
+            match = MERMAID_TRANSITION.match(line)
+            if match:
+                states.update(name for name in match.groups() if name != "[*]")
+    return states
+
+
+def parse_code_states(code_dir: Path) -> tuple[set[str], list[Path]]:
+    """コードフォルダ内の *Status.cs から状態名(定数の summary)を抽出する。"""
+    files = sorted(code_dir.rglob("*Status.cs"))
+    states: set[str] = set()
+    for path in files:
+        states.update(STATUS_CONSTANT.findall(path.read_text(encoding="utf-8", errors="ignore")))
+    return states, files
+
+
+def _check_states(aggregate: AggregateDoc, code_dir: Path) -> list[Issue]:
+    doc_states = parse_doc_states(aggregate.text)
+    if not doc_states:
+        return []
+    code_states, files = parse_code_states(code_dir)
+    if not files:
+        return [Issue(aggregate.path, f"状態定義(*Status.cs)がコードにありません: {code_dir}")]
+    issues = [
+        Issue(aggregate.path, f"設計書の状態がコードにありません: {state}")
+        for state in sorted(doc_states - code_states)
+    ]
+    issues.extend(
+        Issue(aggregate.path, f"コードの状態が設計書の状態遷移図にありません: {state}")
+        for state in sorted(code_states - doc_states)
+    )
+    return issues
+
+
 def _check_code_root(
     aggregates: list[AggregateDoc], code_root: Path
 ) -> list[Issue]:
@@ -263,6 +308,10 @@ def _check_code_root(
             issues.append(
                 Issue(aggregate.path, f"コードのエラーコードが設計書にありません: {token}")
             )
+        issues.extend(_check_states(aggregate, code_dir))
+        defined_open = {item.id for item in parse_open_items(aggregate.text)[0]}
+        for open_id in sorted(set(OPEN_ID.findall(cs_text)) - defined_open):
+            issues.append(Issue(aggregate.path, f"コードが表にない未確定事項を参照しています: {open_id}"))
         for operation_id in aggregate.operations:
             if not (code_dir / operation_id).is_dir():
                 issues.append(
@@ -295,4 +344,5 @@ def check_docs(aggregates: list[AggregateDoc], screens: list[ScreenDoc]) -> list
     issues.extend(_check_aggregate_ids(aggregates))
     issues.extend(_check_tables(aggregates))
     issues.extend(_check_screens(aggregates, screens))
+    issues.extend(check_open_items(aggregates))
     return issues

@@ -7,7 +7,15 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools" / "docsync"))
 
-from docsync.checks import check_docs, expand_screen  # noqa: E402
+from docsync.checks import (  # noqa: E402
+    check_code_root,
+    check_docs,
+    expand_screen,
+    parse_code_states,
+    parse_doc_states,
+)
+from docsync.cli import main as docsync_main  # noqa: E402
+from docsync.openitems import count_open, expand_operations, parse_open_items  # noqa: E402
 from docsync.parser import load_docs  # noqa: E402
 
 DOCS_ROOT = REPO_ROOT / "docs" / "design"
@@ -64,6 +72,101 @@ class DocSyncTest(unittest.TestCase):
             aggregates, screens = load_docs(docs_root)
             messages = [issue.message for issue in check_docs(aggregates, screens)]
             self.assertTrue(any("UNKNOWN_TABLE" in message for message in messages))
+
+    def test_states_are_extracted_from_doc_and_code(self) -> None:
+        aggregates, _ = load_docs(DOCS_ROOT)
+        wrk001 = next(a for a in aggregates if a.id == "AGG-WRK-001")
+        self.assertEqual({"下書き", "確定"}, parse_doc_states(wrk001.text))
+        code_dir = REPO_ROOT / "src" / "AspNetCoreSample.WebApi" / "Features" / "WorkSchedules"
+        code_states, files = parse_code_states(code_dir)
+        self.assertEqual({"下書き", "確定"}, code_states)
+        self.assertEqual(1, len(files))
+
+    def test_state_mismatch_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            code_root = Path(temp_dir) / "code"
+            shutil.copytree(
+                REPO_ROOT / "src" / "AspNetCoreSample.WebApi" / "Features",
+                code_root / "Features",
+            )
+            status = next((code_root / "Features").rglob("WorkScheduleStatus.cs"))
+            status.write_text(
+                status.read_text(encoding="utf-8").replace("<summary>確定</summary>", "<summary>承認済み</summary>"),
+                encoding="utf-8",
+            )
+            aggregates, _ = load_docs(DOCS_ROOT)
+            wrk001 = [a for a in aggregates if a.id == "AGG-WRK-001"]
+            messages = [issue.message for issue in check_code_root(wrk001, code_root)]
+            self.assertIn("設計書の状態がコードにありません: 確定", messages)
+            self.assertIn("コードの状態が設計書の状態遷移図にありません: 承認済み", messages)
+
+
+AGG1 = "AGG-WRK-001_勤務予定.md"
+
+
+class OpenItemTest(unittest.TestCase):
+    def _messages(self, replace: tuple[str, str] | None = None, extra_body: str = "") -> list[str]:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            docs_root = Path(temp_dir) / "design"
+            shutil.copytree(DOCS_ROOT, docs_root)
+            path = docs_root / "ssot" / "aggregates" / AGG1
+            text = path.read_text(encoding="utf-8")
+            if replace:
+                self.assertIn(replace[0], text)
+                text = text.replace(*replace)
+            path.write_text(text + extra_body, encoding="utf-8")
+            aggregates, screens = load_docs(docs_root)
+            return [issue.message for issue in check_docs(aggregates, screens)]
+
+    def test_sample_has_open_items(self) -> None:
+        aggregates, _ = load_docs(DOCS_ROOT)
+        items, errors = parse_open_items(aggregates[0].text)
+        self.assertEqual([], errors)
+        self.assertEqual(["OPEN-WRK-001", "OPEN-WRK-002"], [item.id for item in items])
+        self.assertEqual(2, count_open(aggregates))
+
+    def test_operation_range_is_expanded(self) -> None:
+        self.assertEqual(
+            ["OP-WRK-001", "OP-WRK-002", "OP-WRK-003", "OP-WRK-004"],
+            sorted(expand_operations("OP-WRK-001〜004")),
+        )
+        self.assertEqual(["OP-WRK-010", "OP-WRK-011"], sorted(expand_operations("OP-WRK-010, OP-WRK-011")))
+
+    def test_resolved_item_must_be_removed(self) -> None:
+        messages = self._messages(("OP-WRK-001 | 未確定 |", "OP-WRK-001 | 解決済 |"))
+        self.assertTrue(any("解決済みの未確定事項は表から削除してください: OPEN-WRK-002" in m for m in messages))
+
+    def test_invalid_status_is_reported(self) -> None:
+        messages = self._messages(("OP-WRK-001 | 未確定 |", "OP-WRK-001 | 保留 |"))
+        self.assertTrue(any("状態は" in m and "OPEN-WRK-002" in m for m in messages))
+
+    def test_unknown_operation_is_reported(self) -> None:
+        messages = self._messages(("OP-WRK-001〜004", "OP-WRK-001〜009"))
+        self.assertTrue(any("影響する操作が存在しません: OP-WRK-005" in m for m in messages))
+
+    def test_unreferenced_item_is_reported(self) -> None:
+        messages = self._messages(("(判定方式は未確定: OPEN-WRK-002)", ""))
+        self.assertTrue(any("どこからも参照されていません: OPEN-WRK-002" in m for m in messages))
+
+    def test_reference_to_unknown_item_is_reported(self) -> None:
+        messages = self._messages(extra_body="\n- 参照: OPEN-WRK-999\n")
+        self.assertTrue(any("表にない未確定事項を参照しています: OPEN-WRK-999" in m for m in messages))
+
+    def test_duplicate_and_bad_id_are_reported(self) -> None:
+        messages = self._messages(("| OPEN-WRK-002 |", "| OPEN-WRK-001 |"))
+        self.assertTrue(any("重複しています: OPEN-WRK-001" in m for m in messages))
+        messages = self._messages(("| OPEN-WRK-002 |", "| OPEN-XXX-002 |"))
+        self.assertTrue(any("塊コードが WRK ではありません: OPEN-XXX-002" in m for m in messages))
+
+    def test_stale_index_is_detected_and_fixed(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            docs_root = Path(temp_dir) / "design"
+            shutil.copytree(DOCS_ROOT, docs_root)
+            index = docs_root / "index.md"
+            index.write_text(index.read_text(encoding="utf-8").replace("OPEN-WRK-002 |", "OPEN-WRK-002 (古い) |", 1), encoding="utf-8")
+            self.assertEqual(1, docsync_main(["check", "--docs", str(docs_root)]))
+            self.assertEqual(0, docsync_main(["expand", "--docs", str(docs_root)]))
+            self.assertEqual(0, docsync_main(["check", "--docs", str(docs_root)]))
 
 
 if __name__ == "__main__":
