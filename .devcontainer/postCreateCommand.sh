@@ -1,6 +1,16 @@
 #!/bin/bash
 set -e
 
+# compose.yaml の名前付きボリュームは root 所有でマウントされることがある。
+# Claude Code の認証情報 (~/.claude) が書き込めずサインインが完了しないため、
+# 後続ステップの失敗 (set -e) に影響されないよう最初に vscode の所有権へ修正する
+sudo chown -R vscode:vscode \
+    /home/vscode/.opencode \
+    /home/vscode/.claude \
+    /home/vscode/.config \
+    /home/vscode/.cache \
+    /home/vscode/.local 2>/dev/null || true
+
 # HTTPS 開発証明書 (ホストが provided の場合にインポート、なければ新規作成)
 if [ -f /workspaces/.aspnet/https/NetCoreWebAppOnWslDocker001.pfx ]; then
     dotnet dev-certs https --clean --import /workspaces/.aspnet/https/NetCoreWebAppOnWslDocker001.pfx --password PfxFilePassword
@@ -17,14 +27,7 @@ dotnet restore
 bash tests/AspNetCoreSample.Spa.Test/install-playwright.sh
 
 # opencode (Ollama Cloud を利用するための TUI/CLI)
-# compose.yaml の名前付きボリュームが root 所有でマウントされることがあるため、
-# 先に vscode ユーザーの所有権へ修正してから、バイナリ実在確認後にインストールする
-sudo chown -R vscode:vscode \
-    /home/vscode/.opencode \
-    /home/vscode/.claude \
-    /home/vscode/.config \
-    /home/vscode/.cache \
-    /home/vscode/.local 2>/dev/null || true
+# (名前付きボリュームの所有権修正はスクリプト先頭で実施済み)
 if [ ! -x /home/vscode/.opencode/bin/opencode ]; then
     curl -fsSL https://opencode.ai/install | bash || echo "opencode install failed"
 fi
