@@ -525,7 +525,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Build Zensical site
-        run: zensical build --clean
+        run: zensical build --clean --strict
 
   docs:
     runs-on: ubuntu-latest
@@ -553,7 +553,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Build Zensical site
-        run: zensical build --clean
+        run: zensical build --clean --strict
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

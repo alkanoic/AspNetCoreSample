@@ -47,11 +47,12 @@ dotnet format                # フォーマットチェック・適用（editorc
 
 ## Lint（整形・静的検査）
 
-コミット時は `.githooks/pre-commit` が自動実行される（`git config core.hooksPath .githooks`。devcontainer の postCreate で設定済み）。ツール毎にステージ済みの変更を検知して実行し、失敗すればコミットをブロックする。
+コミット時は lefthook（`lefthook.yml`）の pre-commit が自動実行される（devcontainer の postCreate で `lefthook install` 済み）。ステージ済みの変更を検知し、**軽い検査のみ**（docsync / markdownlint / `bash -n` / actionlint / NuxtSample prettier）を並列実行して、失敗すればコミットをブロックする。重い検査（`dotnet format` / textlint）は CI に任せ、手元で回す場合は `lefthook run full`（`.githooks/pre-commit` を実行）を使う。
 
 | ツール | 検知条件 / 対象 | 備考 |
 | ------ | ---------------- | ---- |
 | `dotnet format --verify-no-changes` | `*.cs` / `.csproj` 等の変更時、ソリューション全体の editorconfig 準拠を検証 | 整形済みリポジトリ前提のため軽量 |
+| `tools/doclinks/check_links.py` | `docs/**` の変更時、`docs/` 全体の相対リンク切れを検査 | 標準ライブラリのみ・高速。CI は `zensical build --strict` で検出（アンカー切れも対象） |
 | `actionlint` | `.github/workflows/*.yml` の変更時 | GitHub Actions の構文検証 |
 | `prettier --check`（NuxtSample） | `src/NuxtSample/` 配下の変更時、`app/**` を検証 | フロント相当 |
 | `markdownlint-cli2` | 変更された `*.md` | 設定は `.markdownlint.json` |
@@ -61,7 +62,7 @@ dotnet format                # フォーマットチェック・適用（editorc
 - ツールが未インストールの場合はスキップされる（コミットは阻害しない）。正規のゲートは CI（`main.yml` の `lint` ジョブ）+ 必要なら `git commit --no-verify` も可能。ただし CI で必ずチェックされる。
 - `textlint` / `markdownlint-cli2` / `cyclonedx-npm` はグローバルには導入せず、**npx 実行時パッケージ**で実行する（CI と同一方式）。pnpm は corepack で有効化する（`NuxtSample/package.json` の `packageManager` でバージョン固定）。
 - textlint は日本語文字を含む `*.md` のみ対象（英語文書やライセンスファイルは対象外）。
-- 個別に手動で回す場合: `bash .githooks/pre-commit`（ステージ済み前提）。textlint のみ手動実行する場合: `npx --yes -p textlint@14 -p textlint-rule-preset-ja-technical-writing@12 textlint --config .textlintrc.json <file>`。
+- 個別に手動で回す場合: `lefthook run pre-commit`（軽量）/ `lefthook run full`（重い検査を含む。ステージ済み前提）。textlint のみ手動実行する場合: `npx --yes -p textlint@14 -p textlint-rule-preset-ja-technical-writing@12 textlint --config .textlintrc.json <file>`。
 
 ## テスト
 

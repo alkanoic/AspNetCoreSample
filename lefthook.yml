@@ -1,0 +1,53 @@
+# lefthook 設定: git commit 前（pre-commit）に軽い検査だけを走らせる。
+# 方針:
+# - ステージ済みファイルのみ対象（glob に一致するものがなければジョブごとスキップ）。
+# - 重い処理（dotnet format / textlint など）は pre-commit から外し、CI の lint ジョブに任せる。
+#   手元で重い検査も回したい場合は `lefthook run full`（.githooks/pre-commit を実行）。
+# - ツール未導入の項目はスキップしてコミットを阻害しない（正規のゲートは CI）。
+# - 一時的に飛ばす場合: `LEFTHOOK=0 git commit ...` または `git commit --no-verify`。
+min_version: 1.10.0
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: docsync (設計書の展開・整合)
+      glob: "{docs/design/**/*.md,tools/docsync/**/*.py}"
+      run: bash tools/docsync/run.sh expand --check
+
+    - name: docs リンク切れ検査
+      # 参照先の削除・改名でも他ページが壊れるため、docs 全体を検査する（数十 ms）
+      glob: "docs/**"
+      run: python3 -I tools/doclinks/check_links.py docs
+
+    - name: markdownlint
+      glob: "*.md"
+      run: npx --yes markdownlint-cli2 --config .markdownlint.json {staged_files}
+
+    - name: shell 構文 (bash -n)
+      glob: "*.sh"
+      run: for f in {staged_files}; do bash -n "$f" || exit 1; done
+
+    - name: actionlint
+      glob: ".github/workflows/*.{yml,yaml}"
+      run: |
+        if command -v actionlint >/dev/null 2>&1; then
+          actionlint -shellcheck= -pyflakes= {staged_files}
+        else
+          echo "SKIP: actionlint not found (CI で検査されます)"
+        fi
+
+    - name: prettier (NuxtSample)
+      glob: "src/NuxtSample/app/**/*.{ts,vue,css}"
+      root: src/NuxtSample/
+      run: |
+        if [ -x node_modules/.bin/prettier ]; then
+          pnpm exec prettier --check {staged_files}
+        else
+          echo "SKIP: src/NuxtSample/node_modules not installed"
+        fi
+
+# 手動実行用: 重い検査（dotnet format / textlint 等）を含む従来の全検査。
+full:
+  jobs:
+    - name: 全検査 (.githooks/pre-commit)
+      run: bash .githooks/pre-commit
