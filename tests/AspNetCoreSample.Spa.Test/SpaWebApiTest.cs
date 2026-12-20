@@ -88,6 +88,7 @@ public sealed class SpaWebApiTest
                         });
                     });
                     _output.WriteLine("SPA のログインページを開きました。");
+                    await page.WaitForFunctionAsync("() => document.querySelector('#__nuxt')?.__vue_app__ != null");
                     await page.GetByPlaceholder("username").FillAsync("admin");
                     await page.GetByPlaceholder("password").FillAsync("admin");
                     await page.GetByRole(AriaRole.Button, new() { Name = "Login" }).ClickAsync();
