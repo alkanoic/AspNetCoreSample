@@ -1,5 +1,7 @@
 # トークン API
 
+> 関連文書: [Web API 概要](overview.md) / [Keycloak 管理 API](keycloak.md) / [Web API](../projects/webapi.md)
+
 `TokenEndpoints` が提供する Keycloak トークン操作 API です。
 
 ## ベースパス

@@ -1,5 +1,7 @@
 # Web API
 
+> 関連文書: [Web API 処理方式](../architecture/webapi.md) / [Web API 概要](../api/overview.md) / [データモデル](datamodel.md)
+
 `AspNetCoreSample.WebApi` は RESTful API を提供する ASP.NET Core Minimal API アプリケーションです。実装規則は [Web API 処理方式](../architecture/webapi.md) を参照してください。
 
 ## 起動

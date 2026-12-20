@@ -1,5 +1,7 @@
 # ビルドと実行
 
+> 関連文書: [ローカル開発環境](setup.md) / [テスト](testing.md) / [Azure デプロイ](deployment.md)
+
 ## ツールの復元
 
 ```bash

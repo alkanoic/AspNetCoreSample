@@ -6,6 +6,8 @@ code: Features/WorkSchedules
 ---
 # AGG-WRK-001 勤務予定
 
+> 関連文書: [設計書サンプル(塊→操作→画面)](../../index.md) / [AGG-WRK-002 勤務実績](AGG-WRK-002_勤務実績.md) / [SCR-WRK-010 勤務予定の登録画面](../../screens/SCR-WRK-010_勤務予定登録.md) / [Web API 処理方式](../../../architecture/webapi.md)
+
 ## 目的
 従業員の日別の勤務予定(時間帯の明細を含む)を登録・変更・確定する単位。
 勤務実績([AGG-WRK-002](AGG-WRK-002_勤務実績.md))は本塊を参照する。

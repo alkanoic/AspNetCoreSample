@@ -1,5 +1,7 @@
 # 設計書サンプル(塊→操作→画面)
 
+> 関連文書: [AGG-WRK-001 勤務予定](ssot/aggregates/AGG-WRK-001_勤務予定.md) / [AGG-WRK-002 勤務実績](ssot/aggregates/AGG-WRK-002_勤務実績.md) / [SCR-WRK-010 勤務予定の登録画面](screens/SCR-WRK-010_勤務予定登録.md) / [Web API 処理方式](../architecture/webapi.md)
+
 ## 構成
 
 - `ssot/aggregates/` : 塊(AGG)ごとの設計書。**業務ルールとデータ更新仕様の唯一の正**

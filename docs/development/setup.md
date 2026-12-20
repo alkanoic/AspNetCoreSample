@@ -1,5 +1,7 @@
 # ローカル開発環境
 
+> 関連文書: [ビルドと実行](build-run.md) / [テスト](testing.md) / [アーキテクチャ概要](../architecture/index.md)
+
 ## 前提条件
 
 - .NET SDK 10.0
@@ -17,7 +19,7 @@ Dev Container 起動時に以下が自動実行されます。
 1. Docker Compose でミドルウェア起動（PostgreSQL、Redis、Keycloak、MySQL、MSSQL、nginx、pgadmin4）
 2. .NET SDK, Node.js, pnpm のセットアップ
 3. `dotnet tool restore`
-4. Git hooks の設定（`git config core.hooksPath .githooks`）
+4. Git hooks の設定（`lefthook install`。設定は `lefthook.yml`）
 5. Agent Skills の復元（`npx skills experimental_install`）
 
 ## ミドルウェア

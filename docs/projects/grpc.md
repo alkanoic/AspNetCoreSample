@@ -1,5 +1,7 @@
 # gRPC サービス
 
+> 関連文書: [Web API](webapi.md) / [アーキテクチャ概要](../architecture/index.md) / [ビルドと実行](../development/build-run.md)
+
 `AspNetCoreSample.Grpc` は gRPC サーバーアプリケーションです。
 
 ## 起動

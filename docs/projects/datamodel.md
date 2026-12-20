@@ -1,5 +1,7 @@
 # データモデル
 
+> 関連文書: [データベース API](../api/database.md) / [Web API](webapi.md) / [アーキテクチャ概要](../architecture/index.md)
+
 `AspNetCoreSample.DataModel` は EF Core を使用した PostgreSQL 向けデータアクセス層です。
 
 ## DbContext

@@ -1,5 +1,7 @@
 # CI/CD パイプライン
 
+> 関連文書: [テスト](testing.md) / [Azure デプロイ](deployment.md) / [ビルドと実行](build-run.md)
+
 GitHub Actions で CI/CD を実行します。ワークフロー定義は `.github/workflows/main.yml` です。
 
 ## トリガー

@@ -1,5 +1,7 @@
 # Keycloak 管理 API
 
+> 関連文書: [Web API 概要](overview.md) / [トークン API](token.md) / [Web API](../projects/webapi.md)
+
 `KeycloakEndpoints` が提供する Keycloak 管理 API です。管理者権限が必要です。
 
 ## ベースパス

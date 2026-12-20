@@ -1,5 +1,7 @@
 # コード生成
 
+> 関連文書: [アーキテクチャ概要](../architecture/index.md) / [ビルドと実行](../development/build-run.md)
+
 本リポジトリには複数のコード生成アプローチが含まれています。
 
 ## CodeGen CLI
