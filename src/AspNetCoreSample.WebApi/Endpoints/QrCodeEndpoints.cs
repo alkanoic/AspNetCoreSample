@@ -1,6 +1,7 @@
 using AspNetCoreSample.WebApi.Hubs;
 using AspNetCoreSample.WebApi.Models;
 
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.SignalR;
 
 namespace AspNetCoreSample.WebApi.Endpoints;
@@ -16,9 +17,12 @@ public static class QrCodeEndpoints
         return app;
     }
 
-    public static async Task<IResult> Post(QrCodeRequest model, IHubContext<QrCodeHub> hubContext)
+    /// <summary>QRコードのデータを接続中の全クライアントへ通知する</summary>
+    /// <param name="model">QRコードのデータ</param>
+    /// <param name="hubContext">SignalR ハブ</param>
+    public static async Task<Ok> Post(QrCodeRequest model, IHubContext<QrCodeHub> hubContext)
     {
         await hubContext.Clients.All.SendAsync("ReceiveQRCodeData", model.QrCode);
-        return Results.Ok();
+        return TypedResults.Ok();
     }
 }

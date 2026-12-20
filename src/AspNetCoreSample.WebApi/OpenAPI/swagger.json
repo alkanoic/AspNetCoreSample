@@ -1,5 +1,5 @@
 {
-  "openapi": "3.0.4",
+  "openapi": "3.1.1",
   "info": {
     "title": "AspNetCoreSample WebApi",
     "version": "1.0.0"
@@ -10,11 +10,13 @@
         "tags": [
           "Simple"
         ],
+        "summary": "入力値をそのまま返す",
         "operationId": "Simple_Get",
         "parameters": [
           {
             "name": "input",
             "in": "query",
+            "description": "入力値",
             "schema": {
               "type": "string"
             }
@@ -36,7 +38,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "入力値を含む出力",
             "content": {
               "application/json": {
                 "schema": {
@@ -51,6 +53,7 @@
         "tags": [
           "Simple"
         ],
+        "summary": "入力値をそのまま返す（POST）",
         "operationId": "Simple_SavePost",
         "parameters": [
           {
@@ -69,6 +72,7 @@
           }
         ],
         "requestBody": {
+          "description": "入力",
           "content": {
             "application/json": {
               "schema": {
@@ -80,7 +84,7 @@
         },
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "入力値を含む出力",
             "content": {
               "application/json": {
                 "schema": {
@@ -97,6 +101,7 @@
         "tags": [
           "Simple"
         ],
+        "summary": "例外発生時の挙動確認用（常に 500 になる）",
         "operationId": "Simple_Exception",
         "parameters": [
           {
@@ -115,6 +120,7 @@
           }
         ],
         "requestBody": {
+          "description": "入力",
           "content": {
             "application/json": {
               "schema": {
@@ -143,6 +149,7 @@
         "tags": [
           "Simple"
         ],
+        "summary": "リソースファイルのローカライズ文字列を返す",
         "operationId": "Simple_Resource",
         "parameters": [
           {
@@ -162,7 +169,14 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "各リソースの文字列",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleResourceOutput"
+                }
+              }
+            }
           }
         }
       }
@@ -172,6 +186,7 @@
         "tags": [
           "QrCode"
         ],
+        "summary": "QRコードのデータを接続中の全クライアントへ通知する",
         "operationId": "QrCode_Post",
         "parameters": [
           {
@@ -190,6 +205,7 @@
           }
         ],
         "requestBody": {
+          "description": "SignalR ハブ",
           "content": {
             "application/json": {
               "schema": {
@@ -211,6 +227,7 @@
         "tags": [
           "Validation"
         ],
+        "summary": "FluentValidation による入力検証の動作確認",
         "operationId": "Validation_Post",
         "parameters": [
           {
@@ -229,6 +246,7 @@
           }
         ],
         "requestBody": {
+          "description": "検証対象の入力",
           "content": {
             "application/json": {
               "schema": {
@@ -241,6 +259,19 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationError"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -250,6 +281,7 @@
         "tags": [
           "WeatherForecast"
         ],
+        "summary": "今後 5 日分のランダムな天気予報を返す",
         "operationId": "WeatherForecast_Get",
         "parameters": [
           {
@@ -269,7 +301,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "天気予報の一覧",
             "content": {
               "application/json": {
                 "schema": {
@@ -287,6 +319,7 @@
         "tags": [
           "WeatherForecast"
         ],
+        "summary": "受け取った天気予報をそのまま返す",
         "operationId": "WeatherForecast_SavePost",
         "parameters": [
           {
@@ -305,6 +338,7 @@
           }
         ],
         "requestBody": {
+          "description": "天気予報",
           "content": {
             "application/json": {
               "schema": {
@@ -316,7 +350,7 @@
         },
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "入力と同じ天気予報",
             "content": {
               "application/json": {
                 "schema": {
@@ -334,7 +368,6 @@
           "Token"
         ],
         "summary": "Keycloakによる認証を行う",
-        "description": "ユーザ名およびパスワードからAccessTokenおよびRefreshTokenを取得する",
         "operationId": "Token_Auth",
         "parameters": [
           {
@@ -353,6 +386,7 @@
           }
         ],
         "requestBody": {
+          "description": "ユーザ名およびパスワード",
           "content": {
             "application/json": {
               "schema": {
@@ -364,7 +398,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -393,6 +444,7 @@
           }
         ],
         "requestBody": {
+          "description": "RefreshToken",
           "content": {
             "application/json": {
               "schema": {
@@ -404,7 +456,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -433,6 +502,7 @@
           }
         ],
         "requestBody": {
+          "description": "RefreshToken",
           "content": {
             "application/json": {
               "schema": {
@@ -445,6 +515,16 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -454,11 +534,13 @@
         "tags": [
           "TokenTest"
         ],
+        "summary": "認証済みユーザーであれば呼び出せる",
         "operationId": "TokenTest_Sample",
         "parameters": [
           {
             "name": "sample",
             "in": "query",
+            "description": "返却する文字列",
             "required": true,
             "schema": {
               "type": "string"
@@ -481,7 +563,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "入力文字列",
             "content": {
               "text/plain": {
                 "schema": {
@@ -503,11 +585,13 @@
         "tags": [
           "TokenTest"
         ],
+        "summary": "User ポリシーを満たすユーザーのみ呼び出せる",
         "operationId": "TokenTest_SampleUser",
         "parameters": [
           {
             "name": "sample",
             "in": "query",
+            "description": "返却する文字列",
             "required": true,
             "schema": {
               "type": "string"
@@ -530,7 +614,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "入力文字列",
             "content": {
               "text/plain": {
                 "schema": {
@@ -552,11 +636,13 @@
         "tags": [
           "TokenTest"
         ],
+        "summary": "Admin ポリシーを満たすユーザーのみ呼び出せる",
         "operationId": "TokenTest_SampleAdmin",
         "parameters": [
           {
             "name": "sample",
             "in": "query",
+            "description": "返却する文字列",
             "required": true,
             "schema": {
               "type": "string"
@@ -579,7 +665,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "入力文字列",
             "content": {
               "text/plain": {
                 "schema": {
@@ -601,6 +687,7 @@
         "tags": [
           "DbAccess"
         ],
+        "summary": "Name の一覧を取得する",
         "operationId": "DbAccess_Get",
         "parameters": [
           {
@@ -620,7 +707,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Name の一覧",
             "content": {
               "application/json": {
                 "schema": {
@@ -638,6 +725,7 @@
         "tags": [
           "DbAccess"
         ],
+        "summary": "Name を登録する",
         "operationId": "DbAccess_Post",
         "parameters": [
           {
@@ -656,6 +744,7 @@
           }
         ],
         "requestBody": {
+          "description": "登録する Name",
           "content": {
             "application/json": {
               "schema": {
@@ -666,8 +755,38 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK"
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Name"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -683,6 +802,7 @@
           {
             "name": "username",
             "in": "query",
+            "description": "ユーザー名",
             "required": true,
             "schema": {
               "type": "string"
@@ -704,8 +824,38 @@
           }
         ],
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FetchUserResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -739,6 +889,7 @@
           }
         ],
         "requestBody": {
+          "description": "ユーザー情報",
           "content": {
             "application/json": {
               "schema": {
@@ -749,8 +900,38 @@
           "required": true
         },
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateUserResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -784,6 +965,7 @@
           }
         ],
         "requestBody": {
+          "description": "ユーザー情報",
           "content": {
             "application/json": {
               "schema": {
@@ -794,8 +976,38 @@
           "required": true
         },
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateUserResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -824,6 +1036,7 @@
           }
         ],
         "requestBody": {
+          "description": "ユーザー情報",
           "content": {
             "application/json": {
               "schema": {
@@ -834,8 +1047,31 @@
           "required": true
         },
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -869,6 +1105,7 @@
           }
         ],
         "requestBody": {
+          "description": "ユーザー情報",
           "content": {
             "application/json": {
               "schema": {
@@ -879,8 +1116,31 @@
           "required": true
         },
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -914,6 +1174,7 @@
           }
         ],
         "requestBody": {
+          "description": "パスワード情報",
           "content": {
             "application/json": {
               "schema": {
@@ -924,8 +1185,31 @@
           "required": true
         },
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -940,7 +1224,7 @@
         "tags": [
           "Keycloak"
         ],
-        "summary": "ユーザー名でパスワードを変更する",
+        "summary": "ユーザー名でユーザーのパスワードを変更する",
         "operationId": "Keycloak_ChangePasswordByUsername",
         "parameters": [
           {
@@ -959,6 +1243,7 @@
           }
         ],
         "requestBody": {
+          "description": "パスワード情報",
           "content": {
             "application/json": {
               "schema": {
@@ -969,8 +1254,31 @@
           "required": true
         },
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1004,6 +1312,7 @@
           }
         ],
         "requestBody": {
+          "description": "ユーザー情報",
           "content": {
             "application/json": {
               "schema": {
@@ -1014,8 +1323,31 @@
           "required": true
         },
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1030,7 +1362,7 @@
         "tags": [
           "Keycloak"
         ],
-        "summary": "ユーザー名でパスワードリセットメールを送信",
+        "summary": "ユーザー名でパスワードをリセットするためのメールを送信",
         "operationId": "Keycloak_ResetPasswordByEmailByUsername",
         "parameters": [
           {
@@ -1049,6 +1381,7 @@
           }
         ],
         "requestBody": {
+          "description": "ユーザー情報",
           "content": {
             "application/json": {
               "schema": {
@@ -1059,8 +1392,31 @@
           "required": true
         },
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1081,6 +1437,7 @@
           {
             "name": "userId",
             "in": "path",
+            "description": "ユーザーID",
             "required": true,
             "schema": {
               "type": "string"
@@ -1102,8 +1459,31 @@
           }
         ],
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1124,6 +1504,7 @@
           {
             "name": "username",
             "in": "path",
+            "description": "ユーザー名",
             "required": true,
             "schema": {
               "type": "string"
@@ -1145,8 +1526,31 @@
           }
         ],
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1180,8 +1584,41 @@
           }
         ],
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FetchRoleResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1202,6 +1639,7 @@
           {
             "name": "userId",
             "in": "query",
+            "description": "ユーザーID",
             "required": true,
             "schema": {
               "type": "string"
@@ -1223,8 +1661,41 @@
           }
         ],
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FetchRoleResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1258,6 +1729,7 @@
           }
         ],
         "requestBody": {
+          "description": "ユーザーとロール情報",
           "content": {
             "application/json": {
               "schema": {
@@ -1268,8 +1740,31 @@
           "required": true
         },
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1303,6 +1798,7 @@
           }
         ],
         "requestBody": {
+          "description": "ユーザーとロール情報",
           "content": {
             "application/json": {
               "schema": {
@@ -1313,8 +1809,31 @@
           "required": true
         },
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1348,8 +1867,41 @@
           }
         ],
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KeycloakClientResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1370,6 +1922,7 @@
           {
             "name": "clientId",
             "in": "query",
+            "description": "ClientId",
             "required": true,
             "schema": {
               "type": "string"
@@ -1391,8 +1944,38 @@
           }
         ],
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeycloakClientResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1413,6 +1996,7 @@
           {
             "name": "clientUuid",
             "in": "query",
+            "description": "ClientのUUID",
             "required": true,
             "schema": {
               "type": "string"
@@ -1434,8 +2018,41 @@
           }
         ],
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FetchRoleResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1456,6 +2073,7 @@
           {
             "name": "userId",
             "in": "query",
+            "description": "ユーザーID",
             "required": true,
             "schema": {
               "type": "string"
@@ -1464,6 +2082,7 @@
           {
             "name": "clientUuid",
             "in": "query",
+            "description": "ClientのUUID",
             "required": true,
             "schema": {
               "type": "string"
@@ -1485,8 +2104,41 @@
           }
         ],
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FetchRoleResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1520,6 +2172,7 @@
           }
         ],
         "requestBody": {
+          "description": "ユーザー・Client・ロール情報",
           "content": {
             "application/json": {
               "schema": {
@@ -1530,8 +2183,31 @@
           "required": true
         },
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1565,6 +2241,7 @@
           }
         ],
         "requestBody": {
+          "description": "ユーザー・Client・ロール情報",
           "content": {
             "application/json": {
               "schema": {
@@ -1575,8 +2252,31 @@
           "required": true
         },
         "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebApiFailResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1603,11 +2303,13 @@
             "type": "string"
           },
           "addUserRoleMappingInputDetails": {
-            "type": "array",
+            "type": [
+              "null",
+              "array"
+            ],
             "items": {
               "$ref": "#/components/schemas/AddUserRoleMappingInputDetail"
-            },
-            "nullable": true
+            }
           }
         }
       },
@@ -1621,11 +2323,13 @@
             "type": "string"
           },
           "addUserRoleMappingInputDetails": {
-            "type": "array",
+            "type": [
+              "null",
+              "array"
+            ],
             "items": {
               "$ref": "#/components/schemas/AddUserRoleMappingInputDetail"
-            },
-            "nullable": true
+            }
           }
         }
       },
@@ -1700,14 +2404,28 @@
             "type": "string"
           },
           "attributes": {
-            "type": "object",
+            "type": [
+              "null",
+              "object"
+            ],
             "additionalProperties": {
               "type": "array",
               "items": {
                 "type": "string"
               }
-            },
-            "nullable": true
+            }
+          }
+        }
+      },
+      "CreateUserResponse": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "作成されたユーザーのID"
           }
         }
       },
@@ -1725,11 +2443,13 @@
             "type": "string"
           },
           "deleteUserRoleMappingInputDetails": {
-            "type": "array",
+            "type": [
+              "null",
+              "array"
+            ],
             "items": {
               "$ref": "#/components/schemas/DeleteUserRoleMappingInputDetail"
-            },
-            "nullable": true
+            }
           }
         }
       },
@@ -1743,11 +2463,13 @@
             "type": "string"
           },
           "deleteUserRoleMappingInputDetails": {
-            "type": "array",
+            "type": [
+              "null",
+              "array"
+            ],
             "items": {
               "$ref": "#/components/schemas/DeleteUserRoleMappingInputDetail"
-            },
-            "nullable": true
+            }
           }
         }
       },
@@ -1766,22 +2488,111 @@
           }
         }
       },
+      "ErrorModel": {
+        "required": [
+          "propertyName",
+          "errorMessage"
+        ],
+        "type": "object",
+        "properties": {
+          "propertyName": {
+            "type": "string"
+          },
+          "errorMessage": {
+            "type": "string"
+          }
+        }
+      },
+      "FetchRoleResponse": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "FetchUserResponse": {
+        "required": [
+          "id",
+          "username"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ユーザーID"
+          },
+          "username": {
+            "type": "string",
+            "description": "ユーザー名：ログインに使用する"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "ユーザーの有効化：デフォルト有効化"
+          },
+          "firstName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "名前"
+          },
+          "lastName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "性別"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "メールアドレス"
+          },
+          "attributes": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Attributes"
+          }
+        }
+      },
       "InputData": {
         "type": "object",
         "properties": {
           "stringValue": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "numberValue": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "string"
-              }
+            "type": [
+              "integer",
+              "string"
             ],
             "format": "int32"
           },
@@ -1791,24 +2602,50 @@
           }
         }
       },
+      "KeycloakClientResponse": {
+        "required": [
+          "id",
+          "clientId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
       "Name": {
         "type": "object",
         "properties": {
           "id": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "string"
-              }
+            "type": [
+              "integer",
+              "string"
             ],
             "format": "int32"
           },
           "name1": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -1860,8 +2697,10 @@
         "type": "object",
         "properties": {
           "input": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -1869,10 +2708,32 @@
         "type": "object",
         "properties": {
           "output": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
+      },
+      "SimpleResourceOutput": {
+        "required": [
+          "controllerResource",
+          "sharedResource2",
+          "sharedResource"
+        ],
+        "type": "object",
+        "properties": {
+          "controllerResource": {
+            "type": "string"
+          },
+          "sharedResource2": {
+            "type": "string"
+          },
+          "sharedResource": {
+            "type": "string"
+          }
+        },
+        "description": "Resource エンドポイントの出力"
       },
       "TokenRequest": {
         "required": [
@@ -1885,6 +2746,50 @@
             "type": "string"
           },
           "password": {
+            "type": "string"
+          }
+        }
+      },
+      "TokenResponse": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "expiresIn": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "refreshExpiresIn": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "tokenType": {
+            "type": "string"
+          },
+          "notBeforePolicy": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sessionState": {
+            "type": "string"
+          },
+          "scope": {
             "type": "string"
           }
         }
@@ -1910,31 +2815,41 @@
             "type": "string"
           },
           "firstName": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "lastName": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "email": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "password": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "attributes": {
-            "type": "object",
+            "type": [
+              "null",
+              "object"
+            ],
             "additionalProperties": {
               "type": "array",
               "items": {
                 "type": "string"
               }
             },
-            "description": "更新時はすべて送信すること",
-            "nullable": true
+            "description": "更新時はすべて送信すること"
           }
         }
       },
@@ -1948,31 +2863,56 @@
             "type": "string"
           },
           "firstName": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "lastName": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "email": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "password": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "attributes": {
-            "type": "object",
+            "type": [
+              "null",
+              "object"
+            ],
             "additionalProperties": {
               "type": "array",
               "items": {
                 "type": "string"
               }
             },
-            "description": "更新時はすべて送信すること",
-            "nullable": true
+            "description": "更新時はすべて送信すること"
+          }
+        }
+      },
+      "ValidationError": {
+        "required": [
+          "field",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
           }
         }
       },
@@ -1985,31 +2925,45 @@
           },
           "temperatureC": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "string"
-              }
+            "type": [
+              "integer",
+              "string"
             ],
             "format": "int32"
           },
           "temperatureF": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "string"
-              }
+            "type": [
+              "integer",
+              "string"
             ],
             "format": "int32"
           },
           "summary": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "WebApiFailResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "errorMessage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErrorModel"
+            }
           }
         }
       }

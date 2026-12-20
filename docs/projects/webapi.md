@@ -68,7 +68,7 @@ builder.Services.AddAuthentication(options =>
 
 標準の `Microsoft.AspNetCore.OpenApi` で OpenAPI ドキュメントを生成します。
 
-- OpenAPI JSON: `/swagger/v1/swagger.json`（Development のみ。UI は無し）
+- OpenAPI JSON: `/swagger/v1/swagger.json`（Development のみ。UI は無し。OpenAPI 3.1）
 - Debug ビルド時に `Microsoft.Extensions.ApiDescription.Server` が `OpenAPI/swagger.json` を出力
 - JWT 認証スキームを含むセキュリティ定義（`OpenApiTransformers/JwtSecurityTransformers.cs`）
 - `Accept-Language` ヘッダーパラメータのトランスフォーマー

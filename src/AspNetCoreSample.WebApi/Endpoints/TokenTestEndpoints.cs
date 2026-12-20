@@ -18,12 +18,21 @@ public static class TokenTestEndpoints
         return app;
     }
 
+    /// <summary>認証済みユーザーであれば呼び出せる</summary>
+    /// <param name="sample">返却する文字列</param>
+    /// <returns>入力文字列</returns>
     [Logging]
     public static ValueTask<string> Sample(string sample) => ValueTask.FromResult(sample);
 
+    /// <summary>User ポリシーを満たすユーザーのみ呼び出せる</summary>
+    /// <param name="sample">返却する文字列</param>
+    /// <returns>入力文字列</returns>
     [Logging]
     public static ValueTask<string> SampleUser(string sample) => ValueTask.FromResult(sample);
 
+    /// <summary>Admin ポリシーを満たすユーザーのみ呼び出せる</summary>
+    /// <param name="sample">返却する文字列</param>
+    /// <returns>入力文字列</returns>
     [Logging]
     public static ValueTask<string> SampleAdmin(string sample) => ValueTask.FromResult(sample);
 }

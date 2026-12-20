@@ -6,7 +6,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);1591</NoWarn>
+    <!-- 1591/1573: DI 注入パラメータ（サービス・ロガー等）には XML ドキュメントを付けない -->
+    <NoWarn>$(NoWarn);1591;1573</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -41,7 +42,7 @@
     <OpenApiGenerateDocuments Condition=" '$(Configuration)' == 'Debug' ">true</OpenApiGenerateDocuments>
     <OpenApiGenerateDocuments Condition=" '$(Configuration)' != 'Debug' ">false</OpenApiGenerateDocuments>
     <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/OpenAPI</OpenApiDocumentsDirectory>
-    <OpenApiGenerateDocumentsOptions>--file-name swagger --openapi-version OpenApi3_0</OpenApiGenerateDocumentsOptions>
+    <OpenApiGenerateDocumentsOptions>--file-name swagger</OpenApiGenerateDocumentsOptions>
   </PropertyGroup>
 
   <ItemGroup>

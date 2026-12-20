@@ -1,5 +1,7 @@
 using FluentValidation;
 
+using Microsoft.AspNetCore.Http.HttpResults;
+
 namespace AspNetCoreSample.WebApi.Endpoints;
 
 /// <summary>
@@ -13,16 +15,19 @@ public static class ValidationEndpoints
         return app;
     }
 
-    private static IResult Post(InputData data)
+    /// <summary>FluentValidation による入力検証の動作確認</summary>
+    /// <param name="data">検証対象の入力</param>
+    /// <returns>検証成功なら 200、失敗なら項目ごとのエラー一覧を含む 400</returns>
+    internal static Results<Ok, BadRequest<List<ValidationError>>> Post(InputData data)
     {
         var validationResult = new InputDataValidator().Validate(data);
 
         if (!validationResult.IsValid)
         {
-            return Results.BadRequest(CommonValidation.GetValidationErrors(validationResult));
+            return TypedResults.BadRequest(CommonValidation.GetValidationErrors(validationResult));
         }
 
-        return Results.Ok();
+        return TypedResults.Ok();
     }
 }
 

@@ -20,7 +20,9 @@ public static class WeatherForecastEndpoints
         return app;
     }
 
-    private static WeatherForecast[] Get()
+    /// <summary>今後 5 日分のランダムな天気予報を返す</summary>
+    /// <returns>天気予報の一覧</returns>
+    internal static WeatherForecast[] Get()
     {
         return Enumerable.Range(1, 5).Select(index => new WeatherForecast
         {
@@ -31,7 +33,10 @@ public static class WeatherForecastEndpoints
         .ToArray();
     }
 
-    private static WeatherForecast SavePost(WeatherForecast input)
+    /// <summary>受け取った天気予報をそのまま返す</summary>
+    /// <param name="input">天気予報</param>
+    /// <returns>入力と同じ天気予報</returns>
+    internal static WeatherForecast SavePost(WeatherForecast input)
     {
         return input;
     }

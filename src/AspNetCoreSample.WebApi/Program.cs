@@ -16,7 +16,6 @@ using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.OpenApi;
 
 using NLog;
 using NLog.Web;
@@ -96,8 +95,6 @@ try
     });
     builder.Services.AddOpenApi("v1", options =>
     {
-        // 既存のクライアント生成ツールとの互換性のため OpenAPI 3.0 で出力
-        options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0;
         options.AddDocumentTransformer<JwtSecuritySchemeTransformer>();
         options.AddOperationTransformer<JwtSecurityRequirementTransformer>();
         // OpenAPIでAccept-Languageを切り替える設定を追加

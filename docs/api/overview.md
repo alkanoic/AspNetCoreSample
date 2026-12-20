@@ -9,7 +9,7 @@
 
 ## OpenAPI ドキュメント
 
-- OpenAPI JSON（Development のみ）: `/swagger/v1/swagger.json`（OpenAPI 3.0）
+- OpenAPI JSON（Development のみ）: `/swagger/v1/swagger.json`（OpenAPI 3.1）
 - UI は同梱していません。VS Code / Chrome の OpenAPI ビューア拡張で上記 JSON を開いてください
 - Debug ビルド時に `src/AspNetCoreSample.WebApi/OpenAPI/swagger.json` が自動生成される
 
