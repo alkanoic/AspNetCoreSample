@@ -101,6 +101,20 @@ class DocSyncTest(unittest.TestCase):
             self.assertIn("コードの状態が設計書の状態遷移図にありません: 承認済み", messages)
 
 
+class CodeStatusTest(unittest.TestCase):
+    def test_planned_aggregate_skips_code_checks_and_others_do_not(self) -> None:
+        aggregates, _ = load_docs(DOCS_ROOT)
+        code_root = REPO_ROOT / "src" / "AspNetCoreSample.WebApi"
+        self.assertEqual([], [str(i) for i in check_code_root(aggregates, code_root)])
+        with tempfile.TemporaryDirectory() as temp_dir:
+            self.assertTrue(
+                any("コードフォルダがありません" in i.message for i in check_code_root(aggregates, Path(temp_dir)))
+            )  # 実装済みの塊(AGG-WRK-001)は検査される
+            self.assertFalse(
+                any("WRK-002" in str(i.path) for i in check_code_root(aggregates, Path(temp_dir)))
+            )  # planned の塊(AGG-WRK-002)は検査されない
+
+
 AGG1 = "AGG-WRK-001_勤務予定.md"
 
 

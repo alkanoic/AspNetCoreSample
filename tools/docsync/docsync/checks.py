@@ -285,8 +285,8 @@ def _check_code_root(
     issues: list[Issue] = []
     for aggregate in aggregates:
         code = aggregate.meta.get("code")
-        if not code:
-            continue
+        if not code or aggregate.meta.get("code-status") == "planned":
+            continue  # code-status: planned は未実装の塊。コードの検査を省く
         code_dir = code_root / code
         if not code_dir.is_dir():
             issues.append(Issue(aggregate.path, f"コードフォルダがありません: {code_dir}"))

@@ -133,7 +133,7 @@ def render_index_block(aggregates: list[AggregateDoc], docs_root: Path) -> str:
             if item.status == STATUS_OPEN:
                 count += 1
                 rows.append(
-                    f"| {item.id} | {item.content} | {item.operations} | [{aggregate.id}]({relative}#未確定事項) |"
+                    f"| {item.id} | {item.content} | {item.operations} | [{aggregate.id}]({relative}) |"
                 )
     if count == 0:
         return "未確定事項はありません。"

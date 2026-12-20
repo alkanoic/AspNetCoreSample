@@ -14,6 +14,7 @@
 - 画面側のマーカー展開部分は手編集禁止(DocSyncが上書き)
 - 仮定: テーブル名・操作内容はサンプル用の仮のもの
 - 状態名は各塊の状態遷移図を正とし、状態マスタのテーブルは設けない。コードの状態定数は `<summary>` に状態名を書き、DocSync が状態遷移図と照合する
+- コード未実装の塊は、設計書の front matter に `code-status: planned` を書く。DocSync はその塊のコードフォルダ・エラーコード・状態の検査を省く。実装したら削除する
 - 未確定の事項は、該当する塊の設計書の `## 未確定事項` 表(ID / 内容 / 影響する操作 / 状態)に `OPEN-xxx-nnn` で書く。本文とコードからは ID で参照し、確定したら表の行ごと削除する。DocSync が書式・参照・影響する操作の実在を検査する
 
 ## マーカー書式
@@ -30,8 +31,8 @@
 <!-- docsync:open-items:begin -->
 | ID | 内容 | 影響する操作 | 設計書 |
 |---|---|---|---|
-| OPEN-WRK-001 | 状態の DB 保存値。状態名は状態遷移図を正とし、状態マスタのテーブルは設けない。保存値は仮に Draft / Confirmed とする | OP-WRK-001〜004 | [AGG-WRK-001](ssot/aggregates/AGG-WRK-001_勤務予定.md#未確定事項) |
-| OPEN-WRK-002 | 予定登録権限の判定方式(権限の持ち方)。現状は認証済みであることのみを要求する | OP-WRK-001 | [AGG-WRK-001](ssot/aggregates/AGG-WRK-001_勤務予定.md#未確定事項) |
+| OPEN-WRK-001 | 状態の DB 保存値。状態名は状態遷移図を正とし、状態マスタのテーブルは設けない。保存値は仮に Draft / Confirmed とする | OP-WRK-001〜004 | [AGG-WRK-001](ssot/aggregates/AGG-WRK-001_勤務予定.md) |
+| OPEN-WRK-002 | 予定登録権限の判定方式(権限の持ち方)。現状は認証済みであることのみを要求する | OP-WRK-001 | [AGG-WRK-001](ssot/aggregates/AGG-WRK-001_勤務予定.md) |
 <!-- docsync:open-items:end -->
 
 (上記は `docsync expand` が各設計書の表から自動生成する。手編集禁止)
