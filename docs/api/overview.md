@@ -25,7 +25,7 @@ Authorization: Bearer <token>
 
 ## エンドポイント一覧
 
-| メソッド | パス | コントローラー | 認証 |
+| メソッド | パス | エンドポイント定義 | 認証 |
 | ------- | ---- | ------------- | ---- |
 | GET/POST | `/api/Keycloak/*` | `KeycloakEndpoints` | 管理者 |
 | POST | `/api/Token/auth` | `TokenEndpoints` | 不要 |

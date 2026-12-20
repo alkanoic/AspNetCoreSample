@@ -1,6 +1,6 @@
 # Keycloak 管理 API
 
-`KeycloakController` が提供する Keycloak 管理 API です。管理者権限が必要です。
+`KeycloakEndpoints` が提供する Keycloak 管理 API です。管理者権限が必要です。
 
 ## ベースパス
 

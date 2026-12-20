@@ -30,6 +30,10 @@
 | `.devcontainer/`, `keycloak/`, `localstack/`, `sbom/` | 開発環境・Keycloak 設定・Lambda 局所テスト・CycloneDX SBOM |
 | `.agents/skills/`, `skills-lock.json` | Agent Skills（自製 + 公式を混在）。`.agents/skills/` は Claude/Cursor/Codex/opencode 共通の汎用フォルダ、`skills-lock.json` で公式スキルのバージョン管理 |
 
+## 処理方式（実装規則）
+
+- WebApi は **Minimal API**（`Endpoints/`、`TypedResults`、XML コメント必須）で実装する。詳細は `docs/processing-method/webapi.md` に従うこと。
+
 ## ビルド
 
 ```bash

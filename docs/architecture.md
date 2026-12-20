@@ -46,7 +46,7 @@ graph TB
 
 ### Web API (`AspNetCoreSample.WebApi`)
 
-- ASP.NET Core Web API（コントローラーベース）
+- ASP.NET Core Web API（Minimal API）
 - Keycloak JWT Bearer 認証
 - 動的認可ポリシー（DB からロール・ポリシーを取得）
 - 標準 OpenAPI（Microsoft.AspNetCore.OpenApi）による OpenAPI 定義の生成

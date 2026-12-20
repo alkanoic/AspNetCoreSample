@@ -1,6 +1,6 @@
 # Web API
 
-`AspNetCoreSample.WebApi` は RESTful API を提供する ASP.NET Core Web API アプリケーションです。
+`AspNetCoreSample.WebApi` は RESTful API を提供する ASP.NET Core Minimal API アプリケーションです。実装規則は [Web API 処理方式](../processing-method/webapi.md) を参照してください。
 
 ## 起動
 
@@ -10,18 +10,18 @@ dotnet run --project src/AspNetCoreSample.WebApi
 # OpenAPI JSON: https://localhost:7036/swagger/v1/swagger.json
 ```
 
-## コントローラー一覧
+## エンドポイント一覧
 
-| コントローラー | パス | 説明 |
-| -------------- | ---- | ---- |
-| `KeycloakController` | `/api/Keycloak` | Keycloak 管理 API（ユーザー CRUD、ロール、クライアント、パスワード管理） |
-| `TokenController` | `/api/Token` | Keycloak トークン認証・リフレッシュ・失効 |
-| `TokenTestController` | `/api/TokenTest` | トークンテストエンドポイント |
-| `DbAccessController` | `/api/DbAccess` | EF Core CRUD（`Name` エンティティ） |
-| `SimpleController` | `/api/Simple` | 簡易 I/O、多言語対応デモ |
-| `ValidationController` | `/api/Validation` | FluentValidation デモ |
-| `WeatherForecastController` | `/api/WeatherForecast` | 標準 Weather Forecast API |
-| `QrCodeController` | `/api/QrCode` | SignalR QR コードリレー |
+| エンドポイント定義（`Endpoints/`） | パス | 説明 |
+| ---------------------------------- | ---- | ---- |
+| `KeycloakEndpoints` | `/api/Keycloak` | Keycloak 管理 API（ユーザー CRUD、ロール、クライアント、パスワード管理） |
+| `TokenEndpoints` | `/api/Token` | Keycloak トークン認証・リフレッシュ・失効 |
+| `TokenTestEndpoints` | `/api/TokenTest` | トークンテストエンドポイント |
+| `DbAccessEndpoints` | `/api/DbAccess` | EF Core CRUD（`Name` エンティティ） |
+| `SimpleEndpoints` | `/api/Simple` | 簡易 I/O、多言語対応デモ |
+| `ValidationEndpoints` | `/api/Validation` | FluentValidation デモ |
+| `WeatherForecastEndpoints` | `/api/WeatherForecast` | 標準 Weather Forecast API |
+| `QrCodeEndpoints` | `/api/QrCode` | SignalR QR コードリレー |
 
 ## 認証・認可
 

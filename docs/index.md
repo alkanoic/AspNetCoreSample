@@ -40,6 +40,10 @@ dotnet run --project src/AspNetCoreSample.WebApi
 dotnet run --project src/AspNetCoreSample.AppHost
 ```
 
+## ドキュメント
+
+- [処理方式](processing-method/index.md): 実装方式と規則（Web API は Minimal API）
+
 ## ディレクトリ構成
 
 | パス | 内容 |
