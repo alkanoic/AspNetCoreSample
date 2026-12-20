@@ -1,5 +1,7 @@
-using NSwag;
-using NSwag.Generation.Processors.Contexts;
+using AspNetCoreSample.WebApi.OpenApiTransformers;
+
+using Microsoft.AspNetCore.OpenApi;
+using Microsoft.OpenApi;
 
 namespace AspNetCoreSample.WebApi.Test;
 
@@ -7,39 +9,25 @@ public sealed class AcceptLanguageHeaderParameterTest
 {
     [Fact]
     [Trait("Category", nameof(AcceptLanguageHeaderParameterTest))]
-    public void ProcessAddsAcceptLanguageHeaderParameter()
+    public async Task TransformAddsAcceptLanguageHeaderParameter()
     {
-        var processor = new AcceptLanguageHeaderParameter();
-        var document = new OpenApiDocument();
-        var operationDescription = new OpenApiOperationDescription
+        var transformer = new AcceptLanguageHeaderParameter();
+        var operation = new OpenApiOperation();
+        var context = new OpenApiOperationTransformerContext
         {
-            Operation = new OpenApiOperation(),
-            Path = "/api/test",
-            Method = "GET"
+            DocumentName = "v1",
+            Description = new Microsoft.AspNetCore.Mvc.ApiExplorer.ApiDescription(),
+            ApplicationServices = null!,
         };
-        var methodInfo = typeof(AcceptLanguageHeaderParameterTest).GetMethod(nameof(ProcessAddsAcceptLanguageHeaderParameter))!;
-        var settings = new NSwag.Generation.OpenApiDocumentGeneratorSettings();
-        var schemaSettings = new NJsonSchema.Generation.SystemTextJsonSchemaGeneratorSettings();
-        var schemaResolver = new NJsonSchema.Generation.JsonSchemaResolver(document, schemaSettings);
-        var context = new OperationProcessorContext(
-            document,
-            operationDescription,
-            typeof(object),
-            methodInfo,
-            new NSwag.Generation.OpenApiDocumentGenerator(settings, schemaResolver),
-            schemaResolver,
-            settings,
-            []);
 
-        var result = processor.Process(context);
+        await transformer.TransformAsync(operation, context, TestContext.Current.CancellationToken);
 
-        Assert.True(result);
-        Assert.Contains(operationDescription.Operation.Parameters, p => p.Name == "Accept-Language");
-        var parameter = operationDescription.Operation.Parameters.First(p => p.Name == "Accept-Language");
-        Assert.Equal(OpenApiParameterKind.Header, parameter.Kind);
-        Assert.True(parameter.IsRequired);
-        Assert.Equal("ja-JP", parameter.Default);
-        Assert.Contains("ja-JP", parameter.Schema.Enumeration);
-        Assert.Contains("en-US", parameter.Schema.Enumeration);
+        var parameter = Assert.Single(operation.Parameters!);
+        Assert.Equal("Accept-Language", parameter.Name);
+        Assert.Equal(ParameterLocation.Header, parameter.In);
+        Assert.True(parameter.Required);
+        Assert.Equal("ja-JP", parameter.Schema!.Default!.GetValue<string>());
+        Assert.Contains(parameter.Schema.Enum!, e => e!.GetValue<string>() == "ja-JP");
+        Assert.Contains(parameter.Schema.Enum!, e => e!.GetValue<string>() == "en-US");
     }
 }

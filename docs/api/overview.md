@@ -9,9 +9,9 @@
 
 ## OpenAPI ドキュメント
 
-- Swagger UI: `/swagger`
-- ReDoc: `/api-docs`
-- OpenAPI JSON: `/swagger/v1/swagger.json`
+- OpenAPI JSON（Development のみ）: `/swagger/v1/swagger.json`（OpenAPI 3.0）
+- UI は同梱していません。VS Code / Chrome の OpenAPI ビューア拡張で上記 JSON を開いてください
+- Debug ビルド時に `src/AspNetCoreSample.WebApi/OpenAPI/swagger.json` が自動生成される
 
 ## 認証
 

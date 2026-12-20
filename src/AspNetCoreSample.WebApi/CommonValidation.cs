@@ -1,7 +1,5 @@
 using FluentValidation.Results;
 
-using NJsonSchema.Validation;
-
 namespace AspNetCoreSample.WebApi;
 
 public static class CommonValidation

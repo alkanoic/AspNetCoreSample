@@ -59,7 +59,7 @@ dotnet run --project src/AspNetCoreSample.Mvc
 ```bash
 dotnet run --project src/AspNetCoreSample.WebApi
 # https://localhost:7036
-# Swagger: https://localhost:7036/swagger
+# OpenAPI JSON: https://localhost:7036/swagger/v1/swagger.json
 ```
 
 ### gRPC

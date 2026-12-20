@@ -49,7 +49,7 @@ graph TB
 - ASP.NET Core Web API（コントローラーベース）
 - Keycloak JWT Bearer 認証
 - 動的認可ポリシー（DB からロール・ポリシーを取得）
-- NSwag による OpenAPI / Swagger / ReDoc
+- 標準 OpenAPI（Microsoft.AspNetCore.OpenApi）による OpenAPI 定義の生成
 - 多言語対応（ja / en）
 - FluentValidation による入力検証
 - SignalR Hub（QR コードリレー）

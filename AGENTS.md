@@ -15,7 +15,7 @@
 | パス | 内容 |
 | ---- | ---- |
 | `src/AspNetCoreSample.Mvc/` | MVC+Razor、Vue/Lit/Htmx/SignalR/QrCode/Vite/Bootstrap/Blazor コンポーネント等のデモ実装 |
-| `src/AspNetCoreSample.WebApi/` | REST API（NSwag / Keycloak 認証・管理 API・CORS / gRPC は別） |
+| `src/AspNetCoreSample.WebApi/` | REST API（標準 OpenAPI / Keycloak 認証・管理 API・CORS / gRPC は別） |
 | `src/AspNetCoreSample.Grpc/` | gRPC サービス（Reflection 有効、`Protos/greet.proto`） |
 | `src/AspNetCoreSample.ServiceDefaults/` | Aspire 共有設定（OpenTelemetry / リカバリ / Service Discovery） |
 | `src/AspNetCoreSample.AppHost/` | Aspire オーケストレータ |
@@ -78,7 +78,7 @@ dotnet test tests/AspNetCoreSample.Mvc.Container.Test     # Docker ビルド + M
 ```bash
 # ミドル（DB/Redis/Keycloak）は devcontainer の docker compose で起動済み想定
 dotnet run --project src/AspNetCoreSample.Mvc      # https://localhost:7079
-dotnet run --project src/AspNetCoreSample.WebApi    # https://localhost:7036 (swagger /swagger)
+dotnet run --project src/AspNetCoreSample.WebApi    # https://localhost:7036 (OpenAPI JSON /swagger/v1/swagger.json)
 dotnet run --project src/AspNetCoreSample.Grpc      # gRPC (ポートは launchSettings 参照)
 dotnet run --project src/AspNetCoreSample.AppHost   # Aspire オーケストレータ（Mvc+WebApi+Postgres を一括起動）
 ```

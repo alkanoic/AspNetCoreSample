@@ -7,8 +7,7 @@
 ```bash
 dotnet run --project src/AspNetCoreSample.WebApi
 # https://localhost:7036
-# Swagger UI: https://localhost:7036/swagger
-# ReDoc: https://localhost:7036/api-docs
+# OpenAPI JSON: https://localhost:7036/swagger/v1/swagger.json
 ```
 
 ## コントローラー一覧
@@ -67,12 +66,12 @@ builder.Services.AddAuthentication(options =>
 
 ## OpenAPI
 
-NSwag を使用して OpenAPI ドキュメントを生成します。
+標準の `Microsoft.AspNetCore.OpenApi` で OpenAPI ドキュメントを生成します。
 
-- Swagger UI: `/swagger`
-- ReDoc: `/api-docs`
-- JWT 認証スキームを含むセキュリティ定義
-- `Accept-Language` ヘッダーパラメータのカスタムプロセッサ
+- OpenAPI JSON: `/swagger/v1/swagger.json`（Development のみ。UI は無し）
+- Debug ビルド時に `Microsoft.Extensions.ApiDescription.Server` が `OpenAPI/swagger.json` を出力
+- JWT 認証スキームを含むセキュリティ定義（`OpenApiTransformers/JwtSecurityTransformers.cs`）
+- `Accept-Language` ヘッダーパラメータのトランスフォーマー
 
 ## SignalR Hub
 

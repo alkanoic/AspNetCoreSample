@@ -98,7 +98,7 @@
             "serverReadyAction": {
                 "action": "openExternally",
                 "pattern": "\\bNow listening on:\\s+(https?://\\S+)",
-                "uriFormat": "%s/swagger"
+                "uriFormat": "%s/swagger/v1/swagger.json"
             },
             "env": {
                 "ASPNETCORE_ENVIRONMENT": "Development"

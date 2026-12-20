@@ -5,6 +5,7 @@ using AspNetCoreSample.WebApi;
 using AspNetCoreSample.WebApi.Endpoints;
 using AspNetCoreSample.WebApi.Hubs;
 using AspNetCoreSample.WebApi.Logging;
+using AspNetCoreSample.WebApi.OpenApiTransformers;
 using AspNetCoreSample.WebApi.Options;
 using AspNetCoreSample.WebApi.Resources;
 using AspNetCoreSample.WebApi.Services.Keycloak.Admin;
@@ -15,12 +16,10 @@ using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
 
 using NLog;
 using NLog.Web;
-
-using NSwag;
-using NSwag.Generation.Processors.Security;
 
 // NLogの設定を初期化
 var logger = LogManager.Setup().LoadConfigurationFromAppSettings().GetCurrentClassLogger();
@@ -95,22 +94,14 @@ try
             builder.WithOrigins(corsSection.MvcUrl).AllowAnyHeader().AllowAnyMethod();
         });
     });
-    builder.Services.AddEndpointsApiExplorer();
-    builder.Services.AddOpenApiDocument(configure =>
+    builder.Services.AddOpenApi("v1", options =>
     {
-        configure.Title = "AspNetCoreSample WebApi";
-        configure.AddSecurity("JWT", Enumerable.Empty<string>(), new OpenApiSecurityScheme
-        {
-            Type = OpenApiSecuritySchemeType.Http,
-            Scheme = JwtBearerDefaults.AuthenticationScheme,
-            BearerFormat = "JWT",
-            In = OpenApiSecurityApiKeyLocation.Header,
-            Description = "Bearer {token}"
-        });
-
-        configure.OperationProcessors.Add(new AspNetCoreOperationSecurityScopeProcessor("JWT"));
+        // 既存のクライアント生成ツールとの互換性のため OpenAPI 3.0 で出力
+        options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0;
+        options.AddDocumentTransformer<JwtSecuritySchemeTransformer>();
+        options.AddOperationTransformer<JwtSecurityRequirementTransformer>();
         // OpenAPIでAccept-Languageを切り替える設定を追加
-        configure.OperationProcessors.Add(new AcceptLanguageHeaderParameter());
+        options.AddOperationTransformer<AcceptLanguageHeaderParameter>();
     });
 
     // Localizationを有効化
@@ -129,9 +120,8 @@ try
     // Configure the HTTP request pipeline.
     if (app.Environment.IsDevelopment())
     {
-        app.UseOpenApi(); // serve OpenAPI/Swagger documents
-        app.UseSwaggerUi(); // serve Swagger UI
-        app.UseReDoc(); // serve ReDoc UI
+        // 従来と同じ URL（/swagger/v1/swagger.json）で OpenAPI 定義を公開する
+        app.MapOpenApi("/swagger/{documentName}/swagger.json");
     }
 
     app.MapDefaultEndpoints();
