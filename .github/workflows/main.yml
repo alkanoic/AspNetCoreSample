@@ -62,6 +62,9 @@ jobs:
           bash tools/docsync/run.sh expand --check
           bash tools/docsync/run.sh check --code-root src/AspNetCoreSample.WebApi --er er.a5er
 
+      - name: Docs related-links check
+        run: python3 -I tools/doclinks/related.py docs
+
       - name: Nuxt prettier check
         working-directory: src/NuxtSample
         run: pnpm exec prettier --check "app/**/*.{ts,vue,css}"
@@ -525,7 +528,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Build Zensical site
-        run: zensical build --clean
+        run: zensical build --clean --strict
 
   docs:
     runs-on: ubuntu-latest
@@ -553,7 +556,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Build Zensical site
-        run: zensical build --clean
+        run: zensical build --clean --strict
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

@@ -9,6 +9,7 @@
 # 生成物:
 #   - worktree ディレクトリ: .worktrees/<name>/
 #   - ブランチ: feat/<name>（後で PR 経由の merge に乗せやすい）
+#     分岐元は常に最新の origin/main（作成前に git fetch する。取得できなければローカルの main）
 #
 # --mode の値:
 #   tui     (既定) worktree 内で opencode の TUI を起動する
@@ -31,7 +32,7 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     --help|-h)
-      sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n "2,14p" "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     -*)
@@ -67,9 +68,18 @@ if git worktree list --porcelain | grep -q "worktree ${repo_root}/${dir}$"; then
   exit 1
 fi
 
+# 最新の main から分岐する（fetch に失敗した場合はローカルの main にフォールバック）
+base="main"
+if git fetch origin main --quiet 2>/dev/null; then
+  base="origin/main"
+else
+  echo "警告: origin/main を取得できないため、ローカルの main から分岐します" >&2
+fi
+
 mkdir -p .worktrees
-git worktree add "${dir}" -b "${branch}"
-echo "worktree 作成: ${dir} (branch: ${branch})"
+# --no-track: feat/<name> が origin/main を upstream にして誤 push されるのを防ぐ
+git worktree add --no-track "${dir}" -b "${branch}" "${base}"
+echo "worktree 作成: ${dir} (branch: ${branch}, base: ${base})"
 
 case "$mode" in
   tui)

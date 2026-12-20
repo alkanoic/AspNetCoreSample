@@ -73,11 +73,14 @@ if command -v serena >/dev/null 2>&1; then
     fi
 fi
 
-# Git hooks (pre-commit lint) を有効化する
-if [ -d .githooks ]; then
-    chmod +x .githooks/pre-commit 2>/dev/null || true
-    git config core.hooksPath .githooks
+# Git hooks (lefthook: pre-commit は軽い検査のみ) を有効化する
+# 旧方式の core.hooksPath が残っていると lefthook install が失敗するため解除する
+if [ -f lefthook.yml ]; then
+    command -v lefthook >/dev/null 2>&1 || npm install -g lefthook || echo "lefthook install failed"
+    git config --unset core.hooksPath 2>/dev/null || true
+    lefthook install || echo "lefthook install failed"
 fi
+chmod +x .githooks/pre-commit 2>/dev/null || true
 
 # SBOM 生成物 (export-cyclonedx.sh で使用)
 # グローバル導入はせず、cyclonedx-npm は npx 実行時パッケージで使う (npx --yes @cyclonedx/cyclonedx-npm)
