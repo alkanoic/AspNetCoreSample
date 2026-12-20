@@ -7,13 +7,6 @@ related:
 ---
 # コード生成
 
-<!-- related:begin -->
-**関連文書**
-
-- [アーキテクチャ概要](../architecture/index.md) — 全体構成図
-- [ビルドと実行](../development/build-run.md) — ツール復元・ビルド・起動
-<!-- related:end -->
-
 本リポジトリには複数のコード生成アプローチが含まれています。
 
 ## CodeGen CLI
@@ -66,3 +59,13 @@ T4（Text Template Transformation Toolkit）を使用したコード生成。
 ```bash
 dotnet t4 SampleGenerator.tt --project src/T4Execute
 ```
+
+<!-- related:begin -->
+<!-- 自動生成: このブロックは frontmatter の related から tools/doclinks/related.py が生成する。手編集禁止（直すときは frontmatter を編集し python3 tools/doclinks/related.py --write） -->
+## 関連文書
+
+*この一覧は、このファイル先頭の frontmatter（`related`）から `tools/doclinks/related.py` が自動生成しています。*
+
+- [アーキテクチャ概要](../architecture/index.md) — 全体構成図
+- [ビルドと実行](../development/build-run.md) — ツール復元・ビルド・起動
+<!-- related:end -->

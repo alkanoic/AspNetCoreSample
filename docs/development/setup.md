@@ -9,14 +9,6 @@ related:
 ---
 # ローカル開発環境
 
-<!-- related:begin -->
-**関連文書**
-
-- [ビルドと実行](build-run.md) — ツール復元・ビルド・起動
-- [テスト](testing.md) — xunit・Testcontainers・Playwright
-- [アーキテクチャ概要](../architecture/index.md) — 全体構成図
-<!-- related:end -->
-
 ## 前提条件
 
 - .NET SDK 10.0
@@ -78,3 +70,14 @@ bash keycloak/token.sh
   }
 }
 ```
+
+<!-- related:begin -->
+<!-- 自動生成: このブロックは frontmatter の related から tools/doclinks/related.py が生成する。手編集禁止（直すときは frontmatter を編集し python3 tools/doclinks/related.py --write） -->
+## 関連文書
+
+*この一覧は、このファイル先頭の frontmatter（`related`）から `tools/doclinks/related.py` が自動生成しています。*
+
+- [ビルドと実行](build-run.md) — ツール復元・ビルド・起動
+- [テスト](testing.md) — xunit・Testcontainers・Playwright
+- [アーキテクチャ概要](../architecture/index.md) — 全体構成図
+<!-- related:end -->

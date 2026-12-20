@@ -7,13 +7,6 @@ related:
 ---
 # フロントエンド
 
-<!-- related:begin -->
-**関連文書**
-
-- [MVC アプリケーション](mvc.md) — Razor ビューとフロントエンドのデモ
-- [アーキテクチャ概要](../architecture/index.md) — 全体構成図
-<!-- related:end -->
-
 本リポジトリには複数のフロントエンド実装が含まれています。
 
 ## NuxtSample
@@ -124,3 +117,13 @@ cd src/AspNetCoreSample.Mvc
 npm ci
 npm run publish  # Vite ビルド → wwwroot/ に出力
 ```
+
+<!-- related:begin -->
+<!-- 自動生成: このブロックは frontmatter の related から tools/doclinks/related.py が生成する。手編集禁止（直すときは frontmatter を編集し python3 tools/doclinks/related.py --write） -->
+## 関連文書
+
+*この一覧は、このファイル先頭の frontmatter（`related`）から `tools/doclinks/related.py` が自動生成しています。*
+
+- [MVC アプリケーション](mvc.md) — Razor ビューとフロントエンドのデモ
+- [アーキテクチャ概要](../architecture/index.md) — 全体構成図
+<!-- related:end -->

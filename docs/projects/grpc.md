@@ -9,14 +9,6 @@ related:
 ---
 # gRPC サービス
 
-<!-- related:begin -->
-**関連文書**
-
-- [Web API](webapi.md) — Minimal API プロジェクトの構成と起動
-- [アーキテクチャ概要](../architecture/index.md) — 全体構成図
-- [ビルドと実行](../development/build-run.md) — ツール復元・ビルド・起動
-<!-- related:end -->
-
 `AspNetCoreSample.Grpc` は gRPC サーバーアプリケーションです。
 
 ## 起動
@@ -49,3 +41,14 @@ message HelloReply {
 
 - **gRPC Reflection**: 有効（`grpc.reflection` パッケージ使用）
   - クライアントツール（grpcurl 等）からのサービス探索が可能
+
+<!-- related:begin -->
+<!-- 自動生成: このブロックは frontmatter の related から tools/doclinks/related.py が生成する。手編集禁止（直すときは frontmatter を編集し python3 tools/doclinks/related.py --write） -->
+## 関連文書
+
+*この一覧は、このファイル先頭の frontmatter（`related`）から `tools/doclinks/related.py` が自動生成しています。*
+
+- [Web API](webapi.md) — Minimal API プロジェクトの構成と起動
+- [アーキテクチャ概要](../architecture/index.md) — 全体構成図
+- [ビルドと実行](../development/build-run.md) — ツール復元・ビルド・起動
+<!-- related:end -->

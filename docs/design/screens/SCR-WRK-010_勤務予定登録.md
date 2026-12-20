@@ -10,13 +10,6 @@ related:
 ---
 # SCR-WRK-010 勤務予定の登録画面
 
-<!-- related:begin -->
-**関連文書**
-
-- [設計書サンプル(塊→操作→画面)](../index.md) — ID 規約・マーカー書式・未確定事項の一覧
-- [AGG-WRK-001 勤務予定](../ssot/aggregates/AGG-WRK-001_勤務予定.md) — 業務ルール・更新仕様の正
-<!-- related:end -->
-
 > この画面に業務ルール・更新仕様は書かない。操作設計書の展開部分(下記マーカー内)が正。
 
 ## レイアウト
@@ -104,3 +97,13 @@ related:
 |---|---|
 | 登録成功 | 本画面(詳細モード) |
 | 戻る | SCR-WRK-011 勤務予定一覧 |
+
+<!-- related:begin -->
+<!-- 自動生成: このブロックは frontmatter の related から tools/doclinks/related.py が生成する。手編集禁止（直すときは frontmatter を編集し python3 tools/doclinks/related.py --write） -->
+## 関連文書
+
+*この一覧は、このファイル先頭の frontmatter（`related`）から `tools/doclinks/related.py` が自動生成しています。*
+
+- [設計書サンプル(塊→操作→画面)](../index.md) — ID 規約・マーカー書式・未確定事項の一覧
+- [AGG-WRK-001 勤務予定](../ssot/aggregates/AGG-WRK-001_勤務予定.md) — 業務ルール・更新仕様の正
+<!-- related:end -->

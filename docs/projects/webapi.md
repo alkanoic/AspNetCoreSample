@@ -9,14 +9,6 @@ related:
 ---
 # Web API
 
-<!-- related:begin -->
-**関連文書**
-
-- [Web API 処理方式](../architecture/webapi.md) — Minimal API の実装規則
-- [Web API 概要](../api/overview.md) — ベース URL・エンドポイント一覧
-- [データモデル](datamodel.md) — SampleContext と EF Core
-<!-- related:end -->
-
 `AspNetCoreSample.WebApi` は RESTful API を提供する ASP.NET Core Minimal API アプリケーションです。実装規則は [Web API 処理方式](../architecture/webapi.md) を参照してください。
 
 ## 起動
@@ -100,3 +92,14 @@ builder.Services.AddAuthentication(options =>
 | -------- | ------ |
 | PostgreSQL | `Server=postgresql` |
 | Keycloak | `http://keycloak:8080` |
+
+<!-- related:begin -->
+<!-- 自動生成: このブロックは frontmatter の related から tools/doclinks/related.py が生成する。手編集禁止（直すときは frontmatter を編集し python3 tools/doclinks/related.py --write） -->
+## 関連文書
+
+*この一覧は、このファイル先頭の frontmatter（`related`）から `tools/doclinks/related.py` が自動生成しています。*
+
+- [Web API 処理方式](../architecture/webapi.md) — Minimal API の実装規則
+- [Web API 概要](../api/overview.md) — ベース URL・エンドポイント一覧
+- [データモデル](datamodel.md) — SampleContext と EF Core
+<!-- related:end -->

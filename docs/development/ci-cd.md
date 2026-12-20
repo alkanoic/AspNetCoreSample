@@ -9,14 +9,6 @@ related:
 ---
 # CI/CD パイプライン
 
-<!-- related:begin -->
-**関連文書**
-
-- [テスト](testing.md) — xunit・Testcontainers・Playwright
-- [Azure デプロイ](deployment.md) — Azure Web Apps のデプロイ先と手順
-- [ビルドと実行](build-run.md) — ツール復元・ビルド・起動
-<!-- related:end -->
-
 GitHub Actions で CI/CD を実行します。ワークフロー定義は `.github/workflows/main.yml` です。
 
 ## トリガー
@@ -101,3 +93,14 @@ graph LR
 | `WEBAPI_AZURE_WEBAPP_PUBLISH_PROFILE` | Web API のデプロイ |
 | `AZURE_STATIC_WEB_APPS_API_TOKEN` | Nuxt のデプロイ |
 | `SPRING_AZURE_WEBAPP_PUBLISH_PROFILE` | Spring Boot のデプロイ |
+
+<!-- related:begin -->
+<!-- 自動生成: このブロックは frontmatter の related から tools/doclinks/related.py が生成する。手編集禁止（直すときは frontmatter を編集し python3 tools/doclinks/related.py --write） -->
+## 関連文書
+
+*この一覧は、このファイル先頭の frontmatter（`related`）から `tools/doclinks/related.py` が自動生成しています。*
+
+- [テスト](testing.md) — xunit・Testcontainers・Playwright
+- [Azure デプロイ](deployment.md) — Azure Web Apps のデプロイ先と手順
+- [ビルドと実行](build-run.md) — ツール復元・ビルド・起動
+<!-- related:end -->

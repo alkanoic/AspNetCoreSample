@@ -9,14 +9,6 @@ related:
 ---
 # ビルドと実行
 
-<!-- related:begin -->
-**関連文書**
-
-- [ローカル開発環境](setup.md) — 前提条件と devcontainer
-- [テスト](testing.md) — xunit・Testcontainers・Playwright
-- [Azure デプロイ](deployment.md) — Azure Web Apps のデプロイ先と手順
-<!-- related:end -->
-
 ## ツールの復元
 
 ```bash
@@ -116,3 +108,14 @@ docker build -t aspnetcore-sample-mvc .
 
 1. `mcr.microsoft.com/dotnet/sdk:10.0` でビルド
 2. `mcr.microsoft.com/dotnet/aspnet:10.0-alpine` でランタイム
+
+<!-- related:begin -->
+<!-- 自動生成: このブロックは frontmatter の related から tools/doclinks/related.py が生成する。手編集禁止（直すときは frontmatter を編集し python3 tools/doclinks/related.py --write） -->
+## 関連文書
+
+*この一覧は、このファイル先頭の frontmatter（`related`）から `tools/doclinks/related.py` が自動生成しています。*
+
+- [ローカル開発環境](setup.md) — 前提条件と devcontainer
+- [テスト](testing.md) — xunit・Testcontainers・Playwright
+- [Azure デプロイ](deployment.md) — Azure Web Apps のデプロイ先と手順
+<!-- related:end -->

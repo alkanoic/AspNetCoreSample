@@ -7,13 +7,6 @@ related:
 ---
 # Azure デプロイ
 
-<!-- related:begin -->
-**関連文書**
-
-- [CI/CD パイプライン](ci-cd.md) — GitHub Actions のワークフロー
-- [ビルドと実行](build-run.md) — ツール復元・ビルド・起動
-<!-- related:end -->
-
 ## デプロイ先
 
 | アプリケーション | Azure リソース | 種類 |
@@ -64,3 +57,13 @@ Azure Web Apps に必要なアプリケーション設定は次のとおりで�
 ## CI/CD 自動デプロイ
 
 `main` ブランチへの push で自動デプロイされます。詳細は [CI/CD パイプライン](ci-cd.md) を参照してください。
+
+<!-- related:begin -->
+<!-- 自動生成: このブロックは frontmatter の related から tools/doclinks/related.py が生成する。手編集禁止（直すときは frontmatter を編集し python3 tools/doclinks/related.py --write） -->
+## 関連文書
+
+*この一覧は、このファイル先頭の frontmatter（`related`）から `tools/doclinks/related.py` が自動生成しています。*
+
+- [CI/CD パイプライン](ci-cd.md) — GitHub Actions のワークフロー
+- [ビルドと実行](build-run.md) — ツール復元・ビルド・起動
+<!-- related:end -->

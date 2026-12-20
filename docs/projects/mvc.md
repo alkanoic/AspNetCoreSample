@@ -9,14 +9,6 @@ related:
 ---
 # MVC アプリケーション
 
-<!-- related:begin -->
-**関連文書**
-
-- [フロントエンド](frontend.md) — Nuxt・Lit・Vue の実装
-- [Web API](webapi.md) — Minimal API プロジェクトの構成と起動
-- [アーキテクチャ概要](../architecture/index.md) — 全体構成図
-<!-- related:end -->
-
 `AspNetCoreSample.Mvc` は ASP.NET Core MVC + Razor ビューをベースに、多様なフロントエンド技術のデモを実装したアプリケーションです。
 
 ## 起動
@@ -109,3 +101,14 @@ VAPID プロトコルを使用した Web Push 通知をサポートします。
 | Redis | `redis` |
 | Keycloak | `http://keycloak:8080` |
 | Web API | `https://localhost:7035` |
+
+<!-- related:begin -->
+<!-- 自動生成: このブロックは frontmatter の related から tools/doclinks/related.py が生成する。手編集禁止（直すときは frontmatter を編集し python3 tools/doclinks/related.py --write） -->
+## 関連文書
+
+*この一覧は、このファイル先頭の frontmatter（`related`）から `tools/doclinks/related.py` が自動生成しています。*
+
+- [フロントエンド](frontend.md) — Nuxt・Lit・Vue の実装
+- [Web API](webapi.md) — Minimal API プロジェクトの構成と起動
+- [アーキテクチャ概要](../architecture/index.md) — 全体構成図
+<!-- related:end -->

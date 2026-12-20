@@ -9,14 +9,6 @@ related:
 ---
 # アーキテクチャ概要
 
-<!-- related:begin -->
-**関連文書**
-
-- [Web API 処理方式](webapi.md) — Minimal API の実装規則
-- [ローカル開発環境](../development/setup.md) — 前提条件と devcontainer
-- [ビルドと実行](../development/build-run.md) — ツール復元・ビルド・起動
-<!-- related:end -->
-
 ## 全体構成
 
 ```mermaid
@@ -140,3 +132,14 @@ sequenceDiagram
 | 検証 | FluentValidation（サーバー側 + クライアントアダプタ） |
 | DI 静的アクセス | `ServiceProviderAccessor` |
 | コード生成 | CodeGen CLI, T4, Kiota |
+
+<!-- related:begin -->
+<!-- 自動生成: このブロックは frontmatter の related から tools/doclinks/related.py が生成する。手編集禁止（直すときは frontmatter を編集し python3 tools/doclinks/related.py --write） -->
+## 関連文書
+
+*この一覧は、このファイル先頭の frontmatter（`related`）から `tools/doclinks/related.py` が自動生成しています。*
+
+- [Web API 処理方式](webapi.md) — Minimal API の実装規則
+- [ローカル開発環境](../development/setup.md) — 前提条件と devcontainer
+- [ビルドと実行](../development/build-run.md) — ツール復元・ビルド・起動
+<!-- related:end -->

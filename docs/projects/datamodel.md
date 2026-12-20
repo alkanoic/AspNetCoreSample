@@ -9,14 +9,6 @@ related:
 ---
 # データモデル
 
-<!-- related:begin -->
-**関連文書**
-
-- [データベース API](../api/database.md) — `Name` エンティティの CRUD
-- [Web API](webapi.md) — Minimal API プロジェクトの構成と起動
-- [アーキテクチャ概要](../architecture/index.md) — 全体構成図
-<!-- related:end -->
-
 `AspNetCoreSample.DataModel` は EF Core を使用した PostgreSQL 向けデータアクセス層です。
 
 ## DbContext
@@ -103,3 +95,14 @@ EF Core のマイグレーションは `migrate/` ディレクトリで管理さ
 # マイグレーションの適用
 dotnet ef database update --project src/AspNetCoreSample.DataModel
 ```
+
+<!-- related:begin -->
+<!-- 自動生成: このブロックは frontmatter の related から tools/doclinks/related.py が生成する。手編集禁止（直すときは frontmatter を編集し python3 tools/doclinks/related.py --write） -->
+## 関連文書
+
+*この一覧は、このファイル先頭の frontmatter（`related`）から `tools/doclinks/related.py` が自動生成しています。*
+
+- [データベース API](../api/database.md) — `Name` エンティティの CRUD
+- [Web API](webapi.md) — Minimal API プロジェクトの構成と起動
+- [アーキテクチャ概要](../architecture/index.md) — 全体構成図
+<!-- related:end -->

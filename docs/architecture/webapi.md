@@ -9,14 +9,6 @@ related:
 ---
 # Web API 処理方式
 
-<!-- related:begin -->
-**関連文書**
-
-- [アーキテクチャ概要](index.md) — 全体構成図
-- [Web API](../projects/webapi.md) — Minimal API プロジェクトの構成と起動
-- [Web API 概要](../api/overview.md) — ベース URL・エンドポイント一覧
-<!-- related:end -->
-
 [アーキテクチャ概要](index.md) のうち、`src/AspNetCoreSample.WebApi/` の実装規則を定める。Controller は使わず、Minimal API で実装する。
 
 ## 方針
@@ -176,3 +168,14 @@ internal static Task<Results<...>> FetchUser(string username, ...)
 - 既存の operationId（`WithName`）の変更。
 - `OpenAPI/swagger.json` の手編集。
 - `[Logging]` を付けたハンドラーへの `DbContext` などの DI サービスの引数渡し。
+
+<!-- related:begin -->
+<!-- 自動生成: このブロックは frontmatter の related から tools/doclinks/related.py が生成する。手編集禁止（直すときは frontmatter を編集し python3 tools/doclinks/related.py --write） -->
+## 関連文書
+
+*この一覧は、このファイル先頭の frontmatter（`related`）から `tools/doclinks/related.py` が自動生成しています。*
+
+- [アーキテクチャ概要](index.md) — 全体構成図
+- [Web API](../projects/webapi.md) — Minimal API プロジェクトの構成と起動
+- [Web API 概要](../api/overview.md) — ベース URL・エンドポイント一覧
+<!-- related:end -->

@@ -14,14 +14,6 @@ related:
 ---
 # AGG-WRK-002 勤務実績
 
-<!-- related:begin -->
-**関連文書**
-
-- [設計書サンプル(塊→操作→画面)](../../index.md) — ID 規約・マーカー書式・未確定事項の一覧
-- [AGG-WRK-001 勤務予定](AGG-WRK-001_勤務予定.md) — 業務ルール・更新仕様の正
-- [Web API 処理方式](../../../architecture/webapi.md) — Minimal API の実装規則
-<!-- related:end -->
-
 ## 目的
 従業員の日別の勤務実績(実際の勤務時間帯)を登録・変更・確定する単位。
 勤務予定([AGG-WRK-001](AGG-WRK-001_勤務予定.md))とは**別の塊**とし、予定を参照するのみで更新しない。
@@ -119,3 +111,14 @@ stateDiagram-v2
 
 #### 事後条件・排他
 - 予定がない場合は予定欄を空で返す。読み取り専用
+
+<!-- related:begin -->
+<!-- 自動生成: このブロックは frontmatter の related から tools/doclinks/related.py が生成する。手編集禁止（直すときは frontmatter を編集し python3 tools/doclinks/related.py --write） -->
+## 関連文書
+
+*この一覧は、このファイル先頭の frontmatter（`related`）から `tools/doclinks/related.py` が自動生成しています。*
+
+- [設計書サンプル(塊→操作→画面)](../../index.md) — ID 規約・マーカー書式・未確定事項の一覧
+- [AGG-WRK-001 勤務予定](AGG-WRK-001_勤務予定.md) — 業務ルール・更新仕様の正
+- [Web API 処理方式](../../../architecture/webapi.md) — Minimal API の実装規則
+<!-- related:end -->

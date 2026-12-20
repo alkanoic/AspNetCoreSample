@@ -8,9 +8,12 @@
         note: "Web API の実装規則"         # 関係の説明（省略可）
     ---
 
-本文（生成物・手編集禁止。H1 の直下のマーカー内）:
+本文（生成物・手編集禁止。ファイル末尾のマーカー内。無ければ末尾に追加される）:
     <!-- related:begin -->
-    **関連文書**
+    <!-- 自動生成: ... -->
+    ## 関連文書
+
+    *この一覧は ... 自動生成しています。*
 
     - [タイトル](../architecture/webapi.md) — Web API の実装規則
     <!-- related:end -->
@@ -24,6 +27,11 @@ import sys
 from pathlib import Path
 
 BEGIN, END = "<!-- related:begin -->", "<!-- related:end -->"
+GENERATED = (
+    "<!-- 自動生成: このブロックは frontmatter の related から tools/doclinks/related.py が生成する。"
+    "手編集禁止（直すときは frontmatter を編集し python3 tools/doclinks/related.py --write） -->"
+)
+NOTICE = "*この一覧は、このファイル先頭の frontmatter（`related`）から `tools/doclinks/related.py` が自動生成しています。*"
 ITEM = re.compile(r"^\s+-\s+path:\s*(.+?)\s*$")
 NOTE = re.compile(r"^\s+note:\s*(.+?)\s*$")
 
@@ -73,7 +81,7 @@ def h1(path: Path):
 
 
 def render(md: Path, items, errors):
-    out = [BEGIN, "**関連文書**", ""]
+    out = [BEGIN, GENERATED, "## 関連文書", "", NOTICE, ""]
     for it in items:
         dest = md.parent / it["path"]
         if not dest.is_file():
@@ -92,17 +100,26 @@ def process(md: Path, write: bool, errors):
     has_block = BEGIN in lines
     if not items and not has_block:
         return False
-    if items and not has_block:
-        errors.append(f"{md}: {BEGIN} マーカーがありません（H1 の直下に置く）")
-        return False
-    if not items and has_block:
+    if not items:
         errors.append(f"{md}: マーカーはあるが frontmatter に related がありません")
         return False
-    b, e = lines.index(BEGIN), lines.index(END) if END in lines else -1
-    if e < b:
-        errors.append(f"{md}: {END} がありません")
-        return False
-    new = lines[:b] + render(md, items, errors) + lines[e + 1:]
+    if has_block:
+        b = lines.index(BEGIN)
+        if END not in lines or lines.index(END) < b:
+            errors.append(f"{md}: {END} がありません")
+            return False
+        rest = lines[:b] + lines[lines.index(END) + 1:]
+    else:
+        rest = lines
+    # 末尾の空行を整理し、空行 1 つを挟んで末尾にブロックを置く（二重の空行も畳む）
+    while rest and rest[-1] == "":
+        rest.pop()
+    compact = []
+    for line in rest:
+        if line == "" and compact and compact[-1] == "":
+            continue
+        compact.append(line)
+    new = compact + [""] + render(md, items, errors) + [""]
     if new == lines:
         return False
     if write:

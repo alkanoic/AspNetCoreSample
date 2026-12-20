@@ -9,14 +9,6 @@ related:
 ---
 # トークン API
 
-<!-- related:begin -->
-**関連文書**
-
-- [Web API 概要](overview.md) — ベース URL・エンドポイント一覧
-- [Keycloak 管理 API](keycloak.md) — 管理者向けの Keycloak 操作
-- [Web API](../projects/webapi.md) — Minimal API プロジェクトの構成と起動
-<!-- related:end -->
-
 `TokenEndpoints` が提供する Keycloak トークン操作 API です。
 
 ## ベースパス
@@ -105,3 +97,14 @@ POST /api/Token/revoke
 # トークン取得の動作確認
 bash src/AspNetCoreSample.WebApi/keycloak.sh
 ```
+
+<!-- related:begin -->
+<!-- 自動生成: このブロックは frontmatter の related から tools/doclinks/related.py が生成する。手編集禁止（直すときは frontmatter を編集し python3 tools/doclinks/related.py --write） -->
+## 関連文書
+
+*この一覧は、このファイル先頭の frontmatter（`related`）から `tools/doclinks/related.py` が自動生成しています。*
+
+- [Web API 概要](overview.md) — ベース URL・エンドポイント一覧
+- [Keycloak 管理 API](keycloak.md) — 管理者向けの Keycloak 操作
+- [Web API](../projects/webapi.md) — Minimal API プロジェクトの構成と起動
+<!-- related:end -->

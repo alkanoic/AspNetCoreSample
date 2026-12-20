@@ -11,15 +11,6 @@ related:
 ---
 # 設計書サンプル(塊→操作→画面)
 
-<!-- related:begin -->
-**関連文書**
-
-- [AGG-WRK-001 勤務予定](ssot/aggregates/AGG-WRK-001_勤務予定.md) — 業務ルール・更新仕様の正
-- [AGG-WRK-002 勤務実績](ssot/aggregates/AGG-WRK-002_勤務実績.md) — 勤務予定を参照する勤務実績の塊
-- [SCR-WRK-010 勤務予定の登録画面](screens/SCR-WRK-010_勤務予定登録.md) — 操作の仕様を展開した画面設計
-- [Web API 処理方式](../architecture/webapi.md) — Minimal API の実装規則
-<!-- related:end -->
-
 ## 構成
 
 - `ssot/aggregates/` : 塊(AGG)ごとの設計書。**業務ルールとデータ更新仕様の唯一の正**
@@ -62,3 +53,15 @@ related:
 - [AGG-WRK-001 勤務予定](ssot/aggregates/AGG-WRK-001_勤務予定.md)
 - [AGG-WRK-002 勤務実績](ssot/aggregates/AGG-WRK-002_勤務実績.md)
 - [SCR-WRK-010 勤務予定の登録画面](screens/SCR-WRK-010_勤務予定登録.md)
+
+<!-- related:begin -->
+<!-- 自動生成: このブロックは frontmatter の related から tools/doclinks/related.py が生成する。手編集禁止（直すときは frontmatter を編集し python3 tools/doclinks/related.py --write） -->
+## 関連文書
+
+*この一覧は、このファイル先頭の frontmatter（`related`）から `tools/doclinks/related.py` が自動生成しています。*
+
+- [AGG-WRK-001 勤務予定](ssot/aggregates/AGG-WRK-001_勤務予定.md) — 業務ルール・更新仕様の正
+- [AGG-WRK-002 勤務実績](ssot/aggregates/AGG-WRK-002_勤務実績.md) — 勤務予定を参照する勤務実績の塊
+- [SCR-WRK-010 勤務予定の登録画面](screens/SCR-WRK-010_勤務予定登録.md) — 操作の仕様を展開した画面設計
+- [Web API 処理方式](../architecture/webapi.md) — Minimal API の実装規則
+<!-- related:end -->

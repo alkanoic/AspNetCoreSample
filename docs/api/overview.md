@@ -13,16 +13,6 @@ related:
 ---
 # Web API 概要
 
-<!-- related:begin -->
-**関連文書**
-
-- [Web API 処理方式](../architecture/webapi.md) — Minimal API の実装規則
-- [Web API](../projects/webapi.md) — Minimal API プロジェクトの構成と起動
-- [トークン API](token.md) — Keycloak トークン操作
-- [Keycloak 管理 API](keycloak.md) — 管理者向けの Keycloak 操作
-- [データベース API](database.md) — `Name` エンティティの CRUD
-<!-- related:end -->
-
 `AspNetCoreSample.WebApi` は以下のエンドポイントを提供します。
 
 ## ベース URL
@@ -80,3 +70,16 @@ Authorization: Bearer <token>
 
 - `ja` - 日本語（デフォルト）
 - `en` - 英語
+
+<!-- related:begin -->
+<!-- 自動生成: このブロックは frontmatter の related から tools/doclinks/related.py が生成する。手編集禁止（直すときは frontmatter を編集し python3 tools/doclinks/related.py --write） -->
+## 関連文書
+
+*この一覧は、このファイル先頭の frontmatter（`related`）から `tools/doclinks/related.py` が自動生成しています。*
+
+- [Web API 処理方式](../architecture/webapi.md) — Minimal API の実装規則
+- [Web API](../projects/webapi.md) — Minimal API プロジェクトの構成と起動
+- [トークン API](token.md) — Keycloak トークン操作
+- [Keycloak 管理 API](keycloak.md) — 管理者向けの Keycloak 操作
+- [データベース API](database.md) — `Name` エンティティの CRUD
+<!-- related:end -->

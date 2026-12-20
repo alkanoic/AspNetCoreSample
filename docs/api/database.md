@@ -11,15 +11,6 @@ related:
 ---
 # データベース API
 
-<!-- related:begin -->
-**関連文書**
-
-- [Web API 概要](overview.md) — ベース URL・エンドポイント一覧
-- [データモデル](../projects/datamodel.md) — SampleContext と EF Core
-- [Web API](../projects/webapi.md) — Minimal API プロジェクトの構成と起動
-- [Web API 処理方式](../architecture/webapi.md) — Minimal API の実装規則
-<!-- related:end -->
-
 `DbAccessEndpoints` が提供する EF Core を使用した CRUD API です。`Name` エンティティを操作します。
 
 ## ベースパス
@@ -99,3 +90,15 @@ PostgreSQL の `Name` テーブルにマッピングされます。`SampleContex
 ## 認証
 
 全エンドポイントで JWT Bearer 認証が必要です。
+
+<!-- related:begin -->
+<!-- 自動生成: このブロックは frontmatter の related から tools/doclinks/related.py が生成する。手編集禁止（直すときは frontmatter を編集し python3 tools/doclinks/related.py --write） -->
+## 関連文書
+
+*この一覧は、このファイル先頭の frontmatter（`related`）から `tools/doclinks/related.py` が自動生成しています。*
+
+- [Web API 概要](overview.md) — ベース URL・エンドポイント一覧
+- [データモデル](../projects/datamodel.md) — SampleContext と EF Core
+- [Web API](../projects/webapi.md) — Minimal API プロジェクトの構成と起動
+- [Web API 処理方式](../architecture/webapi.md) — Minimal API の実装規則
+<!-- related:end -->

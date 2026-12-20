@@ -9,14 +9,6 @@ related:
 ---
 # テスト
 
-<!-- related:begin -->
-**関連文書**
-
-- [ビルドと実行](build-run.md) — ツール復元・ビルド・起動
-- [CI/CD パイプライン](ci-cd.md) — GitHub Actions のワークフロー
-- [ローカル開発環境](setup.md) — 前提条件と devcontainer
-<!-- related:end -->
-
 ## テストフレームワーク
 
 - **xunit v3**（`xunit.v3`, `OutputType=Exe`）
@@ -446,3 +438,14 @@ dotnet test tests/AspNetCoreSample.Spa.Test
 - `migrate/` の SQL はコンテナの初回起動時だけ実行される（データを変更するテストは実行順に依存させない）
 - イメージは `latest` タグのため、初回や更新時は pull に時間がかかる
 - CI（`main.yml` の `playwright_test`）でも SPA + WebApi のブラウザーテストを実行する
+
+<!-- related:begin -->
+<!-- 自動生成: このブロックは frontmatter の related から tools/doclinks/related.py が生成する。手編集禁止（直すときは frontmatter を編集し python3 tools/doclinks/related.py --write） -->
+## 関連文書
+
+*この一覧は、このファイル先頭の frontmatter（`related`）から `tools/doclinks/related.py` が自動生成しています。*
+
+- [ビルドと実行](build-run.md) — ツール復元・ビルド・起動
+- [CI/CD パイプライン](ci-cd.md) — GitHub Actions のワークフロー
+- [ローカル開発環境](setup.md) — 前提条件と devcontainer
+<!-- related:end -->
