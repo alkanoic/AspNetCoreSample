@@ -1,5 +1,7 @@
 using System.Data.Common;
 
+using DotNet.Testcontainers.Builders;
+
 using Npgsql;
 
 using Testcontainers.PostgreSql;
@@ -13,7 +15,7 @@ public sealed class DbFixture : IAsyncLifetime
     public DbFixture()
     {
         _postgresqlContainer = new PostgreSqlBuilder("postgres:latest")
-            .WithResourceMapping("migrate", "/docker-entrypoint-initdb.d")
+            .WithResourceMapping(DirectoryPath.Of("migrate"), DirectoryPath.Of("/docker-entrypoint-initdb.d"))
             .WithEnvironment("TZ", "Asia/Tokyo")
             .WithEnvironment("POSTGRES_INITDB_ARGS", "--encoding=UTF-8")
             .Build();

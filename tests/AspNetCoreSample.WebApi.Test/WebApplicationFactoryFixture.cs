@@ -30,13 +30,13 @@ public sealed class WebApplicationFactoryFixture<TEntryPoint> : WebApplicationFa
     public WebApplicationFactoryFixture()
     {
         _postgresqlContainer = new PostgreSqlBuilder("postgres:latest")
-            .WithResourceMapping("migrate", "/docker-entrypoint-initdb.d")
+            .WithResourceMapping(DirectoryPath.Of("migrate"), DirectoryPath.Of("/docker-entrypoint-initdb.d"))
             .WithEnvironment("TZ", "Asia/Tokyo")
             .WithEnvironment("POSTGRES_INITDB_ARGS", "--encoding=UTF-8")
             .Build();
 
         _keycloakContainer = new ContainerBuilder("quay.io/keycloak/keycloak:latest")
-            .WithResourceMapping("Test-realm.json", "/opt/keycloak/data/import/")
+            .WithResourceMapping(FilePath.Of("Test-realm.json"), DirectoryPath.Of("/opt/keycloak/data/import/"))
             .WithEnvironment("TZ", "Asia/Tokyo")
             .WithEnvironment("LANG", "ja_JP.UTF-8")
             .WithEnvironment("KC_HEALTH_ENABLED", "true")
