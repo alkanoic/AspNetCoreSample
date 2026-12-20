@@ -13,6 +13,8 @@ public partial class SampleContext : DbContext
 
     public virtual DbSet<ChildTable> ChildTables { get; set; }
 
+    public virtual DbSet<Employee> Employees { get; set; }
+
     public virtual DbSet<EnumSample> EnumSamples { get; set; }
 
     public virtual DbSet<MultiTable> MultiTables { get; set; }
@@ -26,6 +28,14 @@ public partial class SampleContext : DbContext
     public virtual DbSet<RolePolicy> RolePolicies { get; set; }
 
     public virtual DbSet<SampleTable> SampleTables { get; set; }
+
+    public virtual DbSet<WorkActual> WorkActuals { get; set; }
+
+    public virtual DbSet<WorkActualDetail> WorkActualDetails { get; set; }
+
+    public virtual DbSet<WorkSchedule> WorkSchedules { get; set; }
+
+    public virtual DbSet<WorkScheduleDetail> WorkScheduleDetails { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -81,6 +91,37 @@ public partial class SampleContext : DbContext
                 .HasForeignKey(d => d.ParentId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("child_table_fk1");
+        });
+
+        modelBuilder.Entity<Employee>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("employee_pkc");
+
+            entity.ToTable("employee", tb => tb.HasComment("従業員"));
+
+            entity.Property(e => e.Id)
+                .HasComment("従業員Id")
+                .HasColumnName("id");
+            entity.Property(e => e.CreateAt)
+                .HasComment("作成日時")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("create_at");
+            entity.Property(e => e.CreateUser)
+                .HasMaxLength(20)
+                .HasComment("作成ユーザー")
+                .HasColumnName("create_user");
+            entity.Property(e => e.EmployeeName)
+                .HasMaxLength(100)
+                .HasComment("従業員名")
+                .HasColumnName("employee_name");
+            entity.Property(e => e.UpdateAt)
+                .HasComment("更新日時")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("update_at");
+            entity.Property(e => e.UpdateUser)
+                .HasMaxLength(20)
+                .HasComment("更新ユーザー")
+                .HasColumnName("update_user");
         });
 
         modelBuilder.Entity<EnumSample>(entity =>
@@ -284,6 +325,223 @@ public partial class SampleContext : DbContext
                 .HasMaxLength(20)
                 .HasComment("update_user")
                 .HasColumnName("update_user");
+        });
+
+        modelBuilder.Entity<WorkActual>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("work_actual_pkc");
+
+            entity.ToTable("work_actual", tb => tb.HasComment("勤務実績"));
+
+            entity.HasIndex(e => e.EmployeeId, "work_actual_fk1");
+
+            entity.HasIndex(e => e.WorkScheduleId, "work_actual_fk2");
+
+            entity.HasIndex(e => new { e.EmployeeId, e.WorkDate }, "work_actual_uk1").IsUnique();
+
+            entity.Property(e => e.Id)
+                .HasComment("勤務実績Id")
+                .HasColumnName("id");
+            entity.Property(e => e.ConfirmedAt)
+                .HasComment("確定日時")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("confirmed_at");
+            entity.Property(e => e.ConfirmedBy)
+                .HasMaxLength(20)
+                .HasComment("確定者")
+                .HasColumnName("confirmed_by");
+            entity.Property(e => e.CreateAt)
+                .HasComment("作成日時")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("create_at");
+            entity.Property(e => e.CreateUser)
+                .HasMaxLength(20)
+                .HasComment("作成ユーザー")
+                .HasColumnName("create_user");
+            entity.Property(e => e.DifferenceType)
+                .HasMaxLength(20)
+                .HasComment("差異区分")
+                .HasColumnName("difference_type");
+            entity.Property(e => e.EmployeeId)
+                .HasComment("従業員Id")
+                .HasColumnName("employee_id");
+            entity.Property(e => e.Reason)
+                .HasMaxLength(200)
+                .HasComment("理由")
+                .HasColumnName("reason");
+            entity.Property(e => e.RowVersion)
+                .HasComment("バージョン")
+                .HasColumnName("row_version");
+            entity.Property(e => e.Status)
+                .HasMaxLength(20)
+                .HasComment("状態")
+                .HasColumnName("status");
+            entity.Property(e => e.UpdateAt)
+                .HasComment("更新日時")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("update_at");
+            entity.Property(e => e.UpdateUser)
+                .HasMaxLength(20)
+                .HasComment("更新ユーザー")
+                .HasColumnName("update_user");
+            entity.Property(e => e.WorkDate)
+                .HasComment("勤務日")
+                .HasColumnName("work_date");
+            entity.Property(e => e.WorkScheduleId)
+                .HasComment("勤務予定Id")
+                .HasColumnName("work_schedule_id");
+
+            entity.HasOne(d => d.Employee).WithMany(p => p.WorkActuals)
+                .HasForeignKey(d => d.EmployeeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("work_actual_fk1");
+
+            entity.HasOne(d => d.WorkSchedule).WithMany(p => p.WorkActuals)
+                .HasForeignKey(d => d.WorkScheduleId)
+                .HasConstraintName("work_actual_fk2");
+        });
+
+        modelBuilder.Entity<WorkActualDetail>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("work_actual_detail_pkc");
+
+            entity.ToTable("work_actual_detail", tb => tb.HasComment("勤務実績明細"));
+
+            entity.HasIndex(e => e.WorkActualId, "work_actual_detail_fk");
+
+            entity.Property(e => e.Id)
+                .HasComment("勤務実績明細Id")
+                .HasColumnName("id");
+            entity.Property(e => e.CreateAt)
+                .HasComment("作成日時")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("create_at");
+            entity.Property(e => e.CreateUser)
+                .HasMaxLength(20)
+                .HasComment("作成ユーザー")
+                .HasColumnName("create_user");
+            entity.Property(e => e.EndTime)
+                .HasComment("終了時刻")
+                .HasColumnName("end_time");
+            entity.Property(e => e.StartTime)
+                .HasComment("開始時刻")
+                .HasColumnName("start_time");
+            entity.Property(e => e.UpdateAt)
+                .HasComment("更新日時")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("update_at");
+            entity.Property(e => e.UpdateUser)
+                .HasMaxLength(20)
+                .HasComment("更新ユーザー")
+                .HasColumnName("update_user");
+            entity.Property(e => e.WorkActualId)
+                .HasComment("勤務実績Id")
+                .HasColumnName("work_actual_id");
+
+            entity.HasOne(d => d.WorkActual).WithMany(p => p.WorkActualDetails)
+                .HasForeignKey(d => d.WorkActualId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("work_actual_detail_fk1");
+        });
+
+        modelBuilder.Entity<WorkSchedule>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("work_schedule_pkc");
+
+            entity.ToTable("work_schedule", tb => tb.HasComment("勤務予定"));
+
+            entity.HasIndex(e => e.EmployeeId, "work_schedule_fk");
+
+            entity.HasIndex(e => new { e.EmployeeId, e.WorkDate }, "work_schedule_uk1").IsUnique();
+
+            entity.Property(e => e.Id)
+                .HasComment("勤務予定Id")
+                .HasColumnName("id");
+            entity.Property(e => e.ConfirmedAt)
+                .HasComment("確定日時")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("confirmed_at");
+            entity.Property(e => e.ConfirmedBy)
+                .HasMaxLength(20)
+                .HasComment("確定者")
+                .HasColumnName("confirmed_by");
+            entity.Property(e => e.CreateAt)
+                .HasComment("作成日時")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("create_at");
+            entity.Property(e => e.CreateUser)
+                .HasMaxLength(20)
+                .HasComment("作成ユーザー")
+                .HasColumnName("create_user");
+            entity.Property(e => e.EmployeeId)
+                .HasComment("従業員Id")
+                .HasColumnName("employee_id");
+            entity.Property(e => e.RowVersion)
+                .HasComment("バージョン")
+                .HasColumnName("row_version");
+            entity.Property(e => e.Status)
+                .HasMaxLength(20)
+                .HasComment("状態")
+                .HasColumnName("status");
+            entity.Property(e => e.UpdateAt)
+                .HasComment("更新日時")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("update_at");
+            entity.Property(e => e.UpdateUser)
+                .HasMaxLength(20)
+                .HasComment("更新ユーザー")
+                .HasColumnName("update_user");
+            entity.Property(e => e.WorkDate)
+                .HasComment("勤務日")
+                .HasColumnName("work_date");
+
+            entity.HasOne(d => d.Employee).WithMany(p => p.WorkSchedules)
+                .HasForeignKey(d => d.EmployeeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("work_schedule_fk1");
+        });
+
+        modelBuilder.Entity<WorkScheduleDetail>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("work_schedule_detail_pkc");
+
+            entity.ToTable("work_schedule_detail", tb => tb.HasComment("勤務予定明細"));
+
+            entity.HasIndex(e => e.WorkScheduleId, "work_schedule_detail_fk");
+
+            entity.Property(e => e.Id)
+                .HasComment("勤務予定明細Id")
+                .HasColumnName("id");
+            entity.Property(e => e.CreateAt)
+                .HasComment("作成日時")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("create_at");
+            entity.Property(e => e.CreateUser)
+                .HasMaxLength(20)
+                .HasComment("作成ユーザー")
+                .HasColumnName("create_user");
+            entity.Property(e => e.EndTime)
+                .HasComment("終了時刻")
+                .HasColumnName("end_time");
+            entity.Property(e => e.StartTime)
+                .HasComment("開始時刻")
+                .HasColumnName("start_time");
+            entity.Property(e => e.UpdateAt)
+                .HasComment("更新日時")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("update_at");
+            entity.Property(e => e.UpdateUser)
+                .HasMaxLength(20)
+                .HasComment("更新ユーザー")
+                .HasColumnName("update_user");
+            entity.Property(e => e.WorkScheduleId)
+                .HasComment("勤務予定Id")
+                .HasColumnName("work_schedule_id");
+
+            entity.HasOne(d => d.WorkSchedule).WithMany(p => p.WorkScheduleDetails)
+                .HasForeignKey(d => d.WorkScheduleId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("work_schedule_detail_fk1");
         });
 
         OnModelCreatingPartial(modelBuilder);
