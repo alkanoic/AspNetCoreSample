@@ -16,6 +16,8 @@ services:
       - opencode-config:/home/vscode/.config/opencode
       - opencode-cache:/home/vscode/.cache/opencode
       - opencode-bin:/home/vscode/.opencode
+      # Claude Code: 認証 / 設定 / セッション履歴をコンテナ再構築後も保持
+      - claude-config:/home/vscode/.claude
     # 開発コンテナは postgresql とネットワークネームスペースを共有し、
     # localhost:5432 で接続できるようにする
     network_mode: service:postgresql

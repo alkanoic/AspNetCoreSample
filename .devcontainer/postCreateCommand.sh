@@ -21,6 +21,7 @@ bash tests/AspNetCoreSample.Spa.Test/install-playwright.sh
 # 先に vscode ユーザーの所有権へ修正してから、バイナリ実在確認後にインストールする
 sudo chown -R vscode:vscode \
     /home/vscode/.opencode \
+    /home/vscode/.claude \
     /home/vscode/.config \
     /home/vscode/.cache \
     /home/vscode/.local 2>/dev/null || true
@@ -37,6 +38,14 @@ if [ -x /home/vscode/.opencode/bin/opencode ] && ! command -v opencode >/dev/nul
     if [ ! -e /usr/local/bin/opencode ]; then
         sudo ln -s /home/vscode/.opencode/bin/opencode /usr/local/bin/opencode 2>/dev/null || true
     fi
+fi
+
+# Claude Code CLI は devcontainer.json の feature (anthropics/devcontainer-features/claude-code) で導入する。
+# 設定は CLAUDE_CONFIG_DIR=/home/vscode/.claude (名前付きボリューム claude-config) に保持する
+if command -v claude >/dev/null 2>&1; then
+    claude --version || true
+else
+    echo "claude (Claude Code CLI) が見つかりません"
 fi
 
 # Serena (MCP セマンティック検索 / IDE for Coding Agent)
