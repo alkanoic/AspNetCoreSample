@@ -1,0 +1,87 @@
+"""DocSync CLI。"""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+import sys
+
+from .checks import Issue, check_code_root, check_docs, check_er, expand_screen
+from .parser import ParseError, load_docs
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_DOCS = REPO_ROOT / "docs" / "design"
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="docsync",
+        description="SSOT 設計書の ssot マーカー展開と整合性検査を行います。",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    expand = subparsers.add_parser("expand", help="画面設計書の ssot マーカーを展開します")
+    expand.add_argument("--docs", type=Path, default=DEFAULT_DOCS, help="設計書ルート")
+    expand.add_argument(
+        "--check",
+        action="store_true",
+        help="書き換えずに展開結果の差分だけを確認します",
+    )
+
+    check = subparsers.add_parser("check", help="設計書の整合性を検査します")
+    check.add_argument("--docs", type=Path, default=DEFAULT_DOCS, help="設計書ルート")
+    check.add_argument("--code-root", type=Path, help="コードルート (例: src/AspNetCoreSample.WebApi)")
+    check.add_argument("--er", type=Path, help="A5M2 ER ファイル (例: er.a5er)")
+    return parser
+
+
+def _run_expand(args: argparse.Namespace) -> int:
+    aggregates, screens = load_docs(args.docs)
+    issues = []
+    changed = 0
+    for screen in screens:
+        expanded, expand_issues = expand_screen(screen, aggregates)
+        issues.extend(expand_issues)
+        if expanded != screen.text:
+            changed += 1
+            if args.check:
+                issues.append(Issue(screen.path, "ssot マーカー展開が最新ではありません"))
+            else:
+                screen.path.write_text(expanded, encoding="utf-8")
+    for issue in issues:
+        print(issue, file=sys.stderr)
+    if issues:
+        return 1
+    if args.check:
+        print("ssot markers are up to date")
+    else:
+        print(f"expanded {changed} screen(s)")
+    return 0
+
+
+def _run_check(args: argparse.Namespace) -> int:
+    aggregates, screens = load_docs(args.docs)
+    issues = check_docs(aggregates, screens)
+    if args.code_root:
+        issues.extend(check_code_root(aggregates, args.code_root))
+    if args.er:
+        issues.extend(check_er(aggregates, args.er))
+    for issue in issues:
+        print(issue, file=sys.stderr)
+    if issues:
+        return 1
+    print(
+        f"ok: {len(aggregates)} aggregate(s), {len(screens)} screen(s), 0 issue(s)"
+    )
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _build_parser().parse_args(argv)
+    try:
+        if args.command == "expand":
+            return _run_expand(args)
+        return _run_check(args)
+    except ParseError as error:
+        print(f"parse error: {error}", file=sys.stderr)
+        return 2

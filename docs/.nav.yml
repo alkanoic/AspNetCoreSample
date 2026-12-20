@@ -1,6 +1,7 @@
 nav:
   - index.md
   - architecture.md
+  - 設計書: design
   - プロジェクト構成: projects
   - 開発ガイド: development
   - API リファレンス: api

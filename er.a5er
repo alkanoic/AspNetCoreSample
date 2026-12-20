@@ -220,6 +220,140 @@ ModifiedDateTime=20250313222847
 Position="MAIN",2050,500
 ZOrder=-8
 
+[Entity]
+PName=employee
+LName=従業員
+Comment=
+TableInnerOption=
+TableOption=
+Page=MAIN
+Left=2350
+Top=50
+Field="従業員Id","id","serial","NOT NULL",0,"","",$FFFFFFFF,""
+Field="従業員名","employee_name","varchar(100)","NOT NULL",,"","",$FFFFFFFF,""
+Field="作成日時","create_at","timestamp","NOT NULL",,"","",$FFFFFFFF,""
+Field="作成ユーザー","create_user","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Field="更新日時","update_at","timestamp","NOT NULL",,"","",$FFFFFFFF,""
+Field="更新ユーザー","update_user","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+EffectMode=None
+Color=$000000
+BkColor=$FFFFFF
+ModifiedDateTime=20261220120000
+Position="MAIN",2350,50
+ZOrder=-11
+
+[Entity]
+PName=work_schedule
+LName=勤務予定
+Comment=
+TableInnerOption=
+TableOption=
+Page=MAIN
+Left=2350
+Top=250
+Field="勤務予定Id","id","serial","NOT NULL",0,"","",$FFFFFFFF,""
+Field="従業員Id","employee_id","int","NOT NULL",,"","",$FFFFFFFF,""
+Field="勤務日","work_date","date","NOT NULL",,"","",$FFFFFFFF,""
+Field="状態","status","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Field="確定日時","confirmed_at","timestamp",,,"","",$FFFFFFFF,""
+Field="確定者","confirmed_by","varchar(20)",,,"","",$FFFFFFFF,""
+Field="バージョン","row_version","int","NOT NULL",,"","",$FFFFFFFF,""
+Field="作成日時","create_at","timestamp","NOT NULL",,"","",$FFFFFFFF,""
+Field="作成ユーザー","create_user","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Field="更新日時","update_at","timestamp","NOT NULL",,"","",$FFFFFFFF,""
+Field="更新ユーザー","update_user","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Index=work_schedule_uk1=1,employee_id,work_date
+Index=work_schedule_fk=0,employee_id
+EffectMode=None
+Color=$000000
+BkColor=$FFFFFF
+ModifiedDateTime=20261220120000
+Position="MAIN",2350,250
+ZOrder=-12
+
+[Entity]
+PName=work_schedule_detail
+LName=勤務予定明細
+Comment=
+TableInnerOption=
+TableOption=
+Page=MAIN
+Left=2350
+Top=550
+Field="勤務予定明細Id","id","serial","NOT NULL",0,"","",$FFFFFFFF,""
+Field="勤務予定Id","work_schedule_id","int","NOT NULL",,"","",$FFFFFFFF,""
+Field="開始時刻","start_time","time","NOT NULL",,"","",$FFFFFFFF,""
+Field="終了時刻","end_time","time","NOT NULL",,"","",$FFFFFFFF,""
+Field="作成日時","create_at","timestamp","NOT NULL",,"","",$FFFFFFFF,""
+Field="作成ユーザー","create_user","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Field="更新日時","update_at","timestamp","NOT NULL",,"","",$FFFFFFFF,""
+Field="更新ユーザー","update_user","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Index=work_schedule_detail_fk=0,work_schedule_id
+EffectMode=None
+Color=$000000
+BkColor=$FFFFFF
+ModifiedDateTime=20261220120000
+Position="MAIN",2350,550
+ZOrder=-13
+
+[Entity]
+PName=work_actual
+LName=勤務実績
+Comment=
+TableInnerOption=
+TableOption=
+Page=MAIN
+Left=2650
+Top=250
+Field="勤務実績Id","id","serial","NOT NULL",0,"","",$FFFFFFFF,""
+Field="従業員Id","employee_id","int","NOT NULL",,"","",$FFFFFFFF,""
+Field="勤務日","work_date","date","NOT NULL",,"","",$FFFFFFFF,""
+Field="勤務予定Id","work_schedule_id","int",,,"","",$FFFFFFFF,""
+Field="状態","status","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Field="差異区分","difference_type","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Field="理由","reason","varchar(200)",,,"","",$FFFFFFFF,""
+Field="確定日時","confirmed_at","timestamp",,,"","",$FFFFFFFF,""
+Field="確定者","confirmed_by","varchar(20)",,,"","",$FFFFFFFF,""
+Field="バージョン","row_version","int","NOT NULL",,"","",$FFFFFFFF,""
+Field="作成日時","create_at","timestamp","NOT NULL",,"","",$FFFFFFFF,""
+Field="作成ユーザー","create_user","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Field="更新日時","update_at","timestamp","NOT NULL",,"","",$FFFFFFFF,""
+Field="更新ユーザー","update_user","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Index=work_actual_uk1=1,employee_id,work_date
+Index=work_actual_fk1=0,employee_id
+Index=work_actual_fk2=0,work_schedule_id
+EffectMode=None
+Color=$000000
+BkColor=$FFFFFF
+ModifiedDateTime=20261220120000
+Position="MAIN",2650,250
+ZOrder=-14
+
+[Entity]
+PName=work_actual_detail
+LName=勤務実績明細
+Comment=
+TableInnerOption=
+TableOption=
+Page=MAIN
+Left=2650
+Top=550
+Field="勤務実績明細Id","id","serial","NOT NULL",0,"","",$FFFFFFFF,""
+Field="勤務実績Id","work_actual_id","int","NOT NULL",,"","",$FFFFFFFF,""
+Field="開始時刻","start_time","time","NOT NULL",,"","",$FFFFFFFF,""
+Field="終了時刻","end_time","time","NOT NULL",,"","",$FFFFFFFF,""
+Field="作成日時","create_at","timestamp","NOT NULL",,"","",$FFFFFFFF,""
+Field="作成ユーザー","create_user","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Field="更新日時","update_at","timestamp","NOT NULL",,"","",$FFFFFFFF,""
+Field="更新ユーザー","update_user","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Index=work_actual_detail_fk=0,work_actual_id
+EffectMode=None
+Color=$000000
+BkColor=$FFFFFF
+ModifiedDateTime=20261220120000
+Position="MAIN",2650,550
+ZOrder=-15
+
 [Relation]
 Entity1=parent_table
 Entity2=child_table
@@ -261,3 +395,108 @@ Bar3=519
 TermPos1=R
 TermPos2=R
 ZOrder=-10
+
+[Relation]
+Entity1=employee
+Entity2=work_schedule
+RelationType1=2
+RelationType2=3
+Fields1=id
+Fields2=employee_id
+Cardinarity1=
+Cardinarity2=
+Position="MAIN",0,2350,250,2350,250,R,R,""
+Dependence=0
+Caption=
+PName=
+LineMode=0
+Bar1=235
+Bar2=250
+Bar3=250
+TermPos1=R
+TermPos2=R
+ZOrder=-16
+
+[Relation]
+Entity1=work_schedule
+Entity2=work_schedule_detail
+RelationType1=2
+RelationType2=3
+Fields1=id
+Fields2=work_schedule_id
+Cardinarity1=
+Cardinarity2=
+Position="MAIN",0,2350,550,2350,550,R,R,""
+Dependence=0
+Caption=
+PName=
+LineMode=0
+Bar1=235
+Bar2=550
+Bar3=550
+TermPos1=R
+TermPos2=R
+ZOrder=-17
+
+[Relation]
+Entity1=employee
+Entity2=work_actual
+RelationType1=2
+RelationType2=3
+Fields1=id
+Fields2=employee_id
+Cardinarity1=
+Cardinarity2=
+Position="MAIN",0,2650,250,2650,250,R,R,""
+Dependence=0
+Caption=
+PName=
+LineMode=0
+Bar1=265
+Bar2=250
+Bar3=250
+TermPos1=R
+TermPos2=R
+ZOrder=-18
+
+[Relation]
+Entity1=work_schedule
+Entity2=work_actual
+RelationType1=2
+RelationType2=3
+Fields1=id
+Fields2=work_schedule_id
+Cardinarity1=
+Cardinarity2=
+Position="MAIN",0,2350,250,2650,250,R,R,""
+Dependence=0
+Caption=
+PName=
+LineMode=0
+Bar1=235
+Bar2=250
+Bar3=250
+TermPos1=R
+TermPos2=R
+ZOrder=-19
+
+[Relation]
+Entity1=work_actual
+Entity2=work_actual_detail
+RelationType1=2
+RelationType2=3
+Fields1=id
+Fields2=work_actual_id
+Cardinarity1=
+Cardinarity2=
+Position="MAIN",0,2650,550,2650,550,R,R,""
+Dependence=0
+Caption=
+PName=
+LineMode=0
+Bar1=265
+Bar2=550
+Bar3=550
+TermPos1=R
+TermPos2=R
+ZOrder=-20
