@@ -415,3 +415,6 @@ site/
 
 # git worktree 作業ディレクトリ
 .worktrees/
+
+# Claude Code が生成するスキルのシンボリックリンク（実体は .agents/skills/）
+.claude/
