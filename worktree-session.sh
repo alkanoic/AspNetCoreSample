@@ -7,7 +7,7 @@
 #   ./worktree-session.sh --mode none foo       # worktree のみ作成（起動しない）
 #
 # 生成物:
-#   - worktree ディレクトリ: ../<name>/
+#   - worktree ディレクトリ: .worktrees/<name>/
 #   - ブランチ: feat/<name>（後で PR 経由の merge に乗せやすい）
 #
 # --mode の値:
@@ -55,19 +55,19 @@ esac
 
 name="${args[0]:-session-$(date +%Y%m%d-%H%M%S)}"
 branch="feat/${name}"
-dir="../${name}"
+dir=".worktrees/${name}"
 
 # リポジトリのルートで実行する（git worktree add はルートからの相対を扱いやすい）
 repo_root="$(git rev-parse --show-toplevel)"
 cd "${repo_root}"
 
 # 既存 worktree と衝突しないか確認
-if git worktree list --porcelain | grep -q "worktree ${repo_root}/${name}$" \
-  || git worktree list --porcelain | grep -q "worktree ${dir}$"; then
+if git worktree list --porcelain | grep -q "worktree ${repo_root}/${dir}$"; then
   echo "既に存在します: ${dir}" >&2
   exit 1
 fi
 
+mkdir -p .worktrees
 git worktree add "${dir}" -b "${branch}"
 echo "worktree 作成: ${dir} (branch: ${branch})"
 
@@ -76,7 +76,7 @@ case "$mode" in
     (cd "${dir}" && opencode)
     ;;
   server)
-    echo "opencode サーバーで開くディレクトリ: ${repo_root}/${name}"
+    echo "opencode サーバーで開くディレクトリ: ${repo_root}/${dir}"
     ;;
   none)
     ;;
