@@ -404,7 +404,7 @@ playwright-report*
 test-results*
 certificate.crt
 
-# MkDocs build output
+# Zensical build output
 site/
 
 # Python virtual environment
