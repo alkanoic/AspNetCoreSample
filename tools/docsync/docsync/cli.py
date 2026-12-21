@@ -6,6 +6,7 @@ import argparse
 from pathlib import Path
 import sys
 
+from .generate import generated_files
 from .checks import Issue, check_code_root, check_docs, check_er, check_screens_impl, check_tests, expand_screen
 from .openitems import count_open, expand_index
 from .parser import ParseError, load_docs
@@ -28,6 +29,12 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="書き換えずに展開結果の差分だけを確認します",
     )
+
+    generate = subparsers.add_parser("generate", help="設計書の表から C# の定数(エラーコード・状態)を生成します")
+    generate.add_argument("--docs", type=Path, default=DEFAULT_DOCS, help="設計書ルート")
+    generate.add_argument("--code-root", type=Path, required=True, help="コードルート (例: src/AspNetCoreSample.WebApi)")
+    generate.add_argument("--root-namespace", required=True, help="コードルートの名前空間 (例: AspNetCoreSample.WebApi)")
+    generate.add_argument("--check", action="store_true", help="書き換えずに生成結果が最新かだけを確認します")
 
     check = subparsers.add_parser("check", help="設計書の整合性を検査します")
     check.add_argument("--docs", type=Path, default=DEFAULT_DOCS, help="設計書ルート")
@@ -72,6 +79,28 @@ def _run_expand(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_generate(args: argparse.Namespace) -> int:
+    aggregates, _ = load_docs(args.docs)
+    files, issues = generated_files(aggregates, args.code_root, args.root_namespace)
+    changed = 0
+    for path, content in sorted(files.items()):
+        current = path.read_text(encoding="utf-8") if path.is_file() else None
+        if current == content:
+            continue
+        changed += 1
+        if args.check:
+            issues.append(Issue(path, "設計書から生成した内容と異なります (docsync generate を実行してください)"))
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content, encoding="utf-8")
+    for issue in issues:
+        print(issue, file=sys.stderr)
+    if issues:
+        return 1
+    print(f"generated files are up to date ({len(files)} file(s))" if args.check else f"generated {changed} file(s) of {len(files)}")
+    return 0
+
+
 def _run_check(args: argparse.Namespace) -> int:
     aggregates, screens = load_docs(args.docs)
     issues = check_docs(aggregates, screens)
@@ -105,6 +134,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "expand":
             return _run_expand(args)
+        if args.command == "generate":
+            return _run_generate(args)
         return _run_check(args)
     except ParseError as error:
         print(f"parse error: {error}", file=sys.stderr)

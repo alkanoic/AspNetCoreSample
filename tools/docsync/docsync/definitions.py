@@ -1,0 +1,70 @@
+"""設計書の表から、コードの定数の定義(エラーコード・状態)を読み取る。"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import re
+
+from .parser import ERROR_CODE, AggregateDoc, extract_tables
+
+ERROR_HEADERS = ["コード", "識別子", "メッセージ"]
+STATE_HEADERS = ["状態", "識別子", "DB 保存値"]
+# C# の識別子(PascalCase)。生成するコードの定数名になる
+CSHARP_IDENTIFIER = re.compile(r"^[A-Z][A-Za-z0-9]*$")
+CSHARP_KEYWORDS = {"abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked", "class",
+                   "const", "continue", "decimal", "default", "delegate", "do", "double", "else", "enum", "event",
+                   "explicit", "extern", "false", "finally", "fixed", "float", "for", "foreach", "goto", "if",
+                   "implicit", "in", "int", "interface", "internal", "is", "lock", "long", "namespace", "new",
+                   "null", "object", "operator", "out", "override", "params", "private", "protected", "public",
+                   "readonly", "ref", "return", "sbyte", "sealed", "short", "sizeof", "stackalloc", "static",
+                   "string", "struct", "switch", "this", "throw", "true", "try", "typeof", "uint", "ulong",
+                   "unchecked", "unsafe", "ushort", "using", "virtual", "void", "volatile", "while"}
+
+
+@dataclass(frozen=True)
+class ErrorDefinition:
+    code: str
+    identifier: str
+    message: str
+
+
+@dataclass(frozen=True)
+class StateDefinition:
+    name: str
+    identifier: str
+    value: str
+
+
+def parse_error_definitions(text: str) -> list[ErrorDefinition]:
+    """「コード | 識別子 | メッセージ」の表をすべて集め、文書の出現順に返す。"""
+    definitions: list[ErrorDefinition] = []
+    for headers, rows in extract_tables(text):
+        if headers == ERROR_HEADERS:
+            definitions.extend(
+                ErrorDefinition(row["コード"], row["識別子"], row["メッセージ"]) for row in rows
+            )
+    return definitions
+
+
+def parse_state_definitions(text: str) -> list[StateDefinition]:
+    """「状態 | 識別子 | DB 保存値」の表を返す。"""
+    definitions: list[StateDefinition] = []
+    for headers, rows in extract_tables(text):
+        if headers == STATE_HEADERS:
+            definitions.extend(
+                StateDefinition(row["状態"], row["識別子"], row["DB 保存値"].strip("`")) for row in rows
+            )
+    return definitions
+
+
+def referenced_error_codes(text: str) -> set[str]:
+    """本文のどこかに書かれているエラーコード(WRK-E001 形式)。"""
+    return {f"{prefix}-E{number}" for prefix, number in ERROR_CODE.findall(text)}
+
+
+def valid_identifier(identifier: str) -> bool:
+    return bool(CSHARP_IDENTIFIER.match(identifier)) and identifier.lower() not in CSHARP_KEYWORDS
+
+
+def definitions_of(aggregate: AggregateDoc) -> tuple[list[ErrorDefinition], list[StateDefinition]]:
+    return parse_error_definitions(aggregate.text), parse_state_definitions(aggregate.text)

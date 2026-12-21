@@ -7,6 +7,12 @@ import os
 from pathlib import Path
 import re
 
+from .definitions import (
+    parse_error_definitions,
+    parse_state_definitions,
+    referenced_error_codes,
+    valid_identifier,
+)
 from .openitems import OPEN_ID, check_open_items, parse_open_items
 from .parser import (
     AggregateDoc,
@@ -42,10 +48,6 @@ CODE_MESSAGE_CONSTANTS = re.compile(
 SCREEN_ID = re.compile(r"\bSCR-[A-Z0-9]+-\d+\b")
 SCREEN_SOURCE_SUFFIXES = {".vue", ".ts", ".cs", ".cshtml", ".razor"}
 SCREEN_SOURCE_EXCLUDED_DIRS = {"node_modules", ".nuxt", ".output", ".data", "bin", "obj", "dist"}
-
-# ディシジョンテーブルのセル内の記法: WRK-E012(メッセージ)
-INLINE_CODE_MESSAGE = re.compile(r"\b([A-Z]{3}-E\d{3})\(([^)]+)\)")
-
 
 @dataclass(frozen=True)
 class Issue:
@@ -297,18 +299,8 @@ def _check_states(aggregate: AggregateDoc, code_dir: Path) -> list[Issue]:
 
 
 def parse_doc_messages(aggregate: AggregateDoc) -> dict[str, str]:
-    """設計書のエラーコード→メッセージを抽出する。
-
-    「コード | メッセージ」表と、ディシジョンテーブルのセルの `WRK-E012(メッセージ)` 形式が対象。
-    """
-    messages: dict[str, str] = {
-        code: message.strip() for code, message in INLINE_CODE_MESSAGE.findall(aggregate.text)
-    }
-    for headers, rows in extract_tables(aggregate.text):
-        if headers[:2] == ["コード", "メッセージ"]:
-            for row in rows:
-                messages[row["コード"].strip()] = row["メッセージ"].strip()
-    return messages
+    """設計書の「コード | 識別子 | メッセージ」の表から、エラーコード→メッセージを抽出する。"""
+    return {e.code: e.message for e in parse_error_definitions(aggregate.text)}
 
 
 def parse_code_messages(cs_text: str) -> dict[str, str]:
@@ -465,8 +457,51 @@ def check_code_root(aggregates: list[AggregateDoc], code_root: Path) -> list[Iss
     return _check_code_root(aggregates, code_root)
 
 
+def _check_definitions(aggregate: AggregateDoc) -> list[Issue]:
+    """エラーコード・状態の定義表(コードの生成元)の検査。"""
+    issues: list[Issue] = []
+    errors = parse_error_definitions(aggregate.text)
+    seen_codes: set[str] = set()
+    seen_identifiers: set[str] = set()
+    for error in errors:
+        if not ERROR_CODE.fullmatch(error.code):
+            issues.append(Issue(aggregate.path, f"エラーコードの書式が不正です: {error.code}"))
+        if error.code in seen_codes:
+            issues.append(Issue(aggregate.path, f"エラーコードの定義が重複しています: {error.code}"))
+        seen_codes.add(error.code)
+        if not valid_identifier(error.identifier):
+            issues.append(Issue(aggregate.path, f"エラーの識別子が C# の PascalCase ではありません: {error.code} = {error.identifier!r}"))
+        if error.identifier in seen_identifiers:
+            issues.append(Issue(aggregate.path, f"エラーの識別子が重複しています: {error.identifier}"))
+        seen_identifiers.add(error.identifier)
+        if not error.message:
+            issues.append(Issue(aggregate.path, f"エラーのメッセージが空です: {error.code}"))
+    # 本文(判定表のセルなど)に書かれたエラーコードは、すべて表で定義する
+    for code in sorted(referenced_error_codes(aggregate.text) - seen_codes):
+        issues.append(Issue(aggregate.path, f"表で定義されていないエラーコードです(コード | 識別子 | メッセージ の表に追加してください): {code}"))
+
+    states = parse_state_definitions(aggregate.text)
+    if states:
+        seen_state_identifiers: set[str] = set()
+        for state in states:
+            if not valid_identifier(state.identifier):
+                issues.append(Issue(aggregate.path, f"状態の識別子が C# の PascalCase ではありません: {state.name} = {state.identifier!r}"))
+            if state.identifier in seen_state_identifiers:
+                issues.append(Issue(aggregate.path, f"状態の識別子が重複しています: {state.identifier}"))
+            seen_state_identifiers.add(state.identifier)
+        diagram = parse_doc_states(aggregate.text)
+        table = {state.name for state in states}
+        for name in sorted(diagram - table):
+            issues.append(Issue(aggregate.path, f"状態遷移図の状態が状態の表にありません: {name}"))
+        for name in sorted(table - diagram):
+            issues.append(Issue(aggregate.path, f"状態の表の状態が状態遷移図にありません: {name}"))
+    return issues
+
+
 def check_docs(aggregates: list[AggregateDoc], screens: list[ScreenDoc]) -> list[Issue]:
     issues: list[Issue] = []
+    for aggregate in aggregates:
+        issues.extend(_check_definitions(aggregate))
     issues.extend(_check_aggregate_ids(aggregates))
     issues.extend(_check_tables(aggregates))
     issues.extend(_check_screens(aggregates, screens))
