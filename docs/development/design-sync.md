@@ -43,7 +43,7 @@ bash tools/docsync/run.sh check
 bash tools/docsync/run.sh check \
   --code-root src/AspNetCoreSample.WebApi \
   --er er.a5er \
-  --test-root tests/AspNetCoreSample.WebApi.Test
+  --test-root tests/AspNetCoreSample.WebApi.Test --screen-root src/NuxtSample/app
 
 # DocSync 自身の単体テスト
 python3 -m unittest discover -s tools/docsync/tests
@@ -59,6 +59,7 @@ python3 -I tools/doclinks/check_links.py docs
 | `--code-root` | `Features/` 配下のコード | 次の「コードとの照合」を参照 |
 | `--er` | A5M2 の ER ファイル | 設計書のテーブルが ER に存在すること |
 | `--test-root` | テストコード | 設計書の DT（ディシジョンテーブル）がテストから参照されていること |
+| `--screen-root` | 画面の実装（Nuxt の `app/`） | 画面設計書の画面 ID が実装のソースに書かれていること |
 
 ## 検査の内容
 
@@ -90,7 +91,13 @@ python3 -I tools/doclinks/check_links.py docs
 
 DocSync の `--test-root` は、DT の ID がテストコードに書かれていることを確認します。DT の各行をテストケースにし、コメントやテスト名に DT の ID を書いてください（例: `// DT-WRK-001 登録可否`）。
 
-そのほかのテストは xunit で、設計書を実際に読み取って検査します。
+### 画面との照合
+
+`--screen-root` は、画面設計書（`SCR-xxx-nnn`）の画面 ID が、指定フォルダ配下の `.vue` / `.ts` / `.cs` / `.cshtml` / `.razor` にコメントなどで書かれていることを確認します。逆に、設計書にない画面 ID を実装が参照していてもエラーです。実装前の画面は、画面設計書の front matter に `code-status: planned` を書くと省けます。
+
+## テストの検査
+
+DocSync 以外のテストは xunit で、設計書を実際に読み取って検査します。
 
 | テスト | 内容 |
 | ------ | ---- |
@@ -107,6 +114,7 @@ DocSync の `--test-root` は、DT の ID がテストコードに書かれて�
 | `エラーメッセージが設計書とコードで異なります` | 文言が食い違っている。コードの文言は API の応答に出るため、通常は設計書をコードに合わせる |
 | `設計書の状態がコードにありません` | 状態遷移図の状態名と、`*Status.cs` の `<summary>` が一致していない |
 | `操作 OP-xxx のエンドポイントがコードにありません` | `*Endpoints.cs` のハンドラーに `/// <summary>OP-xxx 操作名</summary>` を書く |
+| `画面の実装がありません` | 画面を実装したソースに、`<!-- SCR-xxx-nnn -->` や `// SCR-xxx-nnn` のようにコメントで画面 ID を書く |
 | `ディシジョンテーブルがテストから参照されていません` | その DT のテストを追加し、DT の ID をコメントに書く |
 | `ER に存在しないテーブルです` | 設計書のテーブル名が `er.a5er` にない。ER を更新する（`sqldef.sh` の運用に従う） |
 | `解決済みの未確定事項は表から削除してください` | 未確定事項を確定したら、状態を変えず、表の行ごと削除して、本文とコードの参照も外す |
@@ -120,7 +128,8 @@ DocSync の `--test-root` は、DT の ID がテストコードに書かれて�
 4. 実装する。`Features/<code>/OP-xxx-nnn/` に、更新系は Command / Validator / Handler、参照系は Query を置く。エンドポイントは [Minimal API の実装規則](../architecture/webapi.md) に従い、XML コメントの `summary` に操作 ID を書く
 5. エラーコードと状態を `*Errors.cs` / `*Status.cs` に書く。設計書と同じコード・文言・状態名にする
 6. テストを書く。DT の各行をケースにして DT の ID を書き、テーブルアクセステストの対象操作に加える。`FeatureArchitectureTest` の `Features` にも機能を追加する
-7. `code-status: planned` を外し、`docsync check` を CI と同じ引数で実行して通ることを確認する
+7. 画面を実装したら、画面のソースにコメントで画面 ID（`SCR-xxx-nnn`）を書く
+8. `code-status: planned` を外し、`docsync check` を CI と同じ引数で実行して通ることを確認する
 
 ## 関連する仕組み
 

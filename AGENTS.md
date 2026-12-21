@@ -53,7 +53,7 @@ dotnet format                # フォーマットチェック・適用（editorc
 | ツール | 検知条件 / 対象 | 備考 |
 | ------ | ---------------- | ---- |
 | `dotnet format --verify-no-changes` | `*.cs` / `.csproj` 等の変更時、ソリューション全体の editorconfig 準拠を検証 | 整形済みリポジトリ前提のため軽量 |
-| `tools/docsync/run.sh` | `docs/design/**` や `Features/**`・`er.a5er`・WebApi テストの変更時、`expand --check`（ssot マーカーと未確定事項の展開）と `check --code-root … --er … --test-root …`（設計書とコード・ER・テストの照合）を実行 | 使い方は `docs/development/design-sync.md`。CI の lint ジョブでも同じ引数で実行する |
+| `tools/docsync/run.sh` | `docs/design/**` や `Features/**`・`er.a5er`・WebApi テスト・Nuxt の画面の変更時、`expand --check`（ssot マーカーと未確定事項の展開）と `check --code-root … --er … --test-root … --screen-root …`（設計書とコード・ER・テスト・画面の照合）を実行 | 使い方は `docs/development/design-sync.md`。CI の lint ジョブでも同じ引数で実行する |
 | `tools/doclinks/related.py` | `docs/**` の変更時、frontmatter の `related:`（正）と本文の「関連文書」箇条書き（生成物）の一致を検査。直すときは `--write` | CI の lint ジョブでも実行。本文のマーカー内は手編集しない |
 | `tools/doclinks/check_links.py` | `docs/**` の変更時、`docs/` 全体の相対リンク切れを検査 | 標準ライブラリのみ・高速。CI は `zensical build --strict` で検出（アンカー切れも対象） |
 | `actionlint` | `.github/workflows/*.yml` の変更時 | GitHub Actions の構文検証 |

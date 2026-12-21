@@ -10,6 +10,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools" / "docsync"))
 from docsync.checks import (  # noqa: E402
     check_code_root,
     check_docs,
+    check_screens_impl,
     check_tests,
     expand_screen,
     parse_code_states,
@@ -269,6 +270,48 @@ class CodeAlignmentTest(unittest.TestCase):
             aggregates, _ = load_docs(DOCS_ROOT)
             messages = [i.message for i in check_tests(aggregates, test_root)]
             self.assertEqual(["ディシジョンテーブルがテストから参照されていません: DT-WRK-002"], messages)
+
+
+class ScreenImplTest(unittest.TestCase):
+    """画面設計書と画面実装(Nuxt)の照合。"""
+
+    SCREEN_ROOT = REPO_ROOT / "src" / "NuxtSample" / "app"
+
+    def test_sample_screen_is_implemented(self) -> None:
+        _, screens = load_docs(DOCS_ROOT)
+        self.assertEqual([], [str(i) for i in check_screens_impl(screens, self.SCREEN_ROOT)])
+
+    def test_missing_implementation_is_reported(self) -> None:
+        _, screens = load_docs(DOCS_ROOT)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            messages = [i.message for i in check_screens_impl(screens, Path(temp_dir))]
+        self.assertEqual(1, len(messages))
+        self.assertIn("画面の実装がありません: SCR-WRK-010", messages[0])
+
+    def test_unknown_screen_id_in_code_is_reported(self) -> None:
+        _, screens = load_docs(DOCS_ROOT)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "a.vue").write_text("<!-- SCR-WRK-010 -->", encoding="utf-8")
+            (root / "b.ts").write_text("// SCR-WRK-999", encoding="utf-8")
+            (root / "node_modules").mkdir()
+            (root / "node_modules" / "c.ts").write_text("// SCR-WRK-888", encoding="utf-8")  # 除外される
+            messages = [i.message for i in check_screens_impl(screens, root)]
+        self.assertEqual(["設計書にない画面 ID を参照しています: SCR-WRK-999"], messages)
+
+    def test_planned_screen_may_have_no_implementation(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            docs_root = Path(temp_dir) / "design"
+            shutil.copytree(DOCS_ROOT, docs_root)
+            screen = next((docs_root / "screens").glob("SCR-WRK-010_*.md"))
+            screen.write_text(
+                screen.read_text(encoding="utf-8").replace("id: SCR-WRK-010\n", "id: SCR-WRK-010\ncode-status: planned\n", 1),
+                encoding="utf-8",
+            )
+            _, screens = load_docs(docs_root)
+            empty = Path(temp_dir) / "empty"
+            empty.mkdir()
+            self.assertEqual([], check_screens_impl(screens, empty))
 
 
 if __name__ == "__main__":

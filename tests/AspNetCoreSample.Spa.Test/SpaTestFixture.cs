@@ -26,6 +26,21 @@ public sealed class SpaTestFixture : IAsyncLifetime
         return new HttpClient(handler);
     }
 
+    /// <summary>画面のテストで使う従業員を DB に作り、採番した Id を返す。</summary>
+    public async Task<int> CreateEmployeeAsync(string name)
+    {
+        await using var connection = _webFactory.DbConnection;
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "INSERT INTO employee (employee_name, create_at, create_user, update_at, update_user) "
+            + "VALUES (@name, now(), 'spa-test', now(), 'spa-test') RETURNING id";
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = "name";
+        parameter.Value = name;
+        command.Parameters.Add(parameter);
+        return Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     public async ValueTask InitializeAsync()
     {
         await ((IAsyncLifetime)_webFactory).InitializeAsync();

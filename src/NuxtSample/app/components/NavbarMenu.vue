@@ -159,6 +159,11 @@
       ],
     },
     {
+      label: "勤務予定",
+      defaultOpen: true,
+      links: [{ label: "勤務予定の登録", to: "/work-schedules/new" }],
+    },
+    {
       label: "Others",
       defaultOpen: false,
       links: [
