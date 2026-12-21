@@ -1,4 +1,5 @@
 using AspNetCoreSample.DataModel.Models;
+using AspNetCoreSample.WebApi.Features.WorkActuals;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
 
 using FluentValidation;
@@ -211,8 +212,8 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
                 EmployeeId = employeeId,
                 WorkDate = Date,
                 WorkScheduleId = id,
-                Status = "InputInProgress",
-                DifferenceType = "None",
+                Status = WorkActualStatus.InProgress,
+                DifferenceType = WorkActualDifferenceType.None,
                 RowVersion = 1,
                 CreateAt = now,
                 CreateUser = User,

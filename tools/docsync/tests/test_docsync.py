@@ -10,6 +10,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools" / "docsync"))
 from docsync.checks import (  # noqa: E402
     check_code_root,
     check_docs,
+    check_tests,
     expand_screen,
     parse_code_states,
     parse_doc_states,
@@ -108,11 +109,21 @@ class CodeStatusTest(unittest.TestCase):
         self.assertEqual([], [str(i) for i in check_code_root(aggregates, code_root)])
         with tempfile.TemporaryDirectory() as temp_dir:
             self.assertTrue(
-                any("コードフォルダがありません" in i.message for i in check_code_root(aggregates, Path(temp_dir)))
-            )  # 実装済みの塊(AGG-WRK-001)は検査される
-            self.assertFalse(
                 any("WRK-002" in str(i.path) for i in check_code_root(aggregates, Path(temp_dir)))
-            )  # planned の塊(AGG-WRK-002)は検査されない
+            )  # 実装済みの塊は検査される
+
+            # AGG-WRK-002 を planned にした設計書では、その塊だけコードの検査が省かれる
+            docs_root = Path(temp_dir) / "design"
+            shutil.copytree(DOCS_ROOT, docs_root)
+            agg2 = next((docs_root / "ssot" / "aggregates").glob("AGG-WRK-002_*.md"))
+            agg2.write_text(
+                agg2.read_text(encoding="utf-8").replace("code: Features/WorkActuals\n", "code: Features/WorkActuals\ncode-status: planned\n", 1),
+                encoding="utf-8",
+            )
+            planned, _ = load_docs(docs_root)
+            issues = check_code_root(planned, Path(temp_dir) / "empty")
+            self.assertTrue(any("WRK-001" in str(i.path) for i in issues))
+            self.assertFalse(any("WRK-002" in str(i.path) for i in issues))
 
 
 AGG1 = "AGG-WRK-001_勤務予定.md"
@@ -136,8 +147,8 @@ class OpenItemTest(unittest.TestCase):
         aggregates, _ = load_docs(DOCS_ROOT)
         items, errors = parse_open_items(aggregates[0].text)
         self.assertEqual([], errors)
-        self.assertEqual(["OPEN-WRK-001", "OPEN-WRK-002"], [item.id for item in items])
-        self.assertEqual(2, count_open(aggregates))
+        self.assertEqual(["OPEN-WRK-002"], [item.id for item in items])
+        self.assertEqual(1, count_open(aggregates))
 
     def test_operation_range_is_expanded(self) -> None:
         self.assertEqual(
@@ -155,7 +166,7 @@ class OpenItemTest(unittest.TestCase):
         self.assertTrue(any("状態は" in m and "OPEN-WRK-002" in m for m in messages))
 
     def test_unknown_operation_is_reported(self) -> None:
-        messages = self._messages(("OP-WRK-001〜004", "OP-WRK-001〜009"))
+        messages = self._messages(("OP-WRK-001 | 未確定 |", "OP-WRK-001〜009 | 未確定 |"))
         self.assertTrue(any("影響する操作が存在しません: OP-WRK-005" in m for m in messages))
 
     def test_unreferenced_item_is_reported(self) -> None:
@@ -167,8 +178,9 @@ class OpenItemTest(unittest.TestCase):
         self.assertTrue(any("表にない未確定事項を参照しています: OPEN-WRK-999" in m for m in messages))
 
     def test_duplicate_and_bad_id_are_reported(self) -> None:
-        messages = self._messages(("| OPEN-WRK-002 |", "| OPEN-WRK-001 |"))
-        self.assertTrue(any("重複しています: OPEN-WRK-001" in m for m in messages))
+        row = "| OPEN-WRK-002 | 予定登録権限の判定方式(権限の持ち方)。現状は認証済みであることのみを要求する | OP-WRK-001 | 未確定 |\n"
+        messages = self._messages((row, row + row))
+        self.assertTrue(any("重複しています: OPEN-WRK-002" in m for m in messages))
         messages = self._messages(("| OPEN-WRK-002 |", "| OPEN-XXX-002 |"))
         self.assertTrue(any("塊コードが WRK ではありません: OPEN-XXX-002" in m for m in messages))
 
@@ -181,6 +193,73 @@ class OpenItemTest(unittest.TestCase):
             self.assertEqual(1, docsync_main(["check", "--docs", str(docs_root)]))
             self.assertEqual(0, docsync_main(["expand", "--docs", str(docs_root)]))
             self.assertEqual(0, docsync_main(["check", "--docs", str(docs_root)]))
+
+
+class CodeAlignmentTest(unittest.TestCase):
+    """エラーメッセージ・エンドポイント・DT のテスト参照の照合。"""
+
+    FEATURES = REPO_ROOT / "src" / "AspNetCoreSample.WebApi" / "Features"
+    TESTS = REPO_ROOT / "tests" / "AspNetCoreSample.WebApi.Test"
+
+    def _wrk001(self):
+        aggregates, _ = load_docs(DOCS_ROOT)
+        return [a for a in aggregates if a.id == "AGG-WRK-001"]
+
+    def _copy_code(self, temp_dir: str) -> Path:
+        code_root = Path(temp_dir) / "code"
+        shutil.copytree(self.FEATURES, code_root / "Features")
+        return code_root
+
+    def test_sample_is_aligned(self) -> None:
+        aggregates, _ = load_docs(DOCS_ROOT)
+        self.assertEqual([], [str(i) for i in check_tests(aggregates, self.TESTS)])
+
+    def test_error_message_mismatch_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            code_root = self._copy_code(temp_dir)
+            errors = next((code_root / "Features").rglob("WorkScheduleErrors.cs"))
+            errors.write_text(
+                errors.read_text(encoding="utf-8").replace("従業員が存在しません", "社員が存在しません"),
+                encoding="utf-8",
+            )
+            messages = [i.message for i in check_code_root(self._wrk001(), code_root)]
+            self.assertTrue(any("エラーメッセージが設計書とコードで異なります: WRK-E004" in m for m in messages))
+
+    def test_error_message_in_decision_table_cell_is_checked(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            code_root = self._copy_code(temp_dir)
+            errors = next((code_root / "Features").rglob("WorkScheduleErrors.cs"))
+            errors.write_text(
+                errors.read_text(encoding="utf-8").replace("既に確定済みです", "確定済みです"),
+                encoding="utf-8",
+            )
+            messages = [i.message for i in check_code_root(self._wrk001(), code_root)]
+            self.assertTrue(any("WRK-E013" in m and "異なります" in m for m in messages))
+
+    def test_missing_endpoint_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            code_root = self._copy_code(temp_dir)
+            endpoints = next((code_root / "Features").rglob("WorkSchedulesEndpoints.cs"))
+            endpoints.write_text(
+                endpoints.read_text(encoding="utf-8").replace("OP-WRK-011 一覧取得", "一覧取得"),
+                encoding="utf-8",
+            )
+            messages = [i.message for i in check_code_root(self._wrk001(), code_root)]
+            self.assertTrue(any("操作 OP-WRK-011 のエンドポイントがコードにありません" in m for m in messages))
+
+    def test_unreferenced_decision_table_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            test_root = Path(temp_dir) / "tests"
+            shutil.copytree(self.TESTS / "WorkScheduleTest", test_root / "WorkScheduleTest")
+            shutil.copytree(self.TESTS / "WorkActualTest", test_root / "WorkActualTest")
+            feature = next(test_root.rglob("WorkScheduleFeatureTest.cs"))
+            feature.write_text(
+                feature.read_text(encoding="utf-8").replace("DT-WRK-002", "DT-XXX"),
+                encoding="utf-8",
+            )
+            aggregates, _ = load_docs(DOCS_ROOT)
+            messages = [i.message for i in check_tests(aggregates, test_root)]
+            self.assertEqual(["ディシジョンテーブルがテストから参照されていません: DT-WRK-002"], messages)
 
 
 if __name__ == "__main__":

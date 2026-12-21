@@ -8,6 +8,8 @@ related:
     note: "操作の仕様を展開した画面設計"
   - path: ../architecture/webapi.md
     note: "Minimal API の実装規則"
+  - path: ../development/design-sync.md
+    note: "設計書と実装の整合性チェックの使い方"
 ---
 # 設計書サンプル(塊→操作→画面)
 
@@ -42,7 +44,6 @@ related:
 <!-- docsync:open-items:begin -->
 | ID | 内容 | 影響する操作 | 設計書 |
 |---|---|---|---|
-| OPEN-WRK-001 | 状態の DB 保存値。状態名は状態遷移図を正とし、状態マスタのテーブルは設けない。保存値は仮に Draft / Confirmed とする | OP-WRK-001〜004 | [AGG-WRK-001](ssot/aggregates/AGG-WRK-001_勤務予定.md) |
 | OPEN-WRK-002 | 予定登録権限の判定方式(権限の持ち方)。現状は認証済みであることのみを要求する | OP-WRK-001 | [AGG-WRK-001](ssot/aggregates/AGG-WRK-001_勤務予定.md) |
 <!-- docsync:open-items:end -->
 
@@ -61,4 +62,5 @@ related:
 - [AGG-WRK-002 勤務実績](ssot/aggregates/AGG-WRK-002_勤務実績.md) — 勤務予定を参照する勤務実績の塊
 - [SCR-WRK-010 勤務予定の登録画面](screens/SCR-WRK-010_勤務予定登録.md) — 操作の仕様を展開した画面設計
 - [Web API 処理方式](../architecture/webapi.md) — Minimal API の実装規則
+- [設計書と実装の整合性チェック](../development/design-sync.md) — 設計書と実装の整合性チェックの使い方
 <!-- related:end -->

@@ -10,9 +10,14 @@ min_version: 1.10.0
 pre-commit:
   parallel: true
   jobs:
-    - name: docsync (設計書の展開・整合)
+    - name: docsync expand (設計書の展開)
       glob: "{docs/design/**/*.md,tools/docsync/**/*.py}"
       run: bash tools/docsync/run.sh expand --check
+
+    - name: docsync check (設計書・コード・ER の整合)
+      # 設計書だけでなく、コード側（Features / テスト）や ER の変更でもずれを検出する（CI と同じコマンド）
+      glob: "{docs/design/**/*.md,tools/docsync/**/*.py,src/AspNetCoreSample.WebApi/Features/**/*.cs,tests/AspNetCoreSample.WebApi.Test/**/*.cs,er.a5er}"
+      run: bash tools/docsync/run.sh check --code-root src/AspNetCoreSample.WebApi --er er.a5er --test-root tests/AspNetCoreSample.WebApi.Test
 
     - name: docs リンク切れ検査
       # 参照先の削除・改名でも他ページが壊れるため、docs 全体を検査する（数十 ms）

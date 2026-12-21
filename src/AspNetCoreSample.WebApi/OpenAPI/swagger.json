@@ -2859,6 +2859,356 @@
           }
         ]
       }
+    },
+    "/api/work-actuals": {
+      "post": {
+        "tags": [
+          "WorkActuals"
+        ],
+        "summary": "OP-WRK-101 登録",
+        "operationId": "WorkActuals_Register",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language preference for the response.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ],
+              "type": "string",
+              "default": "ja-JP"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "登録内容",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterWorkActualRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkActualErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkActualErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkActualErrorResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkActualCreated"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT": [ ]
+          }
+        ]
+      }
+    },
+    "/api/work-actuals/{id}": {
+      "put": {
+        "tags": [
+          "WorkActuals"
+        ],
+        "summary": "OP-WRK-102 変更",
+        "operationId": "WorkActuals_Change",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "勤務実績 ID",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language preference for the response.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ],
+              "type": "string",
+              "default": "ja-JP"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "変更内容（排他制御用の行バージョンを含む）",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeWorkActualRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkActualErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkActualErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkActualErrorResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "JWT": [ ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "WorkActuals"
+        ],
+        "summary": "OP-WRK-110 詳細取得（予定との対比）",
+        "operationId": "WorkActuals_Get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "勤務実績 ID",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language preference for the response.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ],
+              "type": "string",
+              "default": "ja-JP"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkActualErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkActualErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkActualErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkActualDetailView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT": [ ]
+          }
+        ]
+      }
+    },
+    "/api/work-actuals/{id}/confirm": {
+      "post": {
+        "tags": [
+          "WorkActuals"
+        ],
+        "summary": "OP-WRK-103 確定",
+        "operationId": "WorkActuals_Confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "勤務実績 ID",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language preference for the response.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ],
+              "type": "string",
+              "default": "ja-JP"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "排他制御用の行バージョンと、予定外・超過の場合の理由",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmWorkActualRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkActualErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkActualErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkActualErrorResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "JWT": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -2952,6 +3302,29 @@
           }
         }
       },
+      "ChangeWorkActualRequest": {
+        "required": [
+          "rowVersion",
+          "details"
+        ],
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkActualDetailInput"
+            }
+          }
+        }
+      },
       "ChangeWorkScheduleRequest": {
         "required": [
           "rowVersion",
@@ -2972,6 +3345,29 @@
             "items": {
               "$ref": "#/components/schemas/WorkScheduleDetailInput"
             }
+          }
+        }
+      },
+      "ConfirmWorkActualRequest": {
+        "required": [
+          "rowVersion",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -3254,6 +3650,34 @@
         "properties": {
           "qrCode": {
             "type": "string"
+          }
+        }
+      },
+      "RegisterWorkActualRequest": {
+        "required": [
+          "employeeId",
+          "workDate",
+          "details"
+        ],
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "workDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkActualDetailInput"
+            }
           }
         }
       },
@@ -3592,6 +4016,199 @@
           }
         }
       },
+      "WorkActualCreated": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "WorkActualDetailInput": {
+        "required": [
+          "startTime",
+          "endTime"
+        ],
+        "type": "object",
+        "properties": {
+          "startTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "time"
+          }
+        },
+        "description": "勤務実績明細の入力(時間帯)。登録・変更の Command で共有する。"
+      },
+      "WorkActualDetailLine": {
+        "required": [
+          "startTime",
+          "endTime"
+        ],
+        "type": "object",
+        "properties": {
+          "startTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "time"
+          }
+        }
+      },
+      "WorkActualDetailView": {
+        "required": [
+          "id",
+          "employeeId",
+          "employeeName",
+          "workDate",
+          "status",
+          "differenceType",
+          "reason",
+          "confirmedAt",
+          "confirmedBy",
+          "rowVersion",
+          "createAt",
+          "createUser",
+          "updateAt",
+          "updateUser",
+          "details",
+          "scheduledDetails"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "employeeId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "employeeName": {
+            "type": "string"
+          },
+          "workDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string"
+          },
+          "differenceType": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "confirmedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "confirmedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "createAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createUser": {
+            "type": "string"
+          },
+          "updateAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updateUser": {
+            "type": "string"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkActualDetailLine"
+            }
+          },
+          "scheduledDetails": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkActualDetailLine"
+            }
+          }
+        },
+        "description": "OP-WRK-110 詳細取得(予定との対比)の読み取りモデル(Entity は返さない)。\n確定済みの予定がない場合、IReadOnlyList&lt;WorkActualDetailLine&gt; WorkActualDetailView.ScheduledDetails は空。"
+      },
+      "WorkActualErrorItem": {
+        "required": [
+          "code",
+          "message",
+          "field"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "field": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "WorkActualErrorResponse": {
+        "required": [
+          "errors"
+        ],
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkActualErrorItem"
+            }
+          }
+        }
+      },
       "WorkScheduleCreated": {
         "required": [
           "id"
@@ -3900,6 +4517,9 @@
     },
     {
       "name": "WorkSchedules"
+    },
+    {
+      "name": "WorkActuals"
     }
   ]
 }

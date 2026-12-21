@@ -30,6 +30,17 @@ STATUS_CONSTANT = re.compile(
 )
 
 
+# エラーコード定数と直後のメッセージ定数(WorkScheduleErrors.cs の書式)。 X = "WRK-E001"; XMessage = "...";
+CODE_MESSAGE_CONSTANTS = re.compile(
+    r'const\s+string\s+\w+\s*=\s*"([A-Z]{3}-E\d{3})"\s*;\s*'
+    r'(?:///[^\n]*\n\s*)*public\s+const\s+string\s+\w+\s*=\s*"([^"]*)"\s*;'
+)
+
+
+# ディシジョンテーブルのセル内の記法: WRK-E012(メッセージ)
+INLINE_CODE_MESSAGE = re.compile(r"\b([A-Z]{3}-E\d{3})\(([^)]+)\)")
+
+
 @dataclass(frozen=True)
 class Issue:
     path: Path
@@ -279,6 +290,83 @@ def _check_states(aggregate: AggregateDoc, code_dir: Path) -> list[Issue]:
     return issues
 
 
+def parse_doc_messages(aggregate: AggregateDoc) -> dict[str, str]:
+    """設計書のエラーコード→メッセージを抽出する。
+
+    「コード | メッセージ」表と、ディシジョンテーブルのセルの `WRK-E012(メッセージ)` 形式が対象。
+    """
+    messages: dict[str, str] = {
+        code: message.strip() for code, message in INLINE_CODE_MESSAGE.findall(aggregate.text)
+    }
+    for headers, rows in extract_tables(aggregate.text):
+        if headers[:2] == ["コード", "メッセージ"]:
+            for row in rows:
+                messages[row["コード"].strip()] = row["メッセージ"].strip()
+    return messages
+
+
+def parse_code_messages(cs_text: str) -> dict[str, str]:
+    """コードのエラーコード定数と、直後のメッセージ定数の組を抽出する。"""
+    return dict(CODE_MESSAGE_CONSTANTS.findall(cs_text))
+
+
+def _check_messages(aggregate: AggregateDoc, cs_text: str) -> list[Issue]:
+    """設計書とコードの両方にあるエラーコードについて、メッセージ文言の一致を検査する。"""
+    doc_messages = parse_doc_messages(aggregate)
+    code_messages = parse_code_messages(cs_text)
+    return [
+        Issue(
+            aggregate.path,
+            f"エラーメッセージが設計書とコードで異なります: {code} 設計書「{doc_messages[code]}」 コード「{code_messages[code]}」",
+        )
+        for code in sorted(doc_messages.keys() & code_messages.keys())
+        if doc_messages[code] != code_messages[code]
+    ]
+
+
+def _check_endpoints(aggregate: AggregateDoc, code_dir: Path) -> list[Issue]:
+    """操作 ID が、コード直下の *Endpoints.cs(Minimal API)のハンドラーに書かれていることを検査する。"""
+    files = sorted(code_dir.glob("*Endpoints.cs"))
+    if not files:
+        return [Issue(aggregate.path, f"エンドポイント定義(*Endpoints.cs)がコードにありません: {code_dir}")]
+    endpoint_text = "\n".join(path.read_text(encoding="utf-8", errors="ignore") for path in files)
+    code_operations = set(OPERATION_ID.findall(endpoint_text))
+    issues = [
+        Issue(aggregate.path, f"操作 {operation_id} のエンドポイントがコードにありません: {code_dir}")
+        for operation_id in sorted(set(aggregate.operations) - code_operations)
+    ]
+    issues.extend(
+        Issue(aggregate.path, f"コードのエンドポイントが設計書にない操作を参照しています: {operation_id}")
+        for operation_id in sorted(code_operations - set(aggregate.operations))
+    )
+    return issues
+
+
+def _defined_decision_tables(aggregate: AggregateDoc) -> set[str]:
+    return {
+        match.group(1)
+        for line in aggregate.text.splitlines()
+        if (match := DT_DEFINITION.match(line))
+    }
+
+
+def check_tests(aggregates: list[AggregateDoc], test_root: Path) -> list[Issue]:
+    """設計書のディシジョンテーブル(DT-xxx)が、テストコードから参照されていることを検査する。"""
+    test_text = "\n".join(
+        path.read_text(encoding="utf-8", errors="ignore") for path in sorted(test_root.rglob("*.cs"))
+    )
+    referenced = set(DT_ID.findall(test_text))
+    issues: list[Issue] = []
+    for aggregate in aggregates:
+        if aggregate.meta.get("code-status") == "planned":
+            continue  # 未実装の塊はテストもない
+        issues.extend(
+            Issue(aggregate.path, f"ディシジョンテーブルがテストから参照されていません: {dt_id}")
+            for dt_id in sorted(_defined_decision_tables(aggregate) - referenced)
+        )
+    return issues
+
+
 def _check_code_root(
     aggregates: list[AggregateDoc], code_root: Path
 ) -> list[Issue]:
@@ -309,6 +397,8 @@ def _check_code_root(
                 Issue(aggregate.path, f"コードのエラーコードが設計書にありません: {token}")
             )
         issues.extend(_check_states(aggregate, code_dir))
+        issues.extend(_check_messages(aggregate, cs_text))
+        issues.extend(_check_endpoints(aggregate, code_dir))
         defined_open = {item.id for item in parse_open_items(aggregate.text)[0]}
         for open_id in sorted(set(OPEN_ID.findall(cs_text)) - defined_open):
             issues.append(Issue(aggregate.path, f"コードが表にない未確定事項を参照しています: {open_id}"))

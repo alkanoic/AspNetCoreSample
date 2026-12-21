@@ -3,7 +3,6 @@ id: AGG-WRK-002
 name: 勤務実績
 root: WORK_ACTUAL
 code: Features/WorkActuals
-code-status: planned
 related:
   - path: ../../index.md
     note: "ID 規約・マーカー書式・未確定事項の一覧"
@@ -24,11 +23,12 @@ related:
 | WORK_ACTUAL | ルート | 1 | 従業員×勤務日で一意 |
 | WORK_ACTUAL_DETAIL | 子(実績時間帯) | 0..n | 全置換で更新 |
 | WORK_SCHEDULE | 他塊参照 | 0..1 | 差異判定用。更新しない |
+| WORK_SCHEDULE_DETAIL | 他塊参照 | 0..n | 差異判定用(予定の時間帯)。更新しない |
 | EMPLOYEE | 他塊参照 | 1 | 存在検証・氏名取得のみ |
 
 ## 予定との関係
 - 実績は予定が**なくても**登録できる(予定外勤務)。予定がある場合は差異区分を算出する(DT-WRK-101)。
-- 予定が確定解除されても既存実績は影響を受けない(解除自体を WRK-E014 で禁止)。
+- 予定が確定解除されても既存実績は影響を受けない(解除自体を DT-WRK-003 で禁止)。
 
 ## 状態遷移
 ```mermaid
@@ -37,12 +37,14 @@ stateDiagram-v2
     入力中 --> 入力中: OP-WRK-102 変更
     入力中 --> 確定: OP-WRK-103 確定
 ```
+- 状態の DB 保存値は文字列で、入力中=`InProgress`、確定=`Confirmed`とする。状態マスタのテーブルは設けず、状態名は本図を正とする。
 
 ## 操作
 
 ### OP-WRK-101 登録
 #### 業務ルール
-- 判定: DT-WRK-101(差異区分)
+- 判定: DT-WRK-101(差異区分)。検証の順序は WRK-E101 → WRK-E104 → WRK-E102 → WRK-E103
+- 差異判定に使う予定は、同一従業員・勤務日の確定済みの予定。あれば勤務予定 ID も設定する(予定の確定解除の可否判定 DT-WRK-003 に使う)
 - エラーコードとメッセージ
 
 | コード | メッセージ |
@@ -50,6 +52,7 @@ stateDiagram-v2
 | WRK-E101 | 開始時刻は終了時刻より前にしてください |
 | WRK-E102 | 同一従業員・勤務日の実績が既に存在します |
 | WRK-E103 | 明細の時間帯が重複しています |
+| WRK-E104 | 従業員が存在しません |
 
 **DT-WRK-101 差異区分の判定**
 
@@ -64,9 +67,10 @@ stateDiagram-v2
 #### データ更新仕様
 | テーブル | 操作 | 内容 |
 |---|---|---|
-| WORK_ACTUAL | INSERT | 採番、状態=入力中、差異区分を設定 |
+| WORK_ACTUAL | INSERT | 採番、状態=入力中、差異区分・勤務予定 ID を設定 |
 | WORK_ACTUAL_DETAIL | INSERT | 入力明細を全件 |
 | WORK_SCHEDULE | SELECT | 差異判定用(確定済みの予定のみ対象) |
+| WORK_SCHEDULE_DETAIL | SELECT | 差異判定用(予定の時間帯) |
 | EMPLOYEE | SELECT | 存在検証のみ |
 
 #### 事後条件・排他
@@ -74,28 +78,46 @@ stateDiagram-v2
 
 ### OP-WRK-102 変更
 #### 業務ルール
-- 事前条件: 状態=入力中(確定済みは WRK-E110)
+- 事前条件: 状態=入力中(確定済みは変更不可 → WRK-E110)
 - 差異区分は再判定する(DT-WRK-101)
+- 判定: 従業員・勤務日は変更不可のため、明細に関する条件(WRK-E101, WRK-E103)のみ評価する。WRK-E104, WRK-E102 は評価しない
+- 追加エラーコードとメッセージ
+
+| コード | メッセージ |
+|---|---|
+| WRK-E110 | 確定済みの実績は変更できません |
+| WRK-E111 | 他のユーザーにより更新されています |
 
 #### データ更新仕様
 | テーブル | 操作 | 内容 |
 |---|---|---|
-| WORK_ACTUAL | UPDATE | 項目更新、差異区分を再設定 |
+| WORK_ACTUAL | UPDATE | ROW_VERSION を加算し、差異区分・勤務予定 ID・更新者・更新日時を設定 |
 | WORK_ACTUAL_DETAIL | DELETE→INSERT | 全置換 |
 | WORK_SCHEDULE | SELECT | 差異判定用 |
+| WORK_SCHEDULE_DETAIL | SELECT | 差異判定用(予定の時間帯) |
 
 #### 事後条件・排他
 - 楽観排他: WORK_ACTUAL.ROW_VERSION(不一致は WRK-E111)
 
 ### OP-WRK-103 確定
 #### 業務ルール
-- 事前条件: 状態=入力中、明細1件以上(WRK-E112)
-- 差異区分が「予定外」「超過」の場合は理由の入力が必須(WRK-E113)
+- 判定: DT-WRK-102
+
+**DT-WRK-102 確定可否**
+
+| 状態 | 明細件数>=1 | 差異区分 | 理由 | 結果 | エラーコード |
+|---|---|---|---|---|---|
+| 確定 | - | - | - | 不可 | WRK-E114(既に確定済みです) |
+| 入力中 | N | - | - | 不可 | WRK-E112(確定には明細が1件以上必要です) |
+| 入力中 | Y | 予定外・超過 | なし | 不可 | WRK-E113(予定外・超過の確定には理由が必要です) |
+| 入力中 | Y | 予定外・超過 | あり | 可 | - |
+| 入力中 | Y | なし・不足・時間帯差異 | - | 可 | - |
 
 #### データ更新仕様
 | テーブル | 操作 | 内容 |
 |---|---|---|
-| WORK_ACTUAL | UPDATE | 状態=確定、確定日時・確定者を設定 |
+| WORK_ACTUAL | UPDATE | 状態=確定、理由、確定日時・確定者を設定 |
+| WORK_ACTUAL_DETAIL | SELECT | 件数確認のみ |
 
 #### 事後条件・排他
 - 楽観排他: WORK_ACTUAL.ROW_VERSION
@@ -106,7 +128,8 @@ stateDiagram-v2
 |---|---|
 | WORK_ACTUAL | 全項目 |
 | WORK_ACTUAL_DETAIL | 全項目 |
-| WORK_SCHEDULE / DETAIL | 同一従業員・勤務日の確定済み予定の時間帯 |
+| WORK_SCHEDULE | 同一従業員・勤務日の確定済みの予定 |
+| WORK_SCHEDULE_DETAIL | 上記の予定の時間帯 |
 | EMPLOYEE | 氏名 |
 
 #### 事後条件・排他

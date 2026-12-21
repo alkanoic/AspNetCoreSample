@@ -1,0 +1,64 @@
+using AspNetCoreSample.DataModel.Models;
+using AspNetCoreSample.WebApi.Features.WorkSchedules;
+
+using Microsoft.EntityFrameworkCore;
+
+namespace AspNetCoreSample.WebApi.Features.WorkActuals;
+
+/// <summary>
+/// OP-WRK-110 詳細取得(予定との対比)。読み取り専用(AsNoTracking + 射影)。対象なしは NotFound。
+/// </summary>
+public sealed class GetWorkActualQuery
+{
+    private readonly SampleContext _db;
+
+    public GetWorkActualQuery(SampleContext db)
+    {
+        _db = db;
+    }
+
+    public async Task<WorkActualDetailView> ExecuteAsync(int id, CancellationToken cancellationToken)
+    {
+        var view = await _db.WorkActuals
+            .AsNoTracking()
+            .Where(a => a.Id == id)
+            .Select(a => new
+            {
+                a.Id,
+                a.EmployeeId,
+                a.Employee.EmployeeName,
+                a.WorkDate,
+                a.Status,
+                a.DifferenceType,
+                a.Reason,
+                a.ConfirmedAt,
+                a.ConfirmedBy,
+                a.RowVersion,
+                a.CreateAt,
+                a.CreateUser,
+                a.UpdateAt,
+                a.UpdateUser,
+                Details = a.WorkActualDetails
+                    .OrderBy(d => d.StartTime)
+                    .Select(d => new WorkActualDetailLine(d.StartTime, d.EndTime))
+                    .ToList(),
+            })
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? throw new WorkActualNotFoundException(id);
+
+        // 同一従業員・勤務日の確定済みの予定の時間帯。予定がなければ空
+        var scheduled = await _db.WorkScheduleDetails
+            .AsNoTracking()
+            .Where(d => d.WorkSchedule.EmployeeId == view.EmployeeId
+                && d.WorkSchedule.WorkDate == view.WorkDate
+                && d.WorkSchedule.Status == WorkScheduleStatus.Confirmed)
+            .OrderBy(d => d.StartTime)
+            .Select(d => new WorkActualDetailLine(d.StartTime, d.EndTime))
+            .ToListAsync(cancellationToken);
+
+        return new WorkActualDetailView(
+            view.Id, view.EmployeeId, view.EmployeeName, view.WorkDate, view.Status, view.DifferenceType, view.Reason,
+            view.ConfirmedAt, view.ConfirmedBy, view.RowVersion,
+            view.CreateAt, view.CreateUser, view.UpdateAt, view.UpdateUser, view.Details, scheduled);
+    }
+}

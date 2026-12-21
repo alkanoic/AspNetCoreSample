@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using AspNetCoreSample.DataModel.Models;
 using AspNetCoreSample.WebApi;
 using AspNetCoreSample.WebApi.Endpoints;
+using AspNetCoreSample.WebApi.Features.WorkActuals;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
 using AspNetCoreSample.WebApi.Hubs;
 using AspNetCoreSample.WebApi.Logging;
@@ -73,6 +74,7 @@ try
 
     builder.Services.AddSingleton(TimeProvider.System);
     builder.Services.AddWorkSchedules();
+    builder.Services.AddWorkActuals();
 
     var corsSection = builder.Configuration.GetSection(CorsOptions.Position).Get<CorsOptions>()!;
 

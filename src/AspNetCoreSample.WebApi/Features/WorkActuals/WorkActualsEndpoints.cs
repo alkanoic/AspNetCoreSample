@@ -1,0 +1,100 @@
+using System.Security.Claims;
+
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Http.Metadata;
+
+namespace AspNetCoreSample.WebApi.Features.WorkActuals;
+
+/// <summary>
+/// AGG-WRK-002 勤務実績の API。操作 1 つにつき Handler / Query 1 つへ委譲する。
+/// 例外は <see cref="WorkActualExceptionEndpointFilter"/> が HTTP 応答へ変換する。
+/// </summary>
+public static class WorkActualsEndpoints
+{
+    public static IEndpointRouteBuilder MapWorkActualsEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/work-actuals")
+            .WithTags("WorkActuals")
+            .RequireAuthorization()
+            .AddEndpointFilter<WorkActualExceptionEndpointFilter>()
+            .WithMetadata(
+                new ProducesResponseTypeMetadata(StatusCodes.Status401Unauthorized, typeof(void)),
+                new ProducesResponseTypeMetadata(StatusCodes.Status404NotFound, typeof(WorkActualErrorResponse), ["application/json"]),
+                new ProducesResponseTypeMetadata(StatusCodes.Status409Conflict, typeof(WorkActualErrorResponse), ["application/json"]),
+                new ProducesResponseTypeMetadata(StatusCodes.Status422UnprocessableEntity, typeof(WorkActualErrorResponse), ["application/json"]));
+
+        group.MapPost("/", Register).WithName("WorkActuals_Register");
+        group.MapPut("/{id:int}", Change).WithName("WorkActuals_Change");
+        group.MapPost("/{id:int}/confirm", Confirm).WithName("WorkActuals_Confirm");
+        group.MapGet("/{id:int}", Get).WithName("WorkActuals_Get");
+
+        return app;
+    }
+
+    private static string UserName(ClaimsPrincipal user) => user.Identity?.Name ?? "unknown";
+
+    /// <summary>OP-WRK-101 登録</summary>
+    /// <param name="request">登録内容</param>
+    /// <returns>登録した勤務実績の ID（201）。検証・業務エラーは 422</returns>
+    internal static async Task<Created<WorkActualCreated>> Register(
+        RegisterWorkActualRequest request,
+        ClaimsPrincipal user,
+        RegisterWorkActualHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var id = await handler.HandleAsync(
+            new RegisterWorkActualCommand(request.EmployeeId, request.WorkDate, request.Details, UserName(user)),
+            cancellationToken);
+        return TypedResults.Created($"/api/work-actuals/{id}", new WorkActualCreated(id));
+    }
+
+    /// <summary>OP-WRK-102 変更</summary>
+    /// <param name="id">勤務実績 ID</param>
+    /// <param name="request">変更内容（排他制御用の行バージョンを含む）</param>
+    /// <returns>成功時は 204。排他競合は 409、対象なしは 404、検証・業務エラーは 422</returns>
+    internal static async Task<NoContent> Change(
+        int id,
+        ChangeWorkActualRequest request,
+        ClaimsPrincipal user,
+        ChangeWorkActualHandler handler,
+        CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(
+            new ChangeWorkActualCommand(id, request.RowVersion, request.Details, UserName(user)), cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>OP-WRK-103 確定</summary>
+    /// <param name="id">勤務実績 ID</param>
+    /// <param name="request">排他制御用の行バージョンと、予定外・超過の場合の理由</param>
+    /// <returns>成功時は 204。排他競合は 409、対象なしは 404、検証・業務エラーは 422</returns>
+    internal static async Task<NoContent> Confirm(
+        int id,
+        ConfirmWorkActualRequest request,
+        ClaimsPrincipal user,
+        ConfirmWorkActualHandler handler,
+        CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(
+            new ConfirmWorkActualCommand(id, request.RowVersion, request.Reason, UserName(user)), cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>OP-WRK-110 詳細取得（予定との対比）</summary>
+    /// <param name="id">勤務実績 ID</param>
+    /// <returns>勤務実績の詳細と、確定済みの予定の時間帯。対象なしは 404</returns>
+    internal static async Task<Ok<WorkActualDetailView>> Get(
+        int id,
+        GetWorkActualQuery query,
+        CancellationToken cancellationToken) =>
+        TypedResults.Ok(await query.ExecuteAsync(id, cancellationToken));
+}
+
+public sealed record RegisterWorkActualRequest(
+    int EmployeeId, DateOnly WorkDate, IReadOnlyList<WorkActualDetailInput> Details);
+
+public sealed record ChangeWorkActualRequest(int RowVersion, IReadOnlyList<WorkActualDetailInput> Details);
+
+public sealed record ConfirmWorkActualRequest(int RowVersion, string? Reason);
+
+public sealed record WorkActualCreated(int Id);

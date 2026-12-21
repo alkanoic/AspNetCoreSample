@@ -1,3 +1,4 @@
+using AspNetCoreSample.WebApi.Features.WorkActuals;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
 
 namespace AspNetCoreSample.WebApi.Endpoints;
@@ -19,6 +20,7 @@ public static class EndpointExtensions
         app.MapDbAccessEndpoints();
         app.MapKeycloakEndpoints();
         app.MapWorkSchedulesEndpoints();
+        app.MapWorkActualsEndpoints();
 
         return app;
     }

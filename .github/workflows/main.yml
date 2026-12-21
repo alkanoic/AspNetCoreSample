@@ -60,7 +60,7 @@ jobs:
       - name: DocSync check (design docs, code, ER)
         run: |
           bash tools/docsync/run.sh expand --check
-          bash tools/docsync/run.sh check --code-root src/AspNetCoreSample.WebApi --er er.a5er
+          bash tools/docsync/run.sh check --code-root src/AspNetCoreSample.WebApi --er er.a5er --test-root tests/AspNetCoreSample.WebApi.Test
 
       - name: Docs related-links check
         run: python3 -I tools/doclinks/related.py docs
