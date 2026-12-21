@@ -60,6 +60,7 @@ jobs:
       - name: DocSync check (design docs, code, ER)
         run: |
           bash tools/docsync/run.sh expand --check
+          bash tools/docsync/run.sh generate --check --code-root src/AspNetCoreSample.WebApi --root-namespace AspNetCoreSample.WebApi
           bash tools/docsync/run.sh check --code-root src/AspNetCoreSample.WebApi --er er.a5er --test-root tests/AspNetCoreSample.WebApi.Test --screen-root src/NuxtSample/app
 
       - name: Docs related-links check

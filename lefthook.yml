@@ -14,6 +14,11 @@ pre-commit:
       glob: "{docs/design/**/*.md,tools/docsync/**/*.py}"
       run: bash tools/docsync/run.sh expand --check
 
+    - name: docsync generate (設計書から生成する定数)
+      # エラーコード・状態の定数は設計書の表から生成する。手編集や設計書の更新漏れを検出する
+      glob: "{docs/design/**/*.md,tools/docsync/**/*.py,src/AspNetCoreSample.WebApi/Features/**/Shared/*.cs}"
+      run: bash tools/docsync/run.sh generate --check --code-root src/AspNetCoreSample.WebApi --root-namespace AspNetCoreSample.WebApi
+
     - name: docsync check (設計書・コード・ER の整合)
       # 設計書だけでなく、コード側（Features / テスト）や ER の変更でもずれを検出する（CI と同じコマンド）
       glob: "{docs/design/**/*.md,tools/docsync/**/*.py,src/AspNetCoreSample.WebApi/Features/**/*.cs,src/NuxtSample/app/**/*.{vue,ts},tests/AspNetCoreSample.WebApi.Test/**/*.cs,er.a5er}"
