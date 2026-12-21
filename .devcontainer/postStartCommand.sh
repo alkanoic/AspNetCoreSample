@@ -4,6 +4,15 @@ set -e
 # 名前付きボリュームが root 所有に戻っていても Claude Code が認証情報を保存できるようにする
 sudo chown -R vscode:vscode /home/vscode/.claude 2>/dev/null || true
 
+# GitHub CLI を引き継いだアクセストークンでログインし、git の HTTPS 認証にも gh を使う
+# (トークン未設定・gh 未導入の場合は何もしない。失敗しても起動は継続する)
+if command -v gh >/dev/null 2>&1 && [ -n "$GITHUB_PERSONAL_ACCESS_TOKEN" ]; then
+    if ! env -u GH_TOKEN -u GITHUB_TOKEN gh auth status >/dev/null 2>&1; then
+        printf '%s' "$GITHUB_PERSONAL_ACCESS_TOKEN" | env -u GH_TOKEN -u GITHUB_TOKEN gh auth login --hostname github.com --with-token || true
+    fi
+    gh auth setup-git >/dev/null 2>&1 || true
+fi
+
 # HTTPS 開発証明書を起動のたびに確認し、不足時に生成する
 # (postCreateCommand はコンテナ作成時に一度しか実行されないため、
 #  既存コンテナの再起動でも必ず検証する目的で postStart から呼び出す)
