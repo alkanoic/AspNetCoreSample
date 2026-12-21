@@ -21,6 +21,19 @@ if [ -x "$OPENCODE_BIN" ] && ! pgrep -f "opencode web" >/dev/null 2>&1; then
     (cd /workspaces/AspNetCoreSample && setsid "$OPENCODE_BIN" web --hostname 0.0.0.0 --port 8088 </dev/null >/tmp/opencode-web.log 2>&1 &)
 fi
 
+# Claude Code Remote Control を起動する (claude.ai/code や モバイルアプリから接続するため)
+# 未ログイン・フォルダ未信頼の場合は起動に失敗し、/tmp/claude-rc.log にのみ記録される
+# (初回のみコンテナ内で `claude` を手動起動してログインとフォルダ信頼を済ませておくこと)
+# --spawn worktree: リモートから作成したセッションは .worktrees/ 配下に隔離する
+# --permission-mode auto: 承認プロンプトを緩める。より緩くするなら bypassPermissions
+if command -v claude >/dev/null 2>&1 && ! pgrep -f "claude remote-control" >/dev/null 2>&1; then
+    (cd /workspaces/AspNetCoreSample && setsid claude remote-control \
+        --name "devcontainer-AspNetCoreSample" \
+        --spawn worktree \
+        --permission-mode auto \
+        </dev/null >/tmp/claude-rc.log 2>&1 &)
+fi
+
 # code-server (ブラウザで動く VS Code) を起動する
 # パスワードは opencode と同じ OPENCODE_SERVER_PASSWORD を使う (未設定なら自動生成)
 # VSCODE_IPC_HOOK_CLI が設定されていると既存 VSCode に接続して終了するため解除する
