@@ -1,0 +1,56 @@
+using AspNetCoreSample.DataModel.Models;
+
+using FluentValidation;
+
+namespace AspNetCoreSample.WebApi.Features.WorkActuals;
+
+/// <summary>
+/// OP-WRK-102 変更。明細を全置換し、差異区分を再判定(DT-WRK-101)して、ROW_VERSION を進める。不一致は WRK-E111。
+/// </summary>
+public sealed class ChangeWorkActualHandler
+{
+    private readonly IValidator<ChangeWorkActualCommand> _validator;
+    private readonly WorkActualLoader _loader;
+    private readonly WorkActualDifferenceResolver _resolver;
+    private readonly WorkActualSaver _saver;
+    private readonly TimeProvider _timeProvider;
+
+    public ChangeWorkActualHandler(
+        IValidator<ChangeWorkActualCommand> validator,
+        WorkActualLoader loader,
+        WorkActualDifferenceResolver resolver,
+        WorkActualSaver saver,
+        TimeProvider timeProvider)
+    {
+        _validator = validator;
+        _loader = loader;
+        _resolver = resolver;
+        _saver = saver;
+        _timeProvider = timeProvider;
+    }
+
+    public async Task HandleAsync(ChangeWorkActualCommand command, CancellationToken cancellationToken)
+    {
+        var actual = await _loader.LoadAsync(command.Id, cancellationToken);
+        await _validator.ValidateAndThrowAsync(command, cancellationToken);
+
+        var difference = await _resolver.ResolveAsync(actual.EmployeeId, actual.WorkDate, command.Details, cancellationToken);
+        var now = _timeProvider.GetLocalNow().DateTime;
+        actual.DifferenceType = difference.DifferenceType;
+        actual.WorkScheduleId = difference.WorkScheduleId;
+        actual.UpdateAt = now;
+        actual.UpdateUser = command.UserName;
+        var newDetails = command.Details.Select(d => new WorkActualDetail
+        {
+            WorkActualId = actual.Id,
+            StartTime = d.StartTime,
+            EndTime = d.EndTime,
+            CreateAt = now,
+            CreateUser = command.UserName,
+            UpdateAt = now,
+            UpdateUser = command.UserName,
+        }).ToList();
+
+        await _saver.UpdateAsync(actual, command.RowVersion, newDetails, cancellationToken);
+    }
+}

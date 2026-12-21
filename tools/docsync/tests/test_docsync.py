@@ -109,11 +109,21 @@ class CodeStatusTest(unittest.TestCase):
         self.assertEqual([], [str(i) for i in check_code_root(aggregates, code_root)])
         with tempfile.TemporaryDirectory() as temp_dir:
             self.assertTrue(
-                any("コードフォルダがありません" in i.message for i in check_code_root(aggregates, Path(temp_dir)))
-            )  # 実装済みの塊(AGG-WRK-001)は検査される
-            self.assertFalse(
                 any("WRK-002" in str(i.path) for i in check_code_root(aggregates, Path(temp_dir)))
-            )  # planned の塊(AGG-WRK-002)は検査されない
+            )  # 実装済みの塊は検査される
+
+            # AGG-WRK-002 を planned にした設計書では、その塊だけコードの検査が省かれる
+            docs_root = Path(temp_dir) / "design"
+            shutil.copytree(DOCS_ROOT, docs_root)
+            agg2 = next((docs_root / "ssot" / "aggregates").glob("AGG-WRK-002_*.md"))
+            agg2.write_text(
+                agg2.read_text(encoding="utf-8").replace("code: Features/WorkActuals\n", "code: Features/WorkActuals\ncode-status: planned\n", 1),
+                encoding="utf-8",
+            )
+            planned, _ = load_docs(docs_root)
+            issues = check_code_root(planned, Path(temp_dir) / "empty")
+            self.assertTrue(any("WRK-001" in str(i.path) for i in issues))
+            self.assertFalse(any("WRK-002" in str(i.path) for i in issues))
 
 
 AGG1 = "AGG-WRK-001_勤務予定.md"
@@ -240,6 +250,7 @@ class CodeAlignmentTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             test_root = Path(temp_dir) / "tests"
             shutil.copytree(self.TESTS / "WorkScheduleTest", test_root / "WorkScheduleTest")
+            shutil.copytree(self.TESTS / "WorkActualTest", test_root / "WorkActualTest")
             feature = next(test_root.rglob("WorkScheduleFeatureTest.cs"))
             feature.write_text(
                 feature.read_text(encoding="utf-8").replace("DT-WRK-002", "DT-XXX"),

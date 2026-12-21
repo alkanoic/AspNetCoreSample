@@ -31,7 +31,7 @@ public sealed class WorkScheduleTableAccessTest : WorkScheduleTestBase, IClassFi
     {
         var recorder = await RunOperationAsync(operationId);
 
-        var expected = WorkScheduleDesignSpec.Load(operationId);
+        var expected = AggregateDesignSpec.Load(operationId);
         var actual = recorder.Accesses;
         var message = $"{operationId}\n設計書: {Format(expected)}\n実際  : {Format(actual)}";
 

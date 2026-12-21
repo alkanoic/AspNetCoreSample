@@ -1,0 +1,316 @@
+using AspNetCoreSample.DataModel.Models;
+using AspNetCoreSample.WebApi.Features.WorkActuals;
+
+using FluentValidation;
+
+using Microsoft.EntityFrameworkCore;
+
+namespace AspNetCoreSample.WebApi.Test.WorkActualTest;
+
+/// <summary>
+/// AGG-WRK-002 勤務実績の通しテスト。設計書のディシジョンテーブルの各行を 1 ケースとして検証する。
+/// 従業員ごとに独立したデータを作るため、テスト間でデータは干渉しない。
+/// </summary>
+public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<DbFixture>
+{
+    public WorkActualFeatureTest(DbFixture fixture)
+        : base(fixture)
+    {
+    }
+
+    private static async Task AssertSingleErrorAsync(string expectedCode, Func<Task> action)
+    {
+        var ex = await Assert.ThrowsAsync<ValidationException>(action);
+        var error = Assert.Single(ex.Errors);
+        Assert.Equal(expectedCode, error.ErrorCode);
+    }
+
+    // 登録時の検証。DT の優先順(E101 → E104 → E102 → E103)を、他の条件も不成立側にして確かめる
+    [Theory]
+    [InlineData(false, true, true, true, "WRK-E101")]
+    [InlineData(true, false, false, true, "WRK-E104")]
+    [InlineData(true, true, true, true, "WRK-E102")]
+    [InlineData(true, true, false, true, "WRK-E103")]
+    [InlineData(true, true, false, false, null)]
+    public async Task OP_WRK_101_登録の検証(
+        bool startBeforeEnd, bool employeeExists, bool sameDayExists, bool overlapped, string? expectedCode)
+    {
+        var employeeId = employeeExists ? await CreateEmployeeAsync() : int.MaxValue;
+        if (sameDayExists)
+        {
+            await RegisterActualAsync(employeeId, Date, ActualMorning);
+        }
+
+        var details = new List<WorkActualDetailInput> { overlapped ? new(new TimeOnly(9, 0), new TimeOnly(12, 0)) : ActualMorning };
+        details.Add(overlapped ? new(new TimeOnly(11, 0), new TimeOnly(15, 0)) : ActualAfternoon);
+        if (!startBeforeEnd)
+        {
+            details[0] = new WorkActualDetailInput(new TimeOnly(10, 0), new TimeOnly(9, 0));
+        }
+
+        Task<int> Act() => RegisterActualAsync(employeeId, Date, [.. details]);
+
+        if (expectedCode is null)
+        {
+            var saved = await LoadActualAsync(await Act());
+            Assert.Equal(WorkActualStatus.InProgress, saved.Status);
+            Assert.Equal(1, saved.RowVersion);
+            Assert.Equal(2, saved.WorkActualDetails.Count);
+        }
+        else
+        {
+            await AssertSingleErrorAsync(expectedCode, Act);
+        }
+    }
+
+    [Fact]
+    public async Task 同時登録による一意制約違反はWRK_E102に変換される()
+    {
+        var employeeId = await CreateEmployeeAsync();
+        await RegisterActualAsync(employeeId, Date, ActualMorning);
+
+        // Validator をすり抜けた(同時実行を模した)状態で Saver を直接呼ぶ
+        await using var db = NewContext();
+        var now = DateTime.Now;
+        var duplicated = new WorkActual
+        {
+            EmployeeId = employeeId,
+            WorkDate = Date,
+            Status = WorkActualStatus.InProgress,
+            DifferenceType = WorkActualDifferenceType.Unscheduled,
+            RowVersion = 1,
+            CreateAt = now,
+            CreateUser = User,
+            UpdateAt = now,
+            UpdateUser = User,
+        };
+        var ex = await Assert.ThrowsAsync<WorkActualRuleException>(
+            () => new WorkActualSaver(db).InsertAsync(duplicated, TestContext.Current.CancellationToken));
+        Assert.Equal("WRK-E102", ex.ErrorCode);
+    }
+
+    // DT-WRK-101 差異区分の判定(予定は 9-12 / 13-18 の計 8 時間)
+    [Fact]
+    public async Task DT_WRK_101_予定なしは予定外()
+    {
+        var id = await RegisterActualAsync(await CreateEmployeeAsync(), Date, ActualMorning);
+
+        var saved = await LoadActualAsync(id);
+        Assert.Equal(WorkActualDifferenceType.Unscheduled, saved.DifferenceType);
+        Assert.Null(saved.WorkScheduleId);
+    }
+
+    [Fact]
+    public async Task DT_WRK_101_下書きの予定は対象にならず予定外()
+    {
+        var employeeId = await CreateEmployeeAsync();
+        await RegisterAsync(employeeId, Date, Morning, Afternoon);
+
+        var saved = await LoadActualAsync(await RegisterActualAsync(employeeId, Date, ActualMorning, ActualAfternoon));
+
+        Assert.Equal(WorkActualDifferenceType.Unscheduled, saved.DifferenceType);
+        Assert.Null(saved.WorkScheduleId);
+    }
+
+    [Theory]
+    [InlineData(9, 12, 13, 18, WorkActualDifferenceType.None)]
+    [InlineData(9, 12, 13, 19, WorkActualDifferenceType.Over)]
+    [InlineData(9, 12, 13, 17, WorkActualDifferenceType.Insufficient)]
+    [InlineData(10, 13, 14, 19, WorkActualDifferenceType.TimeSlotShift)]
+    public async Task DT_WRK_101_予定ありの差異区分(int s1, int e1, int s2, int e2, string expected)
+    {
+        var employeeId = await CreateEmployeeAsync();
+        var scheduleId = await CreateConfirmedScheduleAsync(employeeId, Date);
+
+        var id = await RegisterActualAsync(
+            employeeId,
+            Date,
+            new WorkActualDetailInput(new TimeOnly(s1, 0), new TimeOnly(e1, 0)),
+            new WorkActualDetailInput(new TimeOnly(s2, 0), new TimeOnly(e2, 0)));
+
+        var saved = await LoadActualAsync(id);
+        Assert.Equal(expected, saved.DifferenceType);
+        Assert.Equal(scheduleId, saved.WorkScheduleId);
+    }
+
+    [Fact]
+    public async Task OP_WRK_102_変更は明細を全置換し差異区分を再判定しRowVersionを進める()
+    {
+        var employeeId = await CreateEmployeeAsync();
+        await CreateConfirmedScheduleAsync(employeeId, Date);
+        var id = await RegisterActualAsync(employeeId, Date, ActualMorning, ActualAfternoon);
+        Assert.Equal(WorkActualDifferenceType.None, (await LoadActualAsync(id)).DifferenceType);
+
+        await ChangeActualAsync(id, 1, ActualMorning);
+
+        var saved = await LoadActualAsync(id);
+        Assert.Equal(2, saved.RowVersion);
+        Assert.Equal(WorkActualDifferenceType.Insufficient, saved.DifferenceType);
+        var detail = Assert.Single(saved.WorkActualDetails);
+        Assert.Equal(ActualMorning.StartTime, detail.StartTime);
+    }
+
+    [Fact]
+    public async Task OP_WRK_102_RowVersion不一致はWRK_E111で何も更新されない()
+    {
+        var id = await RegisterActualAsync(await CreateEmployeeAsync(), Date, ActualMorning);
+        await ChangeActualAsync(id, 1, ActualAfternoon); // 別ユーザーが先に更新(RowVersion=2)
+
+        var ex = await Assert.ThrowsAsync<WorkActualRuleException>(() => ChangeActualAsync(id, 1, ActualMorning));
+
+        Assert.Equal("WRK-E111", ex.ErrorCode);
+        var saved = await LoadActualAsync(id);
+        Assert.Equal(ActualAfternoon.StartTime, Assert.Single(saved.WorkActualDetails).StartTime); // 先の更新内容のまま
+    }
+
+    [Fact]
+    public async Task OP_WRK_102_確定済みはWRK_E110()
+    {
+        var id = await RegisterActualAsync(await CreateEmployeeAsync(), Date, ActualMorning);
+        await ConfirmActualAsync(id, 1, "理由");
+
+        await AssertSingleErrorAsync("WRK-E110", () => ChangeActualAsync(id, 2, ActualAfternoon));
+    }
+
+    [Fact]
+    public async Task OP_WRK_102_明細の検証はWRK_E101とWRK_E103()
+    {
+        var id = await RegisterActualAsync(await CreateEmployeeAsync(), Date, ActualMorning);
+
+        await AssertSingleErrorAsync(
+            "WRK-E101", () => ChangeActualAsync(id, 1, new WorkActualDetailInput(new TimeOnly(10, 0), new TimeOnly(9, 0))));
+        await AssertSingleErrorAsync(
+            "WRK-E103",
+            () => ChangeActualAsync(id, 1, ActualMorning, new WorkActualDetailInput(new TimeOnly(11, 0), new TimeOnly(15, 0))));
+    }
+
+    [Fact]
+    public async Task OP_WRK_102_対象なしはNotFound()
+    {
+        await Assert.ThrowsAsync<WorkActualNotFoundException>(() => ChangeActualAsync(int.MaxValue, 1, ActualMorning));
+    }
+
+    // DT-WRK-102 確定可否
+    [Fact]
+    public async Task DT_WRK_102_予定外は理由があれば確定できる()
+    {
+        var id = await RegisterActualAsync(await CreateEmployeeAsync(), Date, ActualMorning);
+
+        await ConfirmActualAsync(id, 1, "  急な出勤  ");
+
+        var saved = await LoadActualAsync(id);
+        Assert.Equal(WorkActualStatus.Confirmed, saved.Status);
+        Assert.Equal("急な出勤", saved.Reason);
+        Assert.Equal(User, saved.ConfirmedBy);
+        Assert.NotNull(saved.ConfirmedAt);
+        Assert.Equal(2, saved.RowVersion);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task DT_WRK_102_予定外は理由なしだとWRK_E113(string? reason)
+    {
+        var id = await RegisterActualAsync(await CreateEmployeeAsync(), Date, ActualMorning);
+
+        await AssertSingleErrorAsync("WRK-E113", () => ConfirmActualAsync(id, 1, reason));
+    }
+
+    [Fact]
+    public async Task DT_WRK_102_超過は理由なしだとWRK_E113()
+    {
+        var employeeId = await CreateEmployeeAsync();
+        await CreateConfirmedScheduleAsync(employeeId, Date);
+        var id = await RegisterActualAsync(employeeId, Date, ActualMorning, new WorkActualDetailInput(new TimeOnly(13, 0), new TimeOnly(20, 0)));
+
+        await AssertSingleErrorAsync("WRK-E113", () => ConfirmActualAsync(id, 1));
+    }
+
+    [Theory]
+    [InlineData(9, 12, 13, 18)] // なし
+    [InlineData(9, 12, 13, 17)] // 不足
+    [InlineData(10, 13, 14, 19)] // 時間帯差異
+    public async Task DT_WRK_102_予定外と超過以外は理由なしで確定できる(int s1, int e1, int s2, int e2)
+    {
+        var employeeId = await CreateEmployeeAsync();
+        await CreateConfirmedScheduleAsync(employeeId, Date);
+        var id = await RegisterActualAsync(
+            employeeId,
+            Date,
+            new WorkActualDetailInput(new TimeOnly(s1, 0), new TimeOnly(e1, 0)),
+            new WorkActualDetailInput(new TimeOnly(s2, 0), new TimeOnly(e2, 0)));
+
+        await ConfirmActualAsync(id, 1);
+
+        var saved = await LoadActualAsync(id);
+        Assert.Equal(WorkActualStatus.Confirmed, saved.Status);
+        Assert.Null(saved.Reason);
+    }
+
+    [Fact]
+    public async Task DT_WRK_102_明細なしはWRK_E112()
+    {
+        var id = await RegisterActualAsync(await CreateEmployeeAsync(), Date);
+
+        await AssertSingleErrorAsync("WRK-E112", () => ConfirmActualAsync(id, 1, "理由"));
+    }
+
+    [Fact]
+    public async Task DT_WRK_102_確定済みはWRK_E114()
+    {
+        var id = await RegisterActualAsync(await CreateEmployeeAsync(), Date, ActualMorning);
+        await ConfirmActualAsync(id, 1, "理由");
+
+        await AssertSingleErrorAsync("WRK-E114", () => ConfirmActualAsync(id, 2, "理由"));
+    }
+
+    [Fact]
+    public async Task OP_WRK_103_RowVersion不一致はWRK_E111()
+    {
+        var id = await RegisterActualAsync(await CreateEmployeeAsync(), Date, ActualMorning);
+
+        var ex = await Assert.ThrowsAsync<WorkActualRuleException>(() => ConfirmActualAsync(id, 99, "理由"));
+
+        Assert.Equal("WRK-E111", ex.ErrorCode);
+        Assert.Equal(WorkActualStatus.InProgress, (await LoadActualAsync(id)).Status);
+    }
+
+    [Fact]
+    public async Task 予定は実績の登録で更新されず_実績登録後は予定の確定解除ができない()
+    {
+        var employeeId = await CreateEmployeeAsync();
+        var scheduleId = await CreateConfirmedScheduleAsync(employeeId, Date);
+        var before = await RowVersionAsync(scheduleId);
+
+        await RegisterActualAsync(employeeId, Date, ActualMorning, ActualAfternoon);
+
+        Assert.Equal(before, await RowVersionAsync(scheduleId));
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => UnconfirmAsync(scheduleId, before));
+        Assert.Equal("WRK-E014", Assert.Single(ex.Errors).ErrorCode); // DT-WRK-003
+    }
+
+    [Fact]
+    public async Task OP_WRK_110_詳細取得は予定の時間帯と対比できる()
+    {
+        var employeeId = await CreateEmployeeAsync("対比花子");
+        await CreateConfirmedScheduleAsync(employeeId, Date);
+        var withSchedule = await RegisterActualAsync(employeeId, Date, ActualAfternoon, ActualMorning);
+        var withoutSchedule = await RegisterActualAsync(employeeId, Date.AddDays(1), ActualMorning);
+
+        await using var db = NewContext();
+        var query = new GetWorkActualQuery(db);
+
+        var view = await query.ExecuteAsync(withSchedule, TestContext.Current.CancellationToken);
+        Assert.Equal("対比花子", view.EmployeeName);
+        Assert.Equal(WorkActualDifferenceType.None, view.DifferenceType);
+        Assert.Equal([ActualMorning.StartTime, ActualAfternoon.StartTime], view.Details.Select(d => d.StartTime));
+        Assert.Equal([Morning.StartTime, Afternoon.StartTime], view.ScheduledDetails.Select(d => d.StartTime));
+
+        var unscheduled = await query.ExecuteAsync(withoutSchedule, TestContext.Current.CancellationToken);
+        Assert.Empty(unscheduled.ScheduledDetails);
+
+        await Assert.ThrowsAsync<WorkActualNotFoundException>(
+            () => query.ExecuteAsync(int.MaxValue, TestContext.Current.CancellationToken));
+    }
+}

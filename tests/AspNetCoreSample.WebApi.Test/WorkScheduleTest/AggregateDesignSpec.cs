@@ -1,19 +1,19 @@
 namespace AspNetCoreSample.WebApi.Test.WorkScheduleTest;
 
 /// <summary>
-/// 設計書(AGG-WRK-001)の操作ごとの「データ更新仕様」/「取得内容」の表を読み取る。
+/// 設計書(AGG-xxx)の操作ごとの「データ更新仕様」/「取得内容」の表を読み取る。
+/// 操作 ID(OP-WRK-001 など)が書かれた塊の設計書を docs/design/ssot/aggregates から探す。
 /// テーブル名(大文字)→ 操作の集合(INSERT / UPDATE / DELETE / SELECT)。「DELETE→INSERT」は 2 操作として扱う。
 /// </summary>
-public static class WorkScheduleDesignSpec
+public static class AggregateDesignSpec
 {
     private static readonly string[] SpecHeadings = ["#### データ更新仕様", "#### 取得内容"];
 
     public static IReadOnlyDictionary<string, SortedSet<string>> Load(string operationId)
     {
-        var lines = File.ReadAllLines(FindAggregateFile());
+        var lines = File.ReadAllLines(FindAggregateFile(operationId));
 
         var start = Array.FindIndex(lines, l => l.StartsWith($"### {operationId} ", StringComparison.Ordinal));
-        Assert.True(start >= 0, $"設計書に {operationId} がありません");
         var end = Array.FindIndex(lines, start + 1, l => l.StartsWith("### ", StringComparison.Ordinal));
         var operationLines = lines[start..(end < 0 ? lines.Length : end)];
 
@@ -34,14 +34,16 @@ public static class WorkScheduleDesignSpec
         return spec;
     }
 
-    private static string FindAggregateFile()
+    private static string FindAggregateFile(string operationId)
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
             var aggregates = Path.Combine(dir.FullName, "docs", "design", "ssot", "aggregates");
             if (Directory.Exists(aggregates))
             {
-                return Directory.GetFiles(aggregates, "AGG-WRK-001_*.md").Single();
+                return Directory.GetFiles(aggregates, "AGG-*.md")
+                    .SingleOrDefault(f => File.ReadLines(f).Any(l => l.StartsWith($"### {operationId} ", StringComparison.Ordinal)))
+                    ?? throw new FileNotFoundException($"設計書に {operationId} がありません");
             }
         }
 
