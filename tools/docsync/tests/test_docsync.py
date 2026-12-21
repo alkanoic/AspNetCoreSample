@@ -10,6 +10,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools" / "docsync"))
 from docsync.checks import (  # noqa: E402
     check_code_root,
     check_docs,
+    check_tests,
     expand_screen,
     parse_code_states,
     parse_doc_states,
@@ -181,6 +182,72 @@ class OpenItemTest(unittest.TestCase):
             self.assertEqual(1, docsync_main(["check", "--docs", str(docs_root)]))
             self.assertEqual(0, docsync_main(["expand", "--docs", str(docs_root)]))
             self.assertEqual(0, docsync_main(["check", "--docs", str(docs_root)]))
+
+
+class CodeAlignmentTest(unittest.TestCase):
+    """エラーメッセージ・エンドポイント・DT のテスト参照の照合。"""
+
+    FEATURES = REPO_ROOT / "src" / "AspNetCoreSample.WebApi" / "Features"
+    TESTS = REPO_ROOT / "tests" / "AspNetCoreSample.WebApi.Test"
+
+    def _wrk001(self):
+        aggregates, _ = load_docs(DOCS_ROOT)
+        return [a for a in aggregates if a.id == "AGG-WRK-001"]
+
+    def _copy_code(self, temp_dir: str) -> Path:
+        code_root = Path(temp_dir) / "code"
+        shutil.copytree(self.FEATURES, code_root / "Features")
+        return code_root
+
+    def test_sample_is_aligned(self) -> None:
+        aggregates, _ = load_docs(DOCS_ROOT)
+        self.assertEqual([], [str(i) for i in check_tests(aggregates, self.TESTS)])
+
+    def test_error_message_mismatch_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            code_root = self._copy_code(temp_dir)
+            errors = next((code_root / "Features").rglob("WorkScheduleErrors.cs"))
+            errors.write_text(
+                errors.read_text(encoding="utf-8").replace("従業員が存在しません", "社員が存在しません"),
+                encoding="utf-8",
+            )
+            messages = [i.message for i in check_code_root(self._wrk001(), code_root)]
+            self.assertTrue(any("エラーメッセージが設計書とコードで異なります: WRK-E004" in m for m in messages))
+
+    def test_error_message_in_decision_table_cell_is_checked(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            code_root = self._copy_code(temp_dir)
+            errors = next((code_root / "Features").rglob("WorkScheduleErrors.cs"))
+            errors.write_text(
+                errors.read_text(encoding="utf-8").replace("既に確定済みです", "確定済みです"),
+                encoding="utf-8",
+            )
+            messages = [i.message for i in check_code_root(self._wrk001(), code_root)]
+            self.assertTrue(any("WRK-E013" in m and "異なります" in m for m in messages))
+
+    def test_missing_endpoint_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            code_root = self._copy_code(temp_dir)
+            endpoints = next((code_root / "Features").rglob("WorkSchedulesEndpoints.cs"))
+            endpoints.write_text(
+                endpoints.read_text(encoding="utf-8").replace("OP-WRK-011 一覧取得", "一覧取得"),
+                encoding="utf-8",
+            )
+            messages = [i.message for i in check_code_root(self._wrk001(), code_root)]
+            self.assertTrue(any("操作 OP-WRK-011 のエンドポイントがコードにありません" in m for m in messages))
+
+    def test_unreferenced_decision_table_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            test_root = Path(temp_dir) / "tests"
+            shutil.copytree(self.TESTS / "WorkScheduleTest", test_root / "WorkScheduleTest")
+            feature = next(test_root.rglob("WorkScheduleFeatureTest.cs"))
+            feature.write_text(
+                feature.read_text(encoding="utf-8").replace("DT-WRK-002", "DT-XXX"),
+                encoding="utf-8",
+            )
+            aggregates, _ = load_docs(DOCS_ROOT)
+            messages = [i.message for i in check_tests(aggregates, test_root)]
+            self.assertEqual(["ディシジョンテーブルがテストから参照されていません: DT-WRK-002"], messages)
 
 
 if __name__ == "__main__":
