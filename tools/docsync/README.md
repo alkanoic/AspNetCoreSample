@@ -1,0 +1,28 @@
+# DocSync
+
+設計書（`docs/design/`）と、実装・ER・テストの整合性を検査する CLI です。Python 標準ライブラリだけで動きます。
+
+利用手順・検査の内容・エラーの直し方は [docs/development/design-sync.md](../../docs/development/design-sync.md) を参照してください。
+
+```bash
+bash tools/docsync/run.sh expand --check
+bash tools/docsync/run.sh check --code-root src/AspNetCoreSample.WebApi --er er.a5er --test-root tests/AspNetCoreSample.WebApi.Test
+python3 -m unittest discover -s tools/docsync/tests
+```
+
+## モジュール構成
+
+| ファイル | 役割 |
+| -------- | ---- |
+| `docsync/cli.py` | サブコマンド（`expand` / `check`）とオプション |
+| `docsync/parser.py` | 設計書（塊・画面）の読み取り。ID の正規表現、Markdown 表、front matter |
+| `docsync/checks.py` | 展開と各検査（ID・テーブル・画面・状態・エラーコード・メッセージ・エンドポイント・DT のテスト参照・ER） |
+| `docsync/openitems.py` | 未確定事項（`OPEN-xxx-nnn`）の検査と、`docs/design/index.md` の一覧の展開 |
+| `tests/test_docsync.py` | 単体テスト。実際の設計書とコードを使い、壊した一時コピーで検査が検出することを確かめる |
+
+## 検査を追加するとき
+
+1. `docsync/checks.py` に検査の関数を足し、`check_docs`（設計書だけ）か `_check_code_root`（コードとの照合）から呼ぶ
+2. `tests/test_docsync.py` に、「実データは通る」と「壊すと検出する」の両方のテストを足す
+3. CI（`.github/workflows/main.yml`）と `lefthook.yml` の呼び出しに、新しいオプションが必要なら足す
+4. [利用手順](../../docs/development/design-sync.md) の「検査の内容」と「よくあるエラー」に書く

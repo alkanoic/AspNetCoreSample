@@ -2,5 +2,6 @@ nav:
   - setup.md
   - build-run.md
   - testing.md
+  - design-sync.md
   - ci-cd.md
   - deployment.md
