@@ -267,6 +267,15 @@ jobs:
         run: dotnet test --configuration Release
         working-directory: ${{ env.TESTS_SPA_LOCATION }}
 
+      - name: Upload SPA logs on failure
+        uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: spa-test-logs
+          path: ${{ env.TESTS_SPA_LOCATION }}/bin/Release/net10.0/spa-logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload coverage artifact
         uses: actions/upload-artifact@v6
         if: always()

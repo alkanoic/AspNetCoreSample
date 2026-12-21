@@ -115,8 +115,9 @@ public sealed class SpaWebApiTest
                     await page.GetByText("PreferredUsername: admin").WaitForAsync(new() { Timeout = 30000 });
                     _output.WriteLine("ログイン後の画面を確認しました。");
 
-                    await page.GetByRole(AriaRole.Button, new() { Name = "webapi" }).ClickAsync();
-                    await page.GetByText("sample", new() { Exact = true }).WaitForAsync(new() { Timeout = 30000 });
+                    // SSR 直後はハイドレーション前でクリックハンドラが未接続のことがあるため、マウント完了を待つ。
+                    await page.WaitForFunctionAsync("() => document.querySelector('#__nuxt')?.__vue_app__ != null");
+                    await ClickWebApiAndExpectSampleAsync(page);
                     _output.WriteLine("認可付き WebAPI 呼び出しを確認しました。");
                 }
                 finally
@@ -126,5 +127,28 @@ public sealed class SpaWebApiTest
             }
         }
 
+    }
+
+    // webapi ボタンは冪等な GET を呼ぶだけなので、クリックが空振りした場合に備えて
+    // 「クリック → API レスポンス待ち」を単位に再試行する。失敗時は原因調査用にステータスを出力する。
+    private async Task ClickWebApiAndExpectSampleAsync(IPage page, int maxAttempts = 3)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                var response = await page.RunAndWaitForResponseAsync(
+                    () => page.GetByRole(AriaRole.Button, new() { Name = "webapi" }).ClickAsync(),
+                    r => r.Url.Contains("/api/TokenTest/Sample", StringComparison.OrdinalIgnoreCase),
+                    new() { Timeout = 15000 });
+                _output.WriteLine($"TokenTest/Sample: {response.Status} (attempt {attempt})");
+                await page.GetByText("sample", new() { Exact = true }).WaitForAsync(new() { Timeout = 15000 });
+                return;
+            }
+            catch (TimeoutException) when (attempt < maxAttempts)
+            {
+                _output.WriteLine($"webapi 呼び出しを再試行します。(attempt {attempt})");
+            }
+        }
     }
 }
