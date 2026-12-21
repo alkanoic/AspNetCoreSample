@@ -6,7 +6,7 @@
 
 ```bash
 bash tools/docsync/run.sh expand --check
-bash tools/docsync/run.sh check --code-root src/AspNetCoreSample.WebApi --er er.a5er --test-root tests/AspNetCoreSample.WebApi.Test
+bash tools/docsync/run.sh check --code-root src/AspNetCoreSample.WebApi --er er.a5er --test-root tests/AspNetCoreSample.WebApi.Test --screen-root src/NuxtSample/app
 python3 -m unittest discover -s tools/docsync/tests
 ```
 
@@ -16,7 +16,7 @@ python3 -m unittest discover -s tools/docsync/tests
 | -------- | ---- |
 | `docsync/cli.py` | サブコマンド（`expand` / `check`）とオプション |
 | `docsync/parser.py` | 設計書（塊・画面）の読み取り。ID の正規表現、Markdown 表、front matter |
-| `docsync/checks.py` | 展開と各検査（ID・テーブル・画面・状態・エラーコード・メッセージ・エンドポイント・DT のテスト参照・ER） |
+| `docsync/checks.py` | 展開と各検査（ID・テーブル・画面・状態・エラーコード・メッセージ・エンドポイント・DT のテスト参照・画面の実装・ER） |
 | `docsync/openitems.py` | 未確定事項（`OPEN-xxx-nnn`）の検査と、`docs/design/index.md` の一覧の展開 |
 | `tests/test_docsync.py` | 単体テスト。実際の設計書とコードを使い、壊した一時コピーで検査が検出することを確かめる |
 

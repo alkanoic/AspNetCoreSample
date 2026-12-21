@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
 from pathlib import Path
 import re
 
@@ -36,6 +37,11 @@ CODE_MESSAGE_CONSTANTS = re.compile(
     r'(?:///[^\n]*\n\s*)*public\s+const\s+string\s+\w+\s*=\s*"([^"]*)"\s*;'
 )
 
+
+# 画面の実装に書く画面 ID(コメントなど)
+SCREEN_ID = re.compile(r"\bSCR-[A-Z0-9]+-\d+\b")
+SCREEN_SOURCE_SUFFIXES = {".vue", ".ts", ".cs", ".cshtml", ".razor"}
+SCREEN_SOURCE_EXCLUDED_DIRS = {"node_modules", ".nuxt", ".output", ".data", "bin", "obj", "dist"}
 
 # ディシジョンテーブルのセル内の記法: WRK-E012(メッセージ)
 INLINE_CODE_MESSAGE = re.compile(r"\b([A-Z]{3}-E\d{3})\(([^)]+)\)")
@@ -338,6 +344,36 @@ def _check_endpoints(aggregate: AggregateDoc, code_dir: Path) -> list[Issue]:
     issues.extend(
         Issue(aggregate.path, f"コードのエンドポイントが設計書にない操作を参照しています: {operation_id}")
         for operation_id in sorted(code_operations - set(aggregate.operations))
+    )
+    return issues
+
+
+def check_screens_impl(screens: list[ScreenDoc], screen_root: Path) -> list[Issue]:
+    """画面設計書の画面 ID(SCR-xxx-nnn)が、画面の実装のソースにコメントなどで書かれていることを検査する。
+
+    設計書にない画面 ID を実装が参照している場合も報告する。
+    `code-status: planned` の画面は、実装がなくてもよい。
+    """
+    if not screen_root.is_dir():
+        return [Issue(screen_root, "画面の実装フォルダがありません")]
+    referenced: dict[str, Path] = {}
+    for directory, dir_names, file_names in os.walk(screen_root):
+        dir_names[:] = [name for name in dir_names if name not in SCREEN_SOURCE_EXCLUDED_DIRS]
+        for file_name in sorted(file_names):
+            path = Path(directory) / file_name
+            if path.suffix in SCREEN_SOURCE_SUFFIXES:
+                for screen_id in SCREEN_ID.findall(path.read_text(encoding="utf-8", errors="ignore")):
+                    referenced.setdefault(screen_id, path)
+    defined = {screen.meta.get("id", screen.path.stem) for screen in screens}
+    issues = [
+        Issue(screen.path, f"画面の実装がありません: {screen.meta.get('id')} ({screen_root} 配下のソースに画面 ID を書いてください)")
+        for screen in screens
+        if screen.meta.get("code-status") != "planned" and screen.meta.get("id") not in referenced
+    ]
+    issues.extend(
+        Issue(path, f"設計書にない画面 ID を参照しています: {screen_id}")
+        for screen_id, path in sorted(referenced.items())
+        if screen_id not in defined
     )
     return issues
 
