@@ -147,8 +147,8 @@ class OpenItemTest(unittest.TestCase):
         aggregates, _ = load_docs(DOCS_ROOT)
         items, errors = parse_open_items(aggregates[0].text)
         self.assertEqual([], errors)
-        self.assertEqual(["OPEN-WRK-001", "OPEN-WRK-002"], [item.id for item in items])
-        self.assertEqual(2, count_open(aggregates))
+        self.assertEqual(["OPEN-WRK-002"], [item.id for item in items])
+        self.assertEqual(1, count_open(aggregates))
 
     def test_operation_range_is_expanded(self) -> None:
         self.assertEqual(
@@ -166,7 +166,7 @@ class OpenItemTest(unittest.TestCase):
         self.assertTrue(any("状態は" in m and "OPEN-WRK-002" in m for m in messages))
 
     def test_unknown_operation_is_reported(self) -> None:
-        messages = self._messages(("OP-WRK-001〜004", "OP-WRK-001〜009"))
+        messages = self._messages(("OP-WRK-001 | 未確定 |", "OP-WRK-001〜009 | 未確定 |"))
         self.assertTrue(any("影響する操作が存在しません: OP-WRK-005" in m for m in messages))
 
     def test_unreferenced_item_is_reported(self) -> None:
@@ -178,8 +178,9 @@ class OpenItemTest(unittest.TestCase):
         self.assertTrue(any("表にない未確定事項を参照しています: OPEN-WRK-999" in m for m in messages))
 
     def test_duplicate_and_bad_id_are_reported(self) -> None:
-        messages = self._messages(("| OPEN-WRK-002 |", "| OPEN-WRK-001 |"))
-        self.assertTrue(any("重複しています: OPEN-WRK-001" in m for m in messages))
+        row = "| OPEN-WRK-002 | 予定登録権限の判定方式(権限の持ち方)。現状は認証済みであることのみを要求する | OP-WRK-001 | 未確定 |\n"
+        messages = self._messages((row, row + row))
+        self.assertTrue(any("重複しています: OPEN-WRK-002" in m for m in messages))
         messages = self._messages(("| OPEN-WRK-002 |", "| OPEN-XXX-002 |"))
         self.assertTrue(any("塊コードが WRK ではありません: OPEN-XXX-002" in m for m in messages))
 

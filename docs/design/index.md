@@ -42,7 +42,6 @@ related:
 <!-- docsync:open-items:begin -->
 | ID | 内容 | 影響する操作 | 設計書 |
 |---|---|---|---|
-| OPEN-WRK-001 | 状態の DB 保存値。状態名は状態遷移図を正とし、状態マスタのテーブルは設けない。保存値は仮に Draft / Confirmed とする | OP-WRK-001〜004 | [AGG-WRK-001](ssot/aggregates/AGG-WRK-001_勤務予定.md) |
 | OPEN-WRK-002 | 予定登録権限の判定方式(権限の持ち方)。現状は認証済みであることのみを要求する | OP-WRK-001 | [AGG-WRK-001](ssot/aggregates/AGG-WRK-001_勤務予定.md) |
 <!-- docsync:open-items:end -->
 
