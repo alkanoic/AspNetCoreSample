@@ -42,9 +42,7 @@ related:
 ## 未確定事項の一覧
 
 <!-- docsync:open-items:begin -->
-| ID | 内容 | 影響する操作 | 設計書 |
-|---|---|---|---|
-| OPEN-WRK-002 | 予定登録権限の判定方式(権限の持ち方)。現状は認証済みであることのみを要求する | OP-WRK-001 | [AGG-WRK-001](ssot/aggregates/AGG-WRK-001_勤務予定.md) |
+未確定事項はありません。
 <!-- docsync:open-items:end -->
 
 (上記は `docsync expand` が各設計書の表から自動生成する。手編集禁止)

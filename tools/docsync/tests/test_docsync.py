@@ -129,13 +129,23 @@ class CodeStatusTest(unittest.TestCase):
 AGG1 = "AGG-WRK-001_勤務予定.md"
 
 
+ITEM_ROW = "| OPEN-WRK-002 | 予定登録権限の判定方式(権限の持ち方)。現状は認証済みであることのみを要求する | OP-WRK-001 | 未確定 |\n"
+ITEM_SECTION = "## 未確定事項\n| ID | 内容 | 影響する操作 | 状態 |\n|---|---|---|---|\n" + ITEM_ROW + "\n"
+
+
+def with_open_item(text: str) -> str:
+    """実データには未確定事項がないため、検査の対象となる未確定事項を 1 件足した設計書本文を返す。"""
+    text = text.replace("## 操作\n", ITEM_SECTION + "## 操作\n", 1)
+    return text.replace("- 事前条件: ログインユーザーが", "- 事前条件(判定方式は未確定: OPEN-WRK-002): ログインユーザーが", 1)
+
+
 class OpenItemTest(unittest.TestCase):
     def _messages(self, replace: tuple[str, str] | None = None, extra_body: str = "") -> list[str]:
         with tempfile.TemporaryDirectory() as temp_dir:
             docs_root = Path(temp_dir) / "design"
             shutil.copytree(DOCS_ROOT, docs_root)
             path = docs_root / "ssot" / "aggregates" / AGG1
-            text = path.read_text(encoding="utf-8")
+            text = with_open_item(path.read_text(encoding="utf-8"))
             if replace:
                 self.assertIn(replace[0], text)
                 text = text.replace(*replace)
@@ -145,10 +155,10 @@ class OpenItemTest(unittest.TestCase):
 
     def test_sample_has_open_items(self) -> None:
         aggregates, _ = load_docs(DOCS_ROOT)
-        items, errors = parse_open_items(aggregates[0].text)
+        self.assertEqual(0, count_open(aggregates))  # 実データの未確定事項は 0 件
+        items, errors = parse_open_items(with_open_item(aggregates[0].text))
         self.assertEqual([], errors)
         self.assertEqual(["OPEN-WRK-002"], [item.id for item in items])
-        self.assertEqual(1, count_open(aggregates))
 
     def test_operation_range_is_expanded(self) -> None:
         self.assertEqual(
@@ -178,8 +188,7 @@ class OpenItemTest(unittest.TestCase):
         self.assertTrue(any("表にない未確定事項を参照しています: OPEN-WRK-999" in m for m in messages))
 
     def test_duplicate_and_bad_id_are_reported(self) -> None:
-        row = "| OPEN-WRK-002 | 予定登録権限の判定方式(権限の持ち方)。現状は認証済みであることのみを要求する | OP-WRK-001 | 未確定 |\n"
-        messages = self._messages((row, row + row))
+        messages = self._messages((ITEM_ROW, ITEM_ROW + ITEM_ROW))
         self.assertTrue(any("重複しています: OPEN-WRK-002" in m for m in messages))
         messages = self._messages(("| OPEN-WRK-002 |", "| OPEN-XXX-002 |"))
         self.assertTrue(any("塊コードが WRK ではありません: OPEN-XXX-002" in m for m in messages))
@@ -189,7 +198,7 @@ class OpenItemTest(unittest.TestCase):
             docs_root = Path(temp_dir) / "design"
             shutil.copytree(DOCS_ROOT, docs_root)
             index = docs_root / "index.md"
-            index.write_text(index.read_text(encoding="utf-8").replace("OPEN-WRK-002 |", "OPEN-WRK-002 (古い) |", 1), encoding="utf-8")
+            index.write_text(index.read_text(encoding="utf-8").replace("未確定事項はありません。", "古い内容", 1), encoding="utf-8")
             self.assertEqual(1, docsync_main(["check", "--docs", str(docs_root)]))
             self.assertEqual(0, docsync_main(["expand", "--docs", str(docs_root)]))
             self.assertEqual(0, docsync_main(["check", "--docs", str(docs_root)]))
