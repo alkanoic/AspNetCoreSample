@@ -32,7 +32,7 @@ INSERT INTO multi_table(
 INSERT INTO policies(
     policy_name
 )VALUES
-('Admin'),('User')
+('Admin'),('User'),('WorkSchedule.Register')
 ;
 
 INSERT INTO role_policies(
@@ -40,5 +40,7 @@ INSERT INTO role_policies(
 )VALUES
 ('Admin', 'admin'),
 ('User', 'admin'),
-('User', 'user')
+('User', 'user'),
+('WorkSchedule.Register', 'admin'),
+('WorkSchedule.Register', 'user')
 ;
