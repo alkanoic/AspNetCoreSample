@@ -49,6 +49,8 @@ Authorization: Bearer <token>
 | POST | `/api/Validation` | `ValidationEndpoints` | 不要 |
 | GET | `/api/WeatherForecast` | `WeatherForecastEndpoints` | 不要 |
 | POST | `/api/QrCode` | `QrCodeEndpoints` | 不要 |
+| GET/POST/PUT | `/api/work-schedules/*` | `WorkSchedulesEndpoints`（`Features/WorkSchedules`） | 要（登録はポリシー `WorkSchedule.Register`） |
+| GET/POST/PUT | `/api/work-actuals/*` | `WorkActualsEndpoints`（`Features/WorkActuals`） | 要 |
 
 ## エラーレスポンス
 

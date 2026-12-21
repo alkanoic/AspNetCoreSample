@@ -43,7 +43,7 @@ Endpoints/
 - 登録は同じく `MapAllEndpoints()` に追加する。
 - 業務エラーの HTTP 変換は、MVC の例外フィルターではなく `IEndpointFilter`（例: `WorkScheduleExceptionEndpointFilter`）で行い、グループに `AddEndpointFilter` で付ける。
 - フィルターが返す 404 / 409 / 422 は戻り値の型に現れないため、グループの `WithMetadata(new ProducesResponseTypeMetadata(...))` で OpenAPI に宣言する。
-- `Features/` の型は `Microsoft.AspNetCore.Mvc` に依存してはならない（`WorkScheduleArchitectureTest` が検査する）。複合型のクエリは `[AsParameters]` で受ける。
+- `Features/` の型は `Microsoft.AspNetCore.Mvc` に依存してはならない（`FeatureArchitectureTest` が検査する）。複合型のクエリは `[AsParameters]` で受ける。
 
 ## 2. ルーティング
 
@@ -87,6 +87,7 @@ internal static async Task<Results<Ok<TokenResponse>, BadRequest<WebApiFailRespo
 - `Results<...>` の型引数は最大 6 個までである。超える場合は設計を見直す。
 - 型引数はコード上で互いに異なる型にする。同じ型を 2 回宣言すると、コンパイルエラーになる。
 - 認証必須のグループでは `ProducesResponseTypeMetadata` で 401 を宣言する（`UnauthorizedHttpResult` だけでは OpenAPI に出ないため）。
+- ポリシーで制御する操作（`RequireAuthorization("<ポリシー名>")`）は、同様に 403 も宣言する。
 
 ## 5. 入力検証
 

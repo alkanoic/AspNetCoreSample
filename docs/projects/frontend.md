@@ -48,7 +48,8 @@ app/
 │   ├── authRole.ts         # ロールベース認可
 │   ├── keycloakAuth.ts     # Keycloak JS 認証チェック
 │   └── keycloakRole.ts     # Keycloak ロールチェック
-├── pages/                  # 22 ページ
+├── composables/            # WebApi 呼び出し（useWorkScheduleApi）
+├── pages/                  # 24 ページ（勤務予定の登録画面は work-schedules/）
 ├── plugins/fontawesome.ts  # FontAwesome プラグイン
 └── store/                  # Pinia ストア
     ├── authStore.ts        # JWT ベース認証

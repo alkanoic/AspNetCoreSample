@@ -32,6 +32,13 @@ dotnet run --project src/AspNetCoreSample.WebApi
 | `WeatherForecastEndpoints` | `/api/WeatherForecast` | 標準 Weather Forecast API |
 | `QrCodeEndpoints` | `/api/QrCode` | SignalR QR コードリレー |
 
+業務機能は `Features/` に縦割りで置く。仕様は設計書（`docs/design/`）が正で、DocSync が照合する（[設計書と実装の整合性チェック](../development/design-sync.md)）。
+
+| 業務機能（`Features/`） | パス | 設計書 |
+| ----------------------- | ---- | ------ |
+| `WorkSchedulesEndpoints` | `/api/work-schedules` | AGG-WRK-001 勤務予定 |
+| `WorkActualsEndpoints` | `/api/work-actuals` | AGG-WRK-002 勤務実績 |
+
 ## 認証・認可
 
 ### JWT Bearer 認証
