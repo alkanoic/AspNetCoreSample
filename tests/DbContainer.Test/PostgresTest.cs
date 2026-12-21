@@ -99,10 +99,13 @@ public sealed class PostgresTest : IClassFixture<PostgresFixture>, IDisposable
         using var dataReader = command.ExecuteReader();
 
         // Then
-        Assert.True(dataReader.Read());
-        Assert.Equal("Admin", dataReader.GetString(0));
-        Assert.True(dataReader.Read());
-        Assert.Equal("User", dataReader.GetString(0));
+        var actual = new List<string>();
+        while (dataReader.Read())
+        {
+            actual.Add(dataReader.GetString(0));
+        }
+
+        Assert.Equal(["Admin", "User", "WorkSchedule.Register"], actual);
     }
 
     [Fact]
@@ -116,14 +119,21 @@ public sealed class PostgresTest : IClassFixture<PostgresFixture>, IDisposable
         using var dataReader = command.ExecuteReader();
 
         // Then
-        Assert.True(dataReader.Read());
-        Assert.Equal("admin", dataReader.GetString(0));
-        Assert.Equal("Admin", dataReader.GetString(1));
-        Assert.True(dataReader.Read());
-        Assert.Equal("admin", dataReader.GetString(0));
-        Assert.Equal("User", dataReader.GetString(1));
-        Assert.True(dataReader.Read());
-        Assert.Equal("user", dataReader.GetString(0));
-        Assert.Equal("User", dataReader.GetString(1));
+        var actual = new List<(string Role, string Policy)>();
+        while (dataReader.Read())
+        {
+            actual.Add((dataReader.GetString(0), dataReader.GetString(1)));
+        }
+
+        // WorkSchedule.Register は勤務予定の登録(OP-WRK-001)の権限ポリシー
+        Assert.Equal(
+            [
+                ("admin", "Admin"),
+                ("admin", "User"),
+                ("admin", "WorkSchedule.Register"),
+                ("user", "User"),
+                ("user", "WorkSchedule.Register"),
+            ],
+            actual);
     }
 }
