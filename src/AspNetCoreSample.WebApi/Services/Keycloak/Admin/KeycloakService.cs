@@ -20,22 +20,20 @@ public interface IKeycloakService
     ValueTask UpdateUserByUsernameAsync(string username, UpdateUserRequest updateUserRequest, CancellationToken ct = default);
     ValueTask ChangePasswordAsync(string userId, ChangePasswordRequest changePasswordRequest, CancellationToken ct = default);
     ValueTask ChangePasswordByUsernameAsync(string username, ChangePasswordRequest changePasswordRequest, CancellationToken ct = default);
-    ValueTask ResetPasswordByEmailAsync(string userId, ResetPasswordByEmailRequest resetPasswordByEmailRequest, CancellationToken ct = default);
-    ValueTask ResetPasswordByEmailByUsernameAsync(string username, ResetPasswordByEmailRequest resetPasswordByEmailRequest, CancellationToken ct = default);
-    ValueTask DeleteUserAsync(string userId, DeleteUserRequest deleteUserRequest, CancellationToken ct = default);
-    ValueTask DeleteUserByUsernameAsync(string username, DeleteUserRequest deleteUserRequest, CancellationToken ct = default);
+    ValueTask ResetPasswordByEmailAsync(string userId, CancellationToken ct = default);
+    ValueTask ResetPasswordByEmailByUsernameAsync(string username, CancellationToken ct = default);
+    ValueTask DeleteUserAsync(string userId, CancellationToken ct = default);
+    ValueTask DeleteUserByUsernameAsync(string username, CancellationToken ct = default);
     ValueTask<List<FetchRoleResponse>> FetchRolesAsync(CancellationToken ct = default);
     ValueTask<List<FetchRoleResponse>> FetchUserRoleMappingsAsync(FetchUserRoleMappingsRequest fetchUserRoleMappingsRequest, CancellationToken ct = default);
     ValueTask AddUserRoleMappingAsync(string userId, List<AddUserRoleMappingsRequest> addUserRoleMappingsRequest, CancellationToken ct = default);
     ValueTask DeleteUserRoleMappingAsync(string userId, List<DeleteUserRoleMappingsRequest> deleteUserRoleMappingsRequest, CancellationToken ct = default);
-    ValueTask<List<KeycloakClientResponse>> FetchClientsAsync(FetchClientsRequest fetchClientsRequest, CancellationToken ct = default);
+    ValueTask<List<KeycloakClientResponse>> FetchClientsAsync(CancellationToken ct = default);
     ValueTask<KeycloakClientResponse> FetchClientAsync(FetchClientRequest fetchClientRequest, CancellationToken ct = default);
     ValueTask<List<FetchRoleResponse>> FetchClientRolesAsync(FetchClientRolesRequest fetchClientRolesRequest, CancellationToken ct = default);
     ValueTask<List<FetchRoleResponse>> FetchUserClientRolesAsync(FetchUserClientRolesRequest fetchUserClientRolesRequest, CancellationToken ct = default);
     ValueTask AddUserClientRoleMappingAsync(string userId, string clientUuid, List<AddUserRoleMappingsRequest> addUserClientRoleMappingRequest, CancellationToken ct = default);
     ValueTask DeleteUserClientRoleMappingAsync(string userId, string clientUuid, List<DeleteUserRoleMappingsRequest> deleteUserClientRoleMappingRequest, CancellationToken ct = default);
-    ValueTask<TokenResponse> GetAdminAccessTokenAsync(CancellationToken ct = default);
-    ValueTask<CreateUserResponse> CreateUserWithTokenAsync(CreateUserRequest createUserRequest, string accessToken, CancellationToken ct = default);
 }
 
 public class KeycloakService : IKeycloakService
@@ -57,8 +55,21 @@ public class KeycloakService : IKeycloakService
     }
 
     /// <summary>
-    /// Optionsのユーザー情報で代理アクセスする場合
-    /// 引数にAccessTokenが与えられた場合は使用しない
+    /// Keycloak の Admin API の認証情報。Options の管理者で代理アクセスする。
+    /// Admin API は、ログイン用クライアントが発行した利用者のトークンを受け付けない（Keycloak 26.8 で確認）ため、
+    /// 呼び出し元の権限はエンドポイントのポリシーで確認すること。
+    /// </summary>
+    private async ValueTask<AuthenticationHeaderValue> AdminAuthorizationAsync(CancellationToken ct) =>
+        new("Bearer", (await AdminAccessToken(ct)).AccessToken);
+
+    /// <summary>
+    /// URL のパスに埋め込む値をエスケープする。管理者の権限で別の API を呼ばせないよう、"." と ".." は拒否する。
+    /// </summary>
+    private static string Segment(string value) =>
+        value is "." or ".." ? throw new InvalidDataException("invalid path segment") : Uri.EscapeDataString(value);
+
+    /// <summary>
+    /// Options の管理者でログインする
     /// </summary>
     private async ValueTask<TokenResponse> AdminAccessToken(CancellationToken ct = default)
     {
@@ -88,12 +99,8 @@ public class KeycloakService : IKeycloakService
     /// </summary>
     public async ValueTask<FetchUserResponse> FetchUserAsync(FetchUserRequest fetchUserRequest, CancellationToken ct = default)
     {
-        if (string.IsNullOrEmpty(fetchUserRequest.AccessToken))
-        {
-            throw new UnauthorizedAccessException("AccessToken is required");
-        }
         var request = new HttpRequestMessage(HttpMethod.Get, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users?exact=true&username={Uri.EscapeDataString(fetchUserRequest.Username)}");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", fetchUserRequest.AccessToken);
+        request.Headers.Authorization = await AdminAuthorizationAsync(ct);
 
         var response = await _httpClient.SendAsync(request, ct);
         var content = await response.Content.ReadAsStringAsync(ct);
@@ -114,43 +121,8 @@ public class KeycloakService : IKeycloakService
     /// </summary>
     public async ValueTask<CreateUserResponse> CreateUserAsync(CreateUserRequest createUserRequest, CancellationToken ct = default)
     {
-        if (string.IsNullOrEmpty(createUserRequest.AccessToken))
-        {
-            throw new UnauthorizedAccessException("AccessToken is required");
-        }
         var request = new HttpRequestMessage(HttpMethod.Post, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", createUserRequest.AccessToken);
-        request.Content = new StringContent(JsonSerializer.Serialize(createUserRequest, createUserRequest.GetType(), _jsonSerializerOptions), Encoding.UTF8, MediaTypeNames.Application.Json);
-
-        var response = await _httpClient.SendAsync(request, ct);
-        if (!response.IsSuccessStatusCode)
-        {
-            var content = await response.Content.ReadAsStringAsync(ct);
-            throw new InvalidDataException($"create user fail response detail:{content}");
-        }
-        var segments = response.Headers.Location?.LocalPath.Split('/');
-        return new CreateUserResponse() { Id = segments?[segments.Length - 1] ?? "" };
-    }
-
-    /// <summary>
-    /// 管理者トークンを取得する
-    /// </summary>
-    public ValueTask<TokenResponse> GetAdminAccessTokenAsync(CancellationToken ct = default)
-    {
-        return AdminAccessToken(ct);
-    }
-
-    /// <summary>
-    /// 指定したアクセストークンでユーザーを作成する
-    /// </summary>
-    public async ValueTask<CreateUserResponse> CreateUserWithTokenAsync(CreateUserRequest createUserRequest, string accessToken, CancellationToken ct = default)
-    {
-        if (string.IsNullOrEmpty(accessToken))
-        {
-            throw new UnauthorizedAccessException("AccessToken is required");
-        }
-        var request = new HttpRequestMessage(HttpMethod.Post, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        request.Headers.Authorization = await AdminAuthorizationAsync(ct);
         request.Content = new StringContent(JsonSerializer.Serialize(createUserRequest, createUserRequest.GetType(), _jsonSerializerOptions), Encoding.UTF8, MediaTypeNames.Application.Json);
 
         var response = await _httpClient.SendAsync(request, ct);
@@ -168,12 +140,8 @@ public class KeycloakService : IKeycloakService
     /// </summary>
     public async ValueTask UpdateUserAsync(string userId, UpdateUserRequest updateUserRequest, CancellationToken ct = default)
     {
-        if (string.IsNullOrEmpty(updateUserRequest.AccessToken))
-        {
-            throw new UnauthorizedAccessException("AccessToken is required");
-        }
-        var request = new HttpRequestMessage(HttpMethod.Put, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users/{userId}");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", updateUserRequest.AccessToken);
+        var request = new HttpRequestMessage(HttpMethod.Put, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users/{Segment(userId)}");
+        request.Headers.Authorization = await AdminAuthorizationAsync(ct);
         request.Content = new StringContent(JsonSerializer.Serialize(updateUserRequest, updateUserRequest.GetType(), _jsonSerializerOptions), Encoding.UTF8, MediaTypeNames.Application.Json);
 
         var response = await _httpClient.SendAsync(request, ct);
@@ -189,11 +157,7 @@ public class KeycloakService : IKeycloakService
     /// </summary>
     public async ValueTask UpdateUserByUsernameAsync(string username, UpdateUserRequest updateUserRequest, CancellationToken ct = default)
     {
-        if (string.IsNullOrEmpty(updateUserRequest.AccessToken))
-        {
-            throw new UnauthorizedAccessException("AccessToken is required");
-        }
-        var fetchUserResponse = await FetchUserAsync(new FetchUserRequest() { Username = username, AccessToken = updateUserRequest.AccessToken }, ct);
+        var fetchUserResponse = await FetchUserAsync(new FetchUserRequest() { Username = username }, ct);
         await UpdateUserAsync(fetchUserResponse.Id, updateUserRequest, ct);
     }
 
@@ -202,12 +166,8 @@ public class KeycloakService : IKeycloakService
     /// </summary>
     public async ValueTask ChangePasswordAsync(string userId, ChangePasswordRequest changePasswordRequest, CancellationToken ct = default)
     {
-        if (string.IsNullOrEmpty(changePasswordRequest.AccessToken))
-        {
-            throw new UnauthorizedAccessException("AccessToken is required");
-        }
-        var request = new HttpRequestMessage(HttpMethod.Put, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users/{userId}/reset-password");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", changePasswordRequest.AccessToken);
+        var request = new HttpRequestMessage(HttpMethod.Put, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users/{Segment(userId)}/reset-password");
+        request.Headers.Authorization = await AdminAuthorizationAsync(ct);
         request.Content = new StringContent(JsonSerializer.Serialize(changePasswordRequest.Credential, changePasswordRequest.Credential.GetType(), _jsonSerializerOptions), Encoding.UTF8, MediaTypeNames.Application.Json);
 
         var response = await _httpClient.SendAsync(request, ct);
@@ -223,22 +183,14 @@ public class KeycloakService : IKeycloakService
     /// </summary>
     public async ValueTask ChangePasswordByUsernameAsync(string username, ChangePasswordRequest changePasswordRequest, CancellationToken ct = default)
     {
-        if (string.IsNullOrEmpty(changePasswordRequest.AccessToken))
-        {
-            throw new UnauthorizedAccessException("AccessToken is required");
-        }
-        var fetchUserResponse = await FetchUserAsync(new FetchUserRequest() { AccessToken = changePasswordRequest.AccessToken, Username = username }, ct);
+        var fetchUserResponse = await FetchUserAsync(new FetchUserRequest() { Username = username }, ct);
         await ChangePasswordAsync(fetchUserResponse.Id, changePasswordRequest, ct);
     }
 
-    public async ValueTask ResetPasswordByEmailAsync(string userId, ResetPasswordByEmailRequest resetPasswordByEmailRequest, CancellationToken ct = default)
+    public async ValueTask ResetPasswordByEmailAsync(string userId, CancellationToken ct = default)
     {
-        if (string.IsNullOrEmpty(resetPasswordByEmailRequest.AccessToken))
-        {
-            throw new UnauthorizedAccessException("AccessToken is required");
-        }
-        var request = new HttpRequestMessage(HttpMethod.Put, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users/{userId}/reset-password-email");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", resetPasswordByEmailRequest.AccessToken);
+        var request = new HttpRequestMessage(HttpMethod.Put, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users/{Segment(userId)}/reset-password-email");
+        request.Headers.Authorization = await AdminAuthorizationAsync(ct);
 
         var response = await _httpClient.SendAsync(request, ct);
         if (!response.IsSuccessStatusCode)
@@ -248,24 +200,16 @@ public class KeycloakService : IKeycloakService
         }
     }
 
-    public async ValueTask ResetPasswordByEmailByUsernameAsync(string username, ResetPasswordByEmailRequest resetPasswordByEmailRequest, CancellationToken ct = default)
+    public async ValueTask ResetPasswordByEmailByUsernameAsync(string username, CancellationToken ct = default)
     {
-        if (string.IsNullOrEmpty(resetPasswordByEmailRequest.AccessToken))
-        {
-            throw new UnauthorizedAccessException("AccessToken is required");
-        }
-        var fetchUserResponse = await FetchUserAsync(new FetchUserRequest() { Username = username, AccessToken = resetPasswordByEmailRequest.AccessToken }, ct);
-        await ResetPasswordByEmailAsync(fetchUserResponse.Id, resetPasswordByEmailRequest, ct);
+        var fetchUserResponse = await FetchUserAsync(new FetchUserRequest() { Username = username }, ct);
+        await ResetPasswordByEmailAsync(fetchUserResponse.Id, ct);
     }
 
-    public async ValueTask DeleteUserAsync(string userId, DeleteUserRequest deleteUserRequest, CancellationToken ct = default)
+    public async ValueTask DeleteUserAsync(string userId, CancellationToken ct = default)
     {
-        if (string.IsNullOrEmpty(deleteUserRequest.AccessToken))
-        {
-            throw new UnauthorizedAccessException("AccessToken is required");
-        }
-        var request = new HttpRequestMessage(HttpMethod.Delete, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users/{userId}");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", deleteUserRequest.AccessToken);
+        var request = new HttpRequestMessage(HttpMethod.Delete, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users/{Segment(userId)}");
+        request.Headers.Authorization = await AdminAuthorizationAsync(ct);
 
         var response = await _httpClient.SendAsync(request, ct);
         if (!response.IsSuccessStatusCode)
@@ -275,21 +219,16 @@ public class KeycloakService : IKeycloakService
         }
     }
 
-    public async ValueTask DeleteUserByUsernameAsync(string username, DeleteUserRequest deleteUserRequest, CancellationToken ct = default)
+    public async ValueTask DeleteUserByUsernameAsync(string username, CancellationToken ct = default)
     {
-        if (string.IsNullOrEmpty(deleteUserRequest.AccessToken))
-        {
-            throw new UnauthorizedAccessException("AccessToken is required");
-        }
-        var fetchUserResponse = await FetchUserAsync(new FetchUserRequest() { Username = username, AccessToken = deleteUserRequest.AccessToken }, ct);
-        await DeleteUserAsync(fetchUserResponse.Id, deleteUserRequest, ct);
+        var fetchUserResponse = await FetchUserAsync(new FetchUserRequest() { Username = username }, ct);
+        await DeleteUserAsync(fetchUserResponse.Id, ct);
     }
 
     public async ValueTask<List<FetchRoleResponse>> FetchRolesAsync(CancellationToken ct = default)
     {
-        var tokenResponse = await AdminAccessToken(ct);
         var request = new HttpRequestMessage(HttpMethod.Get, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/roles");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokenResponse.AccessToken);
+        request.Headers.Authorization = await AdminAuthorizationAsync(ct);
 
         var response = await _httpClient.SendAsync(request, ct);
         var content = await response.Content.ReadAsStringAsync(ct);
@@ -307,12 +246,8 @@ public class KeycloakService : IKeycloakService
 
     public async ValueTask<List<FetchRoleResponse>> FetchUserRoleMappingsAsync(FetchUserRoleMappingsRequest fetchUserRoleMappingsRequest, CancellationToken ct = default)
     {
-        if (string.IsNullOrEmpty(fetchUserRoleMappingsRequest.AccessToken))
-        {
-            throw new UnauthorizedAccessException("AccessToken is required");
-        }
-        var request = new HttpRequestMessage(HttpMethod.Get, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users/{fetchUserRoleMappingsRequest.UserId}/role-mappings/realm");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", fetchUserRoleMappingsRequest.AccessToken);
+        var request = new HttpRequestMessage(HttpMethod.Get, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users/{Segment(fetchUserRoleMappingsRequest.UserId)}/role-mappings/realm");
+        request.Headers.Authorization = await AdminAuthorizationAsync(ct);
 
         var response = await _httpClient.SendAsync(request, ct);
         var content = await response.Content.ReadAsStringAsync(ct);
@@ -330,9 +265,8 @@ public class KeycloakService : IKeycloakService
 
     public async ValueTask AddUserRoleMappingAsync(string userId, List<AddUserRoleMappingsRequest> addUserRoleMappingsRequest, CancellationToken ct = default)
     {
-        var tokenResponse = await AdminAccessToken(ct);
-        var request = new HttpRequestMessage(HttpMethod.Post, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users/{userId}/role-mappings/realm");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokenResponse.AccessToken);
+        var request = new HttpRequestMessage(HttpMethod.Post, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users/{Segment(userId)}/role-mappings/realm");
+        request.Headers.Authorization = await AdminAuthorizationAsync(ct);
         request.Content = new StringContent(JsonSerializer.Serialize(addUserRoleMappingsRequest, addUserRoleMappingsRequest.GetType(), _jsonSerializerOptions), Encoding.UTF8, MediaTypeNames.Application.Json);
 
         var response = await _httpClient.SendAsync(request, ct);
@@ -345,9 +279,8 @@ public class KeycloakService : IKeycloakService
 
     public async ValueTask DeleteUserRoleMappingAsync(string userId, List<DeleteUserRoleMappingsRequest> deleteUserRoleMappingsRequest, CancellationToken ct = default)
     {
-        var tokenResponse = await AdminAccessToken(ct);
-        var request = new HttpRequestMessage(HttpMethod.Delete, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users/{userId}/role-mappings/realm");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokenResponse.AccessToken);
+        var request = new HttpRequestMessage(HttpMethod.Delete, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users/{Segment(userId)}/role-mappings/realm");
+        request.Headers.Authorization = await AdminAuthorizationAsync(ct);
         request.Content = new StringContent(JsonSerializer.Serialize(deleteUserRoleMappingsRequest, deleteUserRoleMappingsRequest.GetType(), _jsonSerializerOptions), Encoding.UTF8, MediaTypeNames.Application.Json);
 
         var response = await _httpClient.SendAsync(request, ct);
@@ -358,14 +291,10 @@ public class KeycloakService : IKeycloakService
         }
     }
 
-    public async ValueTask<List<KeycloakClientResponse>> FetchClientsAsync(FetchClientsRequest fetchClientsRequest, CancellationToken ct = default)
+    public async ValueTask<List<KeycloakClientResponse>> FetchClientsAsync(CancellationToken ct = default)
     {
-        if (string.IsNullOrEmpty(fetchClientsRequest.AccessToken))
-        {
-            throw new UnauthorizedAccessException("AccessToken is required");
-        }
         var request = new HttpRequestMessage(HttpMethod.Get, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/clients");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", fetchClientsRequest.AccessToken);
+        request.Headers.Authorization = await AdminAuthorizationAsync(ct);
 
         var response = await _httpClient.SendAsync(request, ct);
         var content = await response.Content.ReadAsStringAsync(ct);
@@ -383,12 +312,8 @@ public class KeycloakService : IKeycloakService
 
     public async ValueTask<KeycloakClientResponse> FetchClientAsync(FetchClientRequest fetchClientRequest, CancellationToken ct = default)
     {
-        if (string.IsNullOrEmpty(fetchClientRequest.AccessToken))
-        {
-            throw new UnauthorizedAccessException("AccessToken is required");
-        }
         var request = new HttpRequestMessage(HttpMethod.Get, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/clients?clientId={Uri.EscapeDataString(fetchClientRequest.ClientId)}");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", fetchClientRequest.AccessToken);
+        request.Headers.Authorization = await AdminAuthorizationAsync(ct);
 
         var response = await _httpClient.SendAsync(request, ct);
         var content = await response.Content.ReadAsStringAsync(ct);
@@ -406,12 +331,8 @@ public class KeycloakService : IKeycloakService
 
     public async ValueTask<List<FetchRoleResponse>> FetchClientRolesAsync(FetchClientRolesRequest fetchClientRolesRequest, CancellationToken ct = default)
     {
-        if (string.IsNullOrEmpty(fetchClientRolesRequest.AccessToken))
-        {
-            throw new UnauthorizedAccessException("AccessToken is required");
-        }
-        var request = new HttpRequestMessage(HttpMethod.Get, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/clients/{fetchClientRolesRequest.ClientUuid}/roles");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", fetchClientRolesRequest.AccessToken);
+        var request = new HttpRequestMessage(HttpMethod.Get, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/clients/{Segment(fetchClientRolesRequest.ClientUuid)}/roles");
+        request.Headers.Authorization = await AdminAuthorizationAsync(ct);
 
         var response = await _httpClient.SendAsync(request, ct);
         var content = await response.Content.ReadAsStringAsync(ct);
@@ -429,12 +350,8 @@ public class KeycloakService : IKeycloakService
 
     public async ValueTask<List<FetchRoleResponse>> FetchUserClientRolesAsync(FetchUserClientRolesRequest fetchUserClientRolesRequest, CancellationToken ct = default)
     {
-        if (string.IsNullOrEmpty(fetchUserClientRolesRequest.AccessToken))
-        {
-            throw new UnauthorizedAccessException("AccessToken is required");
-        }
-        var request = new HttpRequestMessage(HttpMethod.Get, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users/{fetchUserClientRolesRequest.UserId}/role-mappings/clients/{fetchUserClientRolesRequest.ClientUuid}");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", fetchUserClientRolesRequest.AccessToken);
+        var request = new HttpRequestMessage(HttpMethod.Get, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users/{Segment(fetchUserClientRolesRequest.UserId)}/role-mappings/clients/{Segment(fetchUserClientRolesRequest.ClientUuid)}");
+        request.Headers.Authorization = await AdminAuthorizationAsync(ct);
 
         var response = await _httpClient.SendAsync(request, ct);
         var content = await response.Content.ReadAsStringAsync(ct);
@@ -452,9 +369,8 @@ public class KeycloakService : IKeycloakService
 
     public async ValueTask AddUserClientRoleMappingAsync(string userId, string clientUuid, List<AddUserRoleMappingsRequest> addUserClientRoleMappingRequest, CancellationToken ct = default)
     {
-        var tokenResponse = await AdminAccessToken(ct);
-        var request = new HttpRequestMessage(HttpMethod.Post, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users/{userId}/role-mappings/clients/{clientUuid}");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokenResponse.AccessToken);
+        var request = new HttpRequestMessage(HttpMethod.Post, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users/{Segment(userId)}/role-mappings/clients/{Segment(clientUuid)}");
+        request.Headers.Authorization = await AdminAuthorizationAsync(ct);
         request.Content = new StringContent(JsonSerializer.Serialize(addUserClientRoleMappingRequest, addUserClientRoleMappingRequest.GetType(), _jsonSerializerOptions), Encoding.UTF8, MediaTypeNames.Application.Json);
 
         var response = await _httpClient.SendAsync(request, ct);
@@ -467,9 +383,8 @@ public class KeycloakService : IKeycloakService
 
     public async ValueTask DeleteUserClientRoleMappingAsync(string userId, string clientUuid, List<DeleteUserRoleMappingsRequest> deleteUserClientRoleMappingRequest, CancellationToken ct = default)
     {
-        var tokenResponse = await AdminAccessToken(ct);
-        var request = new HttpRequestMessage(HttpMethod.Delete, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users/{userId}/role-mappings/clients/{clientUuid}");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokenResponse.AccessToken);
+        var request = new HttpRequestMessage(HttpMethod.Delete, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users/{Segment(userId)}/role-mappings/clients/{Segment(clientUuid)}");
+        request.Headers.Authorization = await AdminAuthorizationAsync(ct);
         request.Content = new StringContent(JsonSerializer.Serialize(deleteUserClientRoleMappingRequest, deleteUserClientRoleMappingRequest.GetType(), _jsonSerializerOptions), Encoding.UTF8, MediaTypeNames.Application.Json);
 
         var response = await _httpClient.SendAsync(request, ct);

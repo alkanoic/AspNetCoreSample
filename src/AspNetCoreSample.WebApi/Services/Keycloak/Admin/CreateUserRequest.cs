@@ -1,7 +1,7 @@
 
 namespace AspNetCoreSample.WebApi.Services.Keycloak.Admin;
 
-public class CreateUserRequest : BaseRequest
+public class CreateUserRequest
 {
     /// <summary>
     /// ユーザー名：ログインに使用する

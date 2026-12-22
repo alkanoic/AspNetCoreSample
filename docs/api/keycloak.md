@@ -28,8 +28,8 @@ related:
 | メソッド | パス | 概要 | 認証 |
 | -------- | ---- | ---- | ---- |
 | GET | `/api/Keycloak/FetchUser` | ユーザー情報を取得 | 要（ポリシー `Admin`） |
-| POST | `/api/Keycloak/CreateUser` | ユーザーを作成する（認証済みユーザー用） | 要（ポリシー `Admin`） |
-| POST | `/api/Keycloak/CreateUserAdmin` | ユーザーを作成する（管理者権限で実行・認証不要） | 不要 |
+| POST | `/api/Keycloak/CreateUser` | ユーザーを作成する | 要（ポリシー `Admin`） |
+| POST | `/api/Keycloak/CreateUserAdmin` | ユーザーを作成する（自己登録デモ用・認証不要） | 不要 |
 | PUT | `/api/Keycloak/UpdateUser` | ユーザー情報を更新する | 要（ポリシー `Admin`） |
 | PUT | `/api/Keycloak/UpdateUserByUsername` | ユーザー名でユーザー情報を更新する | 要（ポリシー `Admin`） |
 | PUT | `/api/Keycloak/ChangePassword` | ユーザーのパスワードを変更する | 要（ポリシー `Admin`） |
@@ -70,6 +70,12 @@ POST /api/Keycloak/CreateUser
 ## サービス実装
 
 `IKeycloakService` / `KeycloakService` (`src/AspNetCoreSample.WebApi/Services/Keycloak/Admin/KeycloakService.cs`) が実際の Keycloak Admin REST API との通信を担当します。
+
+Keycloak の呼び出しには、どの操作でも `KeycloakOptions` の管理者（`AdminUserName`）のトークンを使います。Keycloak 26.8 の Admin API は、`test-client` が発行した利用者のトークンを受け付けないためです。
+
+- 呼び出し元の権限は、WebApi の `Admin` ポリシーだけで確認する。
+- Keycloak の監査ログに残る操作者は、呼び出し元の利用者ではなく管理者になる。
+- `ResetPasswordByEmail` と `ResetPasswordByEmailByUsername` は、対象レルムにメールサーバーの設定がないと 400 を返す。
 
 ### 設定
 

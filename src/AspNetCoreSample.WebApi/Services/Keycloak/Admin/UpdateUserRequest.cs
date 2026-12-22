@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace AspNetCoreSample.WebApi.Services.Keycloak.Admin;
 
-public class UpdateUserRequest : BaseRequest
+public class UpdateUserRequest
 {
     /// <summary>
     /// 名前

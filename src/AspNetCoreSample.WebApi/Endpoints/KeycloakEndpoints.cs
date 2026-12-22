@@ -12,7 +12,7 @@ namespace AspNetCoreSample.WebApi.Endpoints;
 
 /// <summary>
 /// Keycloak 管理系エンドポイント（/api/Keycloak、既定で <see cref="AdminPolicy"/> ポリシー必須）。
-/// ロールの付与などはサーバーの管理者トークンで Keycloak を呼ぶため、呼び出し元の権限をここで確認する。
+/// どの操作もサーバーの管理者トークンで Keycloak を呼ぶため、呼び出し元の権限をここで確認する。
 /// 例外は CreateUserAdmin だけで、MVC の自己登録デモ（KeycloakUser 画面）から匿名で呼ばれる
 /// </summary>
 public static class KeycloakEndpoints
@@ -104,16 +104,11 @@ public static class KeycloakEndpoints
         }
     }
 
-    private static string GetAccessToken(HttpContext context)
-    {
-        return context.Request.Headers.Authorization.ToString().Replace("Bearer ", "");
-    }
-
     /// <summary>ユーザー情報を取得</summary>
     /// <param name="username">ユーザー名</param>
     /// <returns>成功時は 200。入力不正は 400、認証エラーは 401、その他は 500</returns>
     internal static Task<Results<Ok<FetchUserResponse>, BadRequest<WebApiFailResponse>, UnauthorizedHttpResult, InternalServerError<WebApiFailResponse>>> FetchUser(
-        string username, HttpContext context,
+        string username,
         IKeycloakService keycloak,
         IValidator<FetchUserInput> validator,
         ILogger<KeycloakEndpointsMarker> logger,
@@ -121,12 +116,12 @@ public static class KeycloakEndpoints
     {
         return ValidateAndRun(new FetchUserInput { Username = username }, validator, logger, async () =>
         {
-            var request = new FetchUserRequest { AccessToken = GetAccessToken(context), Username = username };
+            var request = new FetchUserRequest { Username = username };
             return TypedResults.Ok(await keycloak.FetchUserAsync(request, ct));
         }, ct);
     }
 
-    /// <summary>ユーザーを作成する（認証済みユーザー用）</summary>
+    /// <summary>ユーザーを作成する</summary>
     /// <param name="input">ユーザー情報</param>
     /// <returns>成功時は 200。入力不正は 400、認証エラーは 401、その他は 500</returns>
     internal static Task<Results<Ok<CreateUserResponse>, BadRequest<WebApiFailResponse>, UnauthorizedHttpResult, InternalServerError<WebApiFailResponse>>> CreateUser(
@@ -151,7 +146,7 @@ public static class KeycloakEndpoints
         }, ct);
     }
 
-    /// <summary>ユーザーを作成する（管理者権限で実行・認証不要）</summary>
+    /// <summary>ユーザーを作成する（自己登録デモ用・認証不要）</summary>
     /// <param name="input">ユーザー情報</param>
     /// <returns>成功時は 200。入力不正は 400、認証エラーは 401、その他は 500</returns>
     internal static Task<Results<Ok<CreateUserResponse>, BadRequest<WebApiFailResponse>, UnauthorizedHttpResult, InternalServerError<WebApiFailResponse>>> CreateUserAdmin(
@@ -161,22 +156,7 @@ public static class KeycloakEndpoints
         ILogger<KeycloakEndpointsMarker> logger,
         CancellationToken ct)
     {
-        return ValidateAndRun(input, validator, logger, async () =>
-        {
-            // 管理者トークンを取得してユーザー作成
-            var adminToken = await keycloak.GetAdminAccessTokenAsync(ct);
-            var response = await keycloak.CreateUserWithTokenAsync(new CreateUserRequest
-            {
-                Username = input.Username,
-                FirstName = input.FirstName,
-                LastName = input.LastName,
-                Email = input.Email,
-                Enabled = true,
-                Credentials = [new Credential(input.Password)],
-                Attributes = input.Attributes
-            }, adminToken.AccessToken, ct);
-            return TypedResults.Ok(response);
-        }, ct);
+        return CreateUser(input, keycloak, validator, logger, ct);
     }
 
     /// <summary>ユーザー情報を更新する</summary>
@@ -283,7 +263,7 @@ public static class KeycloakEndpoints
     {
         return ValidateAndRun(input, validator, logger, async () =>
         {
-            await keycloak.ResetPasswordByEmailAsync(input.UserId, new ResetPasswordByEmailRequest(), ct);
+            await keycloak.ResetPasswordByEmailAsync(input.UserId, ct);
             return TypedResults.Ok();
         }, ct);
     }
@@ -300,7 +280,7 @@ public static class KeycloakEndpoints
     {
         return ValidateAndRun(input, validator, logger, async () =>
         {
-            await keycloak.ResetPasswordByEmailByUsernameAsync(input.Username, new ResetPasswordByEmailRequest(), ct);
+            await keycloak.ResetPasswordByEmailByUsernameAsync(input.Username, ct);
             return TypedResults.Ok();
         }, ct);
     }
@@ -317,7 +297,7 @@ public static class KeycloakEndpoints
     {
         return ValidateAndRun(new DeleteUserInput { UserId = userId }, validator, logger, async () =>
         {
-            await keycloak.DeleteUserAsync(userId, new DeleteUserRequest(), ct);
+            await keycloak.DeleteUserAsync(userId, ct);
             return TypedResults.Ok();
         }, ct);
     }
@@ -334,7 +314,7 @@ public static class KeycloakEndpoints
     {
         return ValidateAndRun(new DeleteUserByUsernameInput { Username = username }, validator, logger, async () =>
         {
-            await keycloak.DeleteUserByUsernameAsync(username, new DeleteUserRequest(), ct);
+            await keycloak.DeleteUserByUsernameAsync(username, ct);
             return TypedResults.Ok();
         }, ct);
     }
@@ -412,15 +392,13 @@ public static class KeycloakEndpoints
     /// <summary>Client一覧を取得する</summary>
     /// <returns>成功時は 200。入力不正は 400、認証エラーは 401、その他は 500</returns>
     internal static Task<Results<Ok<List<KeycloakClientResponse>>, BadRequest<WebApiFailResponse>, UnauthorizedHttpResult, InternalServerError<WebApiFailResponse>>> FetchClients(
-        HttpContext context,
         IKeycloakService keycloak,
         ILogger<KeycloakEndpointsMarker> logger,
         CancellationToken ct)
     {
         return Run(logger, async () =>
         {
-            var request = new FetchClientsRequest { AccessToken = GetAccessToken(context) };
-            return TypedResults.Ok(await keycloak.FetchClientsAsync(request, ct));
+            return TypedResults.Ok(await keycloak.FetchClientsAsync(ct));
         });
     }
 
@@ -428,7 +406,7 @@ public static class KeycloakEndpoints
     /// <param name="clientId">ClientId</param>
     /// <returns>成功時は 200。入力不正は 400、認証エラーは 401、その他は 500</returns>
     internal static Task<Results<Ok<KeycloakClientResponse>, BadRequest<WebApiFailResponse>, UnauthorizedHttpResult, InternalServerError<WebApiFailResponse>>> FetchClient(
-        string clientId, HttpContext context,
+        string clientId,
         IKeycloakService keycloak,
         IValidator<FetchClientInput> validator,
         ILogger<KeycloakEndpointsMarker> logger,
@@ -436,7 +414,7 @@ public static class KeycloakEndpoints
     {
         return ValidateAndRun(new FetchClientInput { ClientId = clientId }, validator, logger, async () =>
         {
-            var request = new FetchClientRequest { AccessToken = GetAccessToken(context), ClientId = clientId };
+            var request = new FetchClientRequest { ClientId = clientId };
             return TypedResults.Ok(await keycloak.FetchClientAsync(request, ct));
         }, ct);
     }
@@ -445,7 +423,7 @@ public static class KeycloakEndpoints
     /// <param name="clientUuid">ClientのUUID</param>
     /// <returns>成功時は 200。入力不正は 400、認証エラーは 401、その他は 500</returns>
     internal static Task<Results<Ok<List<FetchRoleResponse>>, BadRequest<WebApiFailResponse>, UnauthorizedHttpResult, InternalServerError<WebApiFailResponse>>> FetchClientRoles(
-        string clientUuid, HttpContext context,
+        string clientUuid,
         IKeycloakService keycloak,
         IValidator<FetchClientRolesInput> validator,
         ILogger<KeycloakEndpointsMarker> logger,
@@ -453,7 +431,7 @@ public static class KeycloakEndpoints
     {
         return ValidateAndRun(new FetchClientRolesInput { ClientUuid = clientUuid }, validator, logger, async () =>
         {
-            var request = new FetchClientRolesRequest { AccessToken = GetAccessToken(context), ClientUuid = clientUuid };
+            var request = new FetchClientRolesRequest { ClientUuid = clientUuid };
             return TypedResults.Ok(await keycloak.FetchClientRolesAsync(request, ct));
         }, ct);
     }
@@ -463,7 +441,7 @@ public static class KeycloakEndpoints
     /// <param name="clientUuid">ClientのUUID</param>
     /// <returns>成功時は 200。入力不正は 400、認証エラーは 401、その他は 500</returns>
     internal static Task<Results<Ok<List<FetchRoleResponse>>, BadRequest<WebApiFailResponse>, UnauthorizedHttpResult, InternalServerError<WebApiFailResponse>>> FetchUserClientRoles(
-        string userId, string clientUuid, HttpContext context,
+        string userId, string clientUuid,
         IKeycloakService keycloak,
         IValidator<FetchUserClientRolesInput> validator,
         ILogger<KeycloakEndpointsMarker> logger,
@@ -473,7 +451,6 @@ public static class KeycloakEndpoints
         {
             var request = new FetchUserClientRolesRequest
             {
-                AccessToken = GetAccessToken(context),
                 UserId = userId,
                 ClientUuid = clientUuid
             };
