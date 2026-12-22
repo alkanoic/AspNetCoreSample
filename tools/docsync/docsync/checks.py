@@ -17,6 +17,7 @@ from .definitions import (
     valid_identifier,
 )
 from .openitems import OPEN_ID, check_open_items, parse_open_items
+from .decisions import error_codes, format_row, parse_decision_tables, parse_test_cases
 from .parser import (
     AggregateDoc,
     ERROR_CODE,
@@ -419,28 +420,42 @@ def check_screens_impl(screens: list[ScreenDoc], screen_root: Path) -> list[Issu
     return issues
 
 
-def _defined_decision_tables(aggregate: AggregateDoc) -> set[str]:
-    return {
-        match.group(1)
-        for line in aggregate.text.splitlines()
-        if (match := DT_DEFINITION.match(line))
-    }
-
-
 def check_tests(aggregates: list[AggregateDoc], test_root: Path) -> list[Issue]:
-    """設計書のディシジョンテーブル(DT-xxx)が、テストコードから参照されていることを検査する。"""
-    test_text = "\n".join(
-        path.read_text(encoding="utf-8", errors="ignore") for path in sorted(test_root.rglob("*.cs"))
-    )
-    referenced = set(DT_ID.findall(test_text))
+    """設計書の判定表(DT-xxx)の行ごとに、テストケースがあることを検査する。"""
+    cases = [
+        case
+        for path in sorted(test_root.rglob("*.cs"))
+        for case in parse_test_cases(path, path.read_text(encoding="utf-8", errors="ignore"))
+    ]
     issues: list[Issue] = []
+    defined: dict[str, list[tuple[str, ...]]] = {}
     for aggregate in aggregates:
+        tables = parse_decision_tables(aggregate.text)
+        defined.update(tables)
         if aggregate.meta.get("code-status") == "planned":
             continue  # 未実装の塊はテストもない
-        issues.extend(
-            Issue(aggregate.path, f"ディシジョンテーブルがテストから参照されていません: {dt_id}")
-            for dt_id in sorted(_defined_decision_tables(aggregate) - referenced)
-        )
+        for dt_id, rows in tables.items():
+            if not rows:
+                issues.append(Issue(aggregate.path, f"判定表に行がありません: {dt_id}"))
+            covered = {case.row for case in cases if case.dt_id == dt_id}
+            issues.extend(
+                Issue(aggregate.path, f"判定表の行に対応するテストがありません: {format_row(dt_id, row)}")
+                for row in rows
+                if row not in covered
+            )
+    for case in cases:
+        comment = f"{case.line} 行目: {format_row(case.dt_id, case.row)}"
+        if case.row not in defined.get(case.dt_id, []):
+            issues.append(Issue(case.path, f"テストに書かれた行が判定表にありません: {comment}"))
+        elif case.body is None:
+            issues.append(Issue(case.path, f"判定表の行のコメントは、[Fact] / [Theory] / [InlineData] の直前に書いてください: {comment}"))
+        elif case.skipped:
+            issues.append(Issue(case.path, f"判定表の行のテストがスキップされています: {comment}"))
+        else:
+            issues.extend(
+                Issue(case.path, f"テストが判定表の結果を確かめていません({code}): {comment}")
+                for code in sorted(error_codes(" ".join(case.row)) - error_codes(case.body))
+            )
     return issues
 
 

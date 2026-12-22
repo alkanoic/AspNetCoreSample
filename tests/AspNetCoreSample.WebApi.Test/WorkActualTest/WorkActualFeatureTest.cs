@@ -90,6 +90,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
     }
 
     // DT-WRK-101 差異区分の判定(予定は 9-12 / 13-18 の計 8 時間)
+    // DT-WRK-101: N | - | 予定外
     [Fact]
     public async Task DT_WRK_101_予定なしは予定外()
     {
@@ -100,6 +101,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         Assert.Null(saved.WorkScheduleId);
     }
 
+    // DT-WRK-101: N | - | 予定外
     [Fact]
     public async Task DT_WRK_101_下書きの予定は対象にならず予定外()
     {
@@ -113,9 +115,13 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
     }
 
     [Theory]
+    // DT-WRK-101: Y | 一致 | なし
     [InlineData(9, 12, 13, 18, WorkActualDifferenceType.None)]
+    // DT-WRK-101: Y | 実績が長い | 超過
     [InlineData(9, 12, 13, 19, WorkActualDifferenceType.Over)]
+    // DT-WRK-101: Y | 実績が短い | 不足
     [InlineData(9, 12, 13, 17, WorkActualDifferenceType.Insufficient)]
+    // DT-WRK-101: Y | 時間帯のずれのみ(総時間同じ) | 時間帯差異
     [InlineData(10, 13, 14, 19, WorkActualDifferenceType.TimeSlotShift)]
     public async Task DT_WRK_101_予定ありの差異区分(int s1, int e1, int s2, int e2, string expected)
     {
@@ -190,7 +196,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         await Assert.ThrowsAsync<WorkActualNotFoundException>(() => ChangeActualAsync(int.MaxValue, 1, ActualMorning));
     }
 
-    // DT-WRK-102 確定可否
+    // DT-WRK-102: 入力中 | Y | 予定外・超過 | あり | 可 | -
     [Fact]
     public async Task DT_WRK_102_予定外は理由があれば確定できる()
     {
@@ -206,6 +212,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         Assert.Equal(2, saved.RowVersion);
     }
 
+    // DT-WRK-102: 入力中 | Y | 予定外・超過 | なし | 不可 | WRK-E113
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -217,6 +224,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         await AssertSingleErrorAsync("WRK-E113", () => ConfirmActualAsync(id, 1, reason));
     }
 
+    // DT-WRK-102: 入力中 | Y | 予定外・超過 | なし | 不可 | WRK-E113
     [Fact]
     public async Task DT_WRK_102_超過は理由なしだとWRK_E113()
     {
@@ -227,6 +235,23 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         await AssertSingleErrorAsync("WRK-E113", () => ConfirmActualAsync(id, 1));
     }
 
+    // DT-WRK-102: 入力中 | Y | 予定外・超過 | あり | 可 | -
+    [Fact]
+    public async Task DT_WRK_102_超過は理由があれば確定できる()
+    {
+        var employeeId = await CreateEmployeeAsync();
+        await CreateConfirmedScheduleAsync(employeeId, Date);
+        var id = await RegisterActualAsync(employeeId, Date, ActualMorning, new WorkActualDetailInput(new TimeOnly(13, 0), new TimeOnly(20, 0)));
+
+        await ConfirmActualAsync(id, 1, "残業");
+
+        var saved = await LoadActualAsync(id);
+        Assert.Equal(WorkActualDifferenceType.Over, saved.DifferenceType);
+        Assert.Equal(WorkActualStatus.Confirmed, saved.Status);
+        Assert.Equal("残業", saved.Reason);
+    }
+
+    // DT-WRK-102: 入力中 | Y | なし・不足・時間帯差異 | - | 可 | -
     [Theory]
     [InlineData(9, 12, 13, 18)] // なし
     [InlineData(9, 12, 13, 17)] // 不足
@@ -248,6 +273,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         Assert.Null(saved.Reason);
     }
 
+    // DT-WRK-102: 入力中 | N | - | - | 不可 | WRK-E112
     [Fact]
     public async Task DT_WRK_102_明細なしはWRK_E112()
     {
@@ -256,6 +282,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         await AssertSingleErrorAsync("WRK-E112", () => ConfirmActualAsync(id, 1, "理由"));
     }
 
+    // DT-WRK-102: 確定 | - | - | - | 不可 | WRK-E114
     [Fact]
     public async Task DT_WRK_102_確定済みはWRK_E114()
     {
