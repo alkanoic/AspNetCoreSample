@@ -241,6 +241,8 @@ protected override void ConfigureWebHost(IWebHostBuilder builder)
 
 #### 1-5. Kestrel で実ポートにも公開する（任意）
 
+<!-- identifiers:ignore TestServer -->
+
 `WebApplicationFactory` の既定はメモリー上の `TestServer` で、実ポートは開きません。SignalR の実接続や、後述の Playwright のように外部プロセスからアクセスする場合は、`CreateHost` をオーバーライドして Kestrel ホストも起動し、実際の URL を `HostUrl` として公開します。
 
 ```csharp
@@ -423,6 +425,8 @@ bash tests/AspNetCoreSample.Spa.Test/install-playwright.sh
 ```
 
 #### 3-2. WebAPI と SPA をまとめて起動する
+
+<!-- identifiers:ignore .output/server/index.mjs -->
 
 `SpaTestFixture`（`IAsyncLifetime`）が、WebApi.Test と同じ `WebApplicationFactoryFixture<Program>` で PostgreSQL・Keycloak・Kestrel を起動します。`CreateDefaultClient()` で `HostUrl` を確定させた後、子プロセスで `pnpm build` を実行し、`node .output/server/index.mjs` で本番サーバーを起動します。dev サーバーは初回アクセス時に Vite の依存関係を最適化してページを再読み込みするため、ログイン中のリクエストが中断されます。テストではビルド済みの成果物を配信します。`HOST=0.0.0.0` で待ち受け、ブラウザーが `localhost` を IPv4 / IPv6 のどちらで解決しても接続できるようにします。
 

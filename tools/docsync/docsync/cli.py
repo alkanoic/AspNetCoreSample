@@ -8,6 +8,7 @@ import sys
 
 from .apilist import check_api_paths, expand_api_lists, load_operations
 from .generate import generated_files
+from .identifiers import check_identifiers, load_index
 from .checks import Issue, check_code_root, check_docs, check_er, check_screens_impl, check_tests, expand_screen
 from .openitems import count_open, expand_index
 from .parser import ParseError, load_docs
@@ -48,6 +49,10 @@ def _build_parser() -> argparse.ArgumentParser:
     api_list.add_argument("--openapi", type=Path, required=True, help="OpenAPI 定義 (例: src/AspNetCoreSample.WebApi/OpenAPI/swagger.json)")
     api_list.add_argument("--docs-root", type=Path, default=REPO_ROOT / "docs", help="文書のルート")
     api_list.add_argument("--check", action="store_true", help="書き換えずに一覧が最新かだけを確認します")
+
+    identifiers = subparsers.add_parser("identifiers", help="文書に書かれたコードの識別子とパスが、リポジトリに実在することを検査します")
+    identifiers.add_argument("--root", type=Path, default=REPO_ROOT, help="リポジトリのルート")
+    identifiers.add_argument("targets", type=Path, nargs="+", help="検査する文書かフォルダ (例: docs AGENTS.md)")
 
     check = subparsers.add_parser("check", help="設計書の整合性を検査します")
     check.add_argument("--docs", type=Path, default=DEFAULT_DOCS, help="設計書ルート")
@@ -141,6 +146,22 @@ def _run_api_list(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_identifiers(args: argparse.Namespace) -> int:
+    missing = [target for target in args.targets if not target.exists()]
+    if missing:
+        print(f"検査する文書がありません: {', '.join(map(str, missing))}", file=sys.stderr)
+        return 2
+    index = load_index(args.root)
+    documents = [path for target in args.targets for path in (sorted(target.rglob("*.md")) if target.is_dir() else [target])]
+    issues = [issue for path in documents for issue in check_identifiers(path, path.read_text(encoding="utf-8"), index)]
+    for issue in issues:
+        print(issue, file=sys.stderr)
+    if issues:
+        return 1
+    print(f"identifiers and paths in {len(documents)} document(s) exist in the source")
+    return 0
+
+
 def _run_check(args: argparse.Namespace) -> int:
     aggregates, screens = load_docs(args.docs)
     issues = check_docs(aggregates, screens)
@@ -178,6 +199,8 @@ def main(argv: list[str] | None = None) -> int:
             return _run_generate(args)
         if args.command == "api-list":
             return _run_api_list(args)
+        if args.command == "identifiers":
+            return _run_identifiers(args)
         return _run_check(args)
     except ParseError as error:
         print(f"parse error: {error}", file=sys.stderr)

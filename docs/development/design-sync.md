@@ -44,6 +44,9 @@ bash tools/docsync/run.sh generate --check --code-root src/AspNetCoreSample.WebA
 # OpenAPI 定義から文書の API 一覧を生成する（--check を付けると確認だけ）
 bash tools/docsync/run.sh api-list --openapi src/AspNetCoreSample.WebApi/OpenAPI/swagger.json
 
+# 文書に書いたコードの識別子とパスが実在するかを検査する
+bash tools/docsync/run.sh identifiers docs AGENTS.md README.md
+
 # 設計書の整合性を検査する（設計書だけ）
 bash tools/docsync/run.sh check
 
@@ -143,6 +146,25 @@ DocSync の `--test-root` は、DT の ID がテストコードに書かれて�
 
 `--screen-root` は、画面設計書（`SCR-xxx-nnn`）の画面 ID が、指定フォルダ配下の `.vue` / `.ts` / `.cs` / `.cshtml` / `.razor` にコメントなどで書かれていることを確認します。逆に、設計書にない画面 ID を実装が参照していてもエラーです。実装前の画面は、画面設計書の front matter に `code-status: planned` を書くと省けます。
 
+### 文書の識別子とパスの検査
+
+`identifiers` は、設計書に限らず `docs/` 全体と `AGENTS.md`・`README.md` を対象に、バッククォートで囲んだ名前がリポジトリに実在することを確認します。クラスやファイルを改名・削除したときに、文書の直し忘れを検出します。
+
+| 対象 | 照合する内容 |
+| ---- | ------------ |
+| 識別子 | 語が 2 つ以上つながった PascalCase の名前が、ソースのどこかに書かれている |
+| パス | リポジトリ直下のフォルダから始まるパスと、ソースの拡張子を持つファイル名が実在する。`*` や `{ts,vue}` も使える |
+
+次のものは検査しません。
+
+- コードブロックの中
+- 1 語だけの名前と、キャメルケースの名前
+- `<機能>Endpoints.cs` や `AGG-xxx-nnn_名前.md` のような書式
+
+名前がソースのどこかにあれば通ります。別のクラスに同じ名前があると、ずれを見逃します。
+
+.NET の型やビルド結果など、リポジトリにない名前を書くときは、その文書に `<!-- identifiers:ignore 名前 -->` の行を書いて除外します。空白で区切ると複数書けます。不要になった除外はエラーになります。
+
 ## テストの検査
 
 DocSync 以外のテストは xunit で、設計書を実際に読み取って検査します。
@@ -167,6 +189,7 @@ DocSync 以外のテストは xunit で、設計書を実際に読み取って�
 | `権限ポリシーが設計書とコードで異なります` | 権限の表とエンドポイントをそろえる。コードでは文字列ではなく、生成した `*Policies` の定数を指定する |
 | `API が OpenAPI 定義にありません` | 文書の API のメソッドかパスが誤っている。大文字と小文字も確認する |
 | `API 一覧が最新ではありません` | `docsync api-list` を実行する |
+| `識別子がソースにありません` / `パスがリポジトリにありません` | 改名や削除に文書が追従していない。文書を現在の名前に直す。リポジトリにない正しい名前なら `identifiers:ignore` で除外する |
 | `画面の実装がありません` | 画面を実装したソースに、`<!-- SCR-xxx-nnn -->` や `// SCR-xxx-nnn` のようにコメントで画面 ID を書く |
 | `ディシジョンテーブルがテストから参照されていません` | その DT のテストを追加し、DT の ID をコメントに書く |
 | `ER に存在しないテーブルです` | 設計書のテーブル名が `er.a5er` にない。ER を更新する（`sqldef.sh` の運用に従う） |

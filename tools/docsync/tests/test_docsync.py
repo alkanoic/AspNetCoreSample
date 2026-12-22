@@ -19,6 +19,7 @@ from docsync.checks import (  # noqa: E402
 from docsync.apilist import check_api_paths, expand_api_lists, load_operations  # noqa: E402
 from docsync.cli import main as docsync_main  # noqa: E402
 from docsync.generate import generated_files  # noqa: E402
+from docsync.identifiers import build_index, check_identifiers  # noqa: E402
 from docsync.openitems import count_open, expand_operations, parse_open_items  # noqa: E402
 from docsync.parser import load_docs  # noqa: E402
 
@@ -523,6 +524,57 @@ class ApiListTest(unittest.TestCase):
             self.assertEqual(1, self._main(Path(temp_dir), "--check"))
             self.assertEqual(0, self._main(Path(temp_dir)))
             self.assertEqual(0, self._main(Path(temp_dir), "--check"))
+
+
+class IdentifierTest(unittest.TestCase):
+    """文書に書かれたコードの識別子とパスの照合。"""
+
+    INDEX = build_index({
+        "src/App/Endpoints/TokenEndpoints.cs": "class TokenEndpoints { void MapTokenEndpoints() {} }",
+        "src/App/app/page.vue": "",
+        "docs/old.md": "`RemovedService`",
+        "tools/docsync/tests/test_docsync.py": "FixtureOnlyName",
+    })
+
+    def _messages(self, text: str) -> list[str]:
+        return [issue.message for issue in check_identifiers(Path("doc.md"), text, self.INDEX)]
+
+    def test_committed_docs_match_the_source(self) -> None:
+        targets = [str(REPO_ROOT / name) for name in ("docs", "AGENTS.md", "README.md")]
+        self.assertEqual(0, docsync_main(["identifiers", *targets]))
+
+    def test_existing_names_and_formats_are_accepted(self) -> None:
+        for line in (
+            "`TokenEndpoints` と `app.MapTokenEndpoints()`",
+            "`src/App/Endpoints/` と `Endpoints/TokenEndpoints.cs`",
+            "`dotnet test src/App`",
+            "`src/**` と `app/**/*.{ts,vue}` と `*.cs`",
+            "`<機能>EndpointsTest` と `Features/<code>/Foo.cs` と `docs/AGG-xxx-nnn_名前.md`",
+            "`/OldPage` と `https://OldSite.example.com/a.cs` と `azure/webapps-deploy@v2`",
+            "バッククォートのない RemovedService",
+            "```csharp\n// `RemovedService`\n```",
+        ):
+            with self.subTest(line):
+                self.assertEqual([], self._messages(line))
+
+    def test_missing_names_are_reported(self) -> None:
+        for line, name in (
+            ("`RemovedService`", "RemovedService"),
+            ("`FixtureOnlyName`", "FixtureOnlyName"),
+            ("`IOptions<RemovedOptions>`", "RemovedOptions"),
+            ("`src/Removed/`", "src/Removed/"),
+            ("`dotnet run --project src/Removed`", "src/Removed"),
+            ("`RemovedEndpoints.cs`", "RemovedEndpoints.cs"),
+            ("`src/App/*.sh`", "src/App/*.sh"),
+            ("```text\n```\n`RemovedService`", "RemovedService"),
+        ):
+            with self.subTest(line):
+                self.assertTrue(any(m.endswith(": " + name) for m in self._messages(line)))
+
+    def test_ignore_marker_excludes_names_and_must_be_used(self) -> None:
+        marker = "<!-- identifiers:ignore TestServer bin/app.js -->\n"
+        self.assertEqual([], self._messages(marker + "`TestServer` と `bin/app.js`"))
+        self.assertEqual(["1 行目の identifiers:ignore は不要です: bin/app.js"], self._messages(marker + "`TestServer`"))
 
 
 class ScreenImplTest(unittest.TestCase):
