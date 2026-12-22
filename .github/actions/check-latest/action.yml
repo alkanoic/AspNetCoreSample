@@ -1,0 +1,21 @@
+name: 最新のコミットかを確認する
+description: 実行中のコミットがブランチの最新かを確認する。main の実行は並列で、遅れた古い実行が新しい版を上書きしないよう、デプロイの直前に使う
+
+outputs:
+  is-latest:
+    description: ブランチの最新なら true、より新しいコミットがあれば false
+    value: ${{ steps.check.outputs.is-latest }}
+
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      run: |
+        LATEST="$(git ls-remote --exit-code origin "$GITHUB_REF" | cut -f1)"
+        if [ "$LATEST" = "$GITHUB_SHA" ]; then
+          echo "is-latest=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "is-latest=false" >> "$GITHUB_OUTPUT"
+          echo "::warning::新しいコミット $LATEST があるため、$GITHUB_SHA のデプロイを省略します"
+        fi
