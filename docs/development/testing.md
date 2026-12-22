@@ -206,6 +206,22 @@ public override async ValueTask DisposeAsync()
 }
 ```
 
+#### Keycloak をテスト全体で共有する
+
+Keycloak は起動が重いため、`AspNetCoreSample.WebApi.Test` では上の例から Keycloak を切り出し、`KeycloakFixture` がテスト全体で 1 つだけ起動します。
+
+```csharp
+[assembly: AssemblyFixture(typeof(KeycloakFixture))]
+
+public WebApplicationFactoryFixture(KeycloakFixture keycloak) // xunit がアセンブリフィクスチャを渡す
+
+await Task.WhenAll(_keycloak.EnsureStartedAsync(), _postgresqlContainer.StartAsync());
+```
+
+- 最初に必要になった時点で起動するため、Keycloak を使わないテストだけなら起動を待たない
+- テストで既存のユーザーやロールを変更しない。ほかのクラスのテストに影響するため、必要なら専用のユーザーを作る
+- PostgreSQL はテストがデータを書き換えるため、クラスごとに起動する
+
 #### 1-4. アプリの設定をコンテナへ向ける
 
 `ConfigureWebHost` をオーバーライドし、アプリの接続文字列や Keycloak の URL を起動済みのコンテナへ差し替えます。環境変数による上書きはほかのテストに影響するため、`UseSetting`（メモリー上の設定）を使います。

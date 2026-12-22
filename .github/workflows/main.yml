@@ -2,6 +2,11 @@ name: Build and deploy ASP.Net Core app to Azure Web App
 
 on: push
 
+# 作業ブランチでは、新しい push があれば古い実行を止める。main はデプロイを途中で止めないよう、実行ごとに別グループにする
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
 env:
   MVC_APP_LOCATION: "src/AspNetCoreSample.Mvc"
   MVC_AZURE_WEBAPP_NAME: "WebSampleApp2024" # Azure Web Appの名前
@@ -89,7 +94,12 @@ jobs:
 
       - name: markdownlint check (changed files)
         run: |
-          BASE="${{ github.event.before }}"
+          # 作業ブランチでは、途中で止めた実行の変更も漏らさないよう main との差分を見る
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            BASE="${{ github.event.before }}"
+          else
+            BASE="$(git merge-base origin/main HEAD)"
+          fi
           if [[ "$BASE" =~ ^0+$ || -z "$BASE" ]]; then
             BASE="$(git rev-parse HEAD~1 2>/dev/null || echo HEAD)"
           fi
@@ -103,7 +113,12 @@ jobs:
 
       - name: textlint check (changed Japanese markdown)
         run: |
-          BASE="${{ github.event.before }}"
+          # 作業ブランチでは、途中で止めた実行の変更も漏らさないよう main との差分を見る
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            BASE="${{ github.event.before }}"
+          else
+            BASE="$(git merge-base origin/main HEAD)"
+          fi
           if [[ "$BASE" =~ ^0+$ || -z "$BASE" ]]; then
             BASE="$(git rev-parse HEAD~1 2>/dev/null || echo HEAD)"
           fi
@@ -140,7 +155,7 @@ jobs:
         working-directory: ${{ env.TESTS_DB_LOCATION }}
 
       - name: DbContainer Run tests with coverage
-        run: dotnet test --configuration Release
+        run: dotnet test --no-build --configuration Release
         working-directory: ${{ env.TESTS_DB_LOCATION }}
 
       - name: Upload coverage artifact
@@ -167,7 +182,7 @@ jobs:
         working-directory: ${{ env.TESTS_WEBAPI_LOCATION }}
 
       - name: WebApi Run tests with coverage
-        run: dotnet test --configuration Release
+        run: dotnet test --no-build --configuration Release
         working-directory: ${{ env.TESTS_WEBAPI_LOCATION }}
 
       - name: Upload coverage artifact
@@ -194,7 +209,7 @@ jobs:
         working-directory: ${{ env.TESTS_MVC_LOCATION }}
 
       - name: Mvc Run tests with coverage
-        run: dotnet test --configuration Release --filter "FullyQualifiedName!~MvcInProcessTest"
+        run: dotnet test --no-build --configuration Release --filter "FullyQualifiedName!~MvcInProcessTest"
         working-directory: ${{ env.TESTS_MVC_LOCATION }}
 
       - name: Upload coverage artifact
@@ -205,9 +220,40 @@ jobs:
           path: ${{ env.TESTS_MVC_LOCATION }}/TestResults/coverage.cobertura.xml
           retention-days: 1
 
-  playwright_test:
+  # Playwright のテストは時間がかかるため、対象ごとに分けて並列に実行する。ブラウザーは使う Chromium だけを入れる
+  playwright_mvc_test:
     runs-on: ubuntu-latest
-    needs: [dbcontainer_test, webapi_test, grpc_test, datamodel_test]
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up .NET Core
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Mvc Build with dotnet
+        run: dotnet build --configuration Release --framework net10.0
+        working-directory: ${{ env.TESTS_MVC_LOCATION }}
+
+      - name: playwright install for mvc
+        run: pwsh bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+        working-directory: ${{ env.TESTS_MVC_LOCATION }}
+
+      - name: Mvc Playwright tests
+        run: dotnet test --no-build --configuration Release --filter "FullyQualifiedName~MvcInProcessTest"
+        working-directory: ${{ env.TESTS_MVC_LOCATION }}
+
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: coverage-playwright-mvc
+          path: ${{ env.TESTS_MVC_LOCATION }}/TestResults/coverage.cobertura.xml
+          retention-days: 1
+
+  playwright_mvc_container_test:
+    runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v5
@@ -221,29 +267,36 @@ jobs:
         run: bash create_certificate.sh
         working-directory: ${{ env.TESTS_MVC_CONTAINER_LOCATION }}
 
-      - name: Mvc Build with dotnet
-        run: dotnet build --configuration Release --framework net10.0
-        working-directory: ${{ env.TESTS_MVC_LOCATION }}
-
       - name: Mvc Container Build with dotnet
         run: dotnet build --configuration Release --framework net10.0
         working-directory: ${{ env.TESTS_MVC_CONTAINER_LOCATION }}
 
-      - name: playwright install for mvc
-        run: pwsh bin/Release/net10.0/playwright.ps1 install --with-deps
-        working-directory: ${{ env.TESTS_MVC_LOCATION }}
-
       - name: playwright install for mvc container
-        run: pwsh bin/Release/net10.0/playwright.ps1 install --with-deps
+        run: pwsh bin/Release/net10.0/playwright.ps1 install --with-deps chromium
         working-directory: ${{ env.TESTS_MVC_CONTAINER_LOCATION }}
-
-      - name: Mvc Playwright tests
-        run: dotnet test --configuration Release --filter "FullyQualifiedName~MvcInProcessTest"
-        working-directory: ${{ env.TESTS_MVC_LOCATION }}
 
       - name: Mvc Container Playwright tests
-        run: dotnet test --configuration Release
+        run: dotnet test --no-build --configuration Release
         working-directory: ${{ env.TESTS_MVC_CONTAINER_LOCATION }}
+
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: coverage-playwright-mvc-container
+          path: ${{ env.TESTS_MVC_CONTAINER_LOCATION }}/TestResults/coverage.cobertura.xml
+          retention-days: 1
+
+  playwright_spa_test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up .NET Core
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
 
       - name: Set up Node.js for Nuxt
         uses: actions/setup-node@v5
@@ -273,7 +326,7 @@ jobs:
         working-directory: ${{ env.TESTS_SPA_LOCATION }}
 
       - name: SPA + WebApi Playwright tests
-        run: dotnet test --configuration Release
+        run: dotnet test --no-build --configuration Release
         working-directory: ${{ env.TESTS_SPA_LOCATION }}
 
       - name: Upload SPA logs on failure
@@ -284,16 +337,6 @@ jobs:
           path: ${{ env.TESTS_SPA_LOCATION }}/bin/Release/net10.0/spa-logs/
           if-no-files-found: ignore
           retention-days: 7
-
-      - name: Upload coverage artifact
-        uses: actions/upload-artifact@v6
-        if: always()
-        with:
-          name: coverage-playwright
-          path: |
-            ${{ env.TESTS_MVC_LOCATION }}/TestResults/coverage.cobertura.xml
-            ${{ env.TESTS_MVC_CONTAINER_LOCATION }}/TestResults/coverage.cobertura.xml
-          retention-days: 1
 
   grpc_test:
     runs-on: ubuntu-latest
@@ -311,7 +354,7 @@ jobs:
         working-directory: ${{ env.TESTS_GRPC_LOCATION }}
 
       - name: Grpc Run tests with coverage
-        run: dotnet test --configuration Release
+        run: dotnet test --no-build --configuration Release
         working-directory: ${{ env.TESTS_GRPC_LOCATION }}
 
       - name: Upload coverage artifact
@@ -338,7 +381,7 @@ jobs:
         working-directory: ${{ env.TESTS_DATAMODEL_LOCATION }}
 
       - name: DataModel Run tests with coverage
-        run: dotnet test --configuration Release
+        run: dotnet test --no-build --configuration Release
         working-directory: ${{ env.TESTS_DATAMODEL_LOCATION }}
 
       - name: Upload coverage artifact
@@ -351,7 +394,7 @@ jobs:
 
   coverage_report:
     runs-on: ubuntu-latest
-    needs: [dbcontainer_test, webapi_test, mvc_test, playwright_test, grpc_test, datamodel_test]
+    needs: [dbcontainer_test, webapi_test, mvc_test, playwright_mvc_test, playwright_mvc_container_test, playwright_spa_test, grpc_test, datamodel_test]
     if: always()
 
     steps:
@@ -396,7 +439,7 @@ jobs:
   mvc:
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
-    needs: [dbcontainer_test, webapi_test, mvc_test, playwright_test, grpc_test, datamodel_test]
+    needs: [dbcontainer_test, webapi_test, mvc_test, playwright_mvc_test, playwright_mvc_container_test, playwright_spa_test, grpc_test, datamodel_test]
 
     steps:
       - uses: actions/checkout@v5
@@ -433,7 +476,7 @@ jobs:
   webapi:
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
-    needs: [dbcontainer_test, webapi_test, mvc_test, playwright_test, grpc_test, datamodel_test]
+    needs: [dbcontainer_test, webapi_test, mvc_test, playwright_mvc_test, playwright_mvc_container_test, playwright_spa_test, grpc_test, datamodel_test]
 
     steps:
       - uses: actions/checkout@v5
@@ -462,7 +505,7 @@ jobs:
   nuxt:
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
-    needs: [dbcontainer_test, webapi_test, mvc_test, playwright_test, grpc_test, datamodel_test]
+    needs: [dbcontainer_test, webapi_test, mvc_test, playwright_mvc_test, playwright_mvc_container_test, playwright_spa_test, grpc_test, datamodel_test]
 
     steps:
       - uses: actions/checkout@v5
@@ -495,7 +538,7 @@ jobs:
   spring:
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
-    needs: [dbcontainer_test, webapi_test, mvc_test, playwright_test, grpc_test, datamodel_test]
+    needs: [dbcontainer_test, webapi_test, mvc_test, playwright_mvc_test, playwright_mvc_container_test, playwright_spa_test, grpc_test, datamodel_test]
 
     steps:
       - uses: actions/checkout@v5
@@ -551,7 +594,7 @@ jobs:
   docs:
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
-    needs: [dbcontainer_test, webapi_test, mvc_test, playwright_test, grpc_test, datamodel_test]
+    needs: [dbcontainer_test, webapi_test, mvc_test, playwright_mvc_test, playwright_mvc_container_test, playwright_spa_test, grpc_test, datamodel_test]
 
     permissions:
       contents: read

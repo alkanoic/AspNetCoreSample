@@ -1,7 +1,6 @@
 using System.Data.Common;
 
 using DotNet.Testcontainers.Builders;
-using DotNet.Testcontainers.Containers;
 
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -13,7 +12,6 @@ using Microsoft.Extensions.Hosting;
 
 using Npgsql;
 
-using Testcontainers.Keycloak;
 using Testcontainers.PostgreSql;
 
 namespace AspNetCoreSample.WebApi.Test;
@@ -23,31 +21,17 @@ public sealed class WebApplicationFactoryFixture<TEntryPoint> : WebApplicationFa
 {
 
     private readonly PostgreSqlContainer _postgresqlContainer;
-    private readonly IContainer _keycloakContainer;
+    private readonly KeycloakFixture _keycloak;
     private IHost? _kestrelHost;
     private bool _disposed;
 
-    public WebApplicationFactoryFixture()
+    public WebApplicationFactoryFixture(KeycloakFixture keycloak)
     {
+        _keycloak = keycloak;
         _postgresqlContainer = new PostgreSqlBuilder("postgres:latest")
             .WithResourceMapping(DirectoryPath.Of("migrate"), DirectoryPath.Of("/docker-entrypoint-initdb.d"))
             .WithEnvironment("TZ", "Asia/Tokyo")
             .WithEnvironment("POSTGRES_INITDB_ARGS", "--encoding=UTF-8")
-            .Build();
-
-        _keycloakContainer = new ContainerBuilder("quay.io/keycloak/keycloak:latest")
-            .WithResourceMapping(FilePath.Of("Test-realm.json"), DirectoryPath.Of("/opt/keycloak/data/import/"))
-            .WithEnvironment("TZ", "Asia/Tokyo")
-            .WithEnvironment("LANG", "ja_JP.UTF-8")
-            .WithEnvironment("KC_HEALTH_ENABLED", "true")
-            .WithEnvironment("KEYCLOAK_ADMIN", "admin")
-            .WithEnvironment("KEYCLOAK_ADMIN_PASSWORD", "passwd")
-            .WithPortBinding(KeycloakBuilder.KeycloakPort, true)
-            .WithPortBinding(KeycloakBuilder.KeycloakHealthPort, true)
-            .WithCommand("start-dev")
-            .WithCommand("--import-realm")
-            .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-                request.ForPath("/health/ready").ForPort(KeycloakBuilder.KeycloakHealthPort)))
             .Build();
     }
 
@@ -57,7 +41,7 @@ public sealed class WebApplicationFactoryFixture<TEntryPoint> : WebApplicationFa
 
     async ValueTask IAsyncLifetime.InitializeAsync()
     {
-        await Task.WhenAll(_keycloakContainer.StartAsync(), _postgresqlContainer.StartAsync());
+        await Task.WhenAll(_keycloak.EnsureStartedAsync(), _postgresqlContainer.StartAsync());
     }
 
     public override async ValueTask DisposeAsync()
@@ -75,12 +59,11 @@ public sealed class WebApplicationFactoryFixture<TEntryPoint> : WebApplicationFa
             _kestrelHost.Dispose();
         }
 
-        await _keycloakContainer.DisposeAsync();
         await _postgresqlContainer.DisposeAsync();
         await base.DisposeAsync();
     }
 
-    public string KeycloakBaseAddress => new UriBuilder(Uri.UriSchemeHttp, _keycloakContainer.Hostname, _keycloakContainer.GetMappedPublicPort(KeycloakBuilder.KeycloakPort)).ToString();
+    public string KeycloakBaseAddress => _keycloak.BaseAddress;
 
     public string HostUrl { get; private set; } = "";
 

@@ -20,37 +20,16 @@ GitHub Actions で CI/CD を実行します。ワークフロー定義は `.gith
 ```mermaid
 graph LR
     Lint[lint]
-    DB[dbcontainer_test]
-    API[webapi_test]
-    MVC[mvc_test]
-    Playwright[playwright_test]
+    DocsBuild[docs_build]
+    Tests["テスト 8 ジョブ（並列）"]
+    Deploy["デプロイ 5 ジョブ（main だけ）"]
+    Coverage[coverage_report]
 
-    Lint
-    DB
-    API
-    MVC
-    Playwright
-
-    DB --> DeployMvc[mvc deploy]
-    API --> DeployMvc
-    MVC --> DeployMvc
-    Playwright --> DeployMvc
-
-    DB --> DeployApi[webapi deploy]
-    API --> DeployApi
-    MVC --> DeployApi
-    Playwright --> DeployApi
-
-    DB --> DeployNuxt[nuxt deploy]
-    API --> DeployNuxt
-    MVC --> DeployNuxt
-    Playwright --> DeployNuxt
-
-    DB --> DeploySpring[spring deploy]
-    API --> DeploySpring
-    MVC --> DeploySpring
-    Playwright --> DeploySpring
+    Tests --> Deploy
+    Tests --> Coverage
 ```
+
+テストのジョブは、互いに待たずに並列で実行します。作業ブランチでは、新しい push があると古い実行を止めます。`main` の実行は止めません。
 
 ## lint ジョブ
 
@@ -71,8 +50,17 @@ graph LR
 | ----- | ------------- | ---- |
 | `dbcontainer_test` | .NET 10.0 Release | PostgreSQL Testcontainer |
 | `webapi_test` | .NET 10.0 Release | PostgreSQL + Keycloak Testcontainers, Verify |
-| `mvc_test` | .NET 10.0 Release | Playwright ブラウザテスト |
-| `playwright_test` | .NET 10.0 Release | Mvc / Mvc.Container / SPA + WebApi の Playwright テスト |
+| `mvc_test` | .NET 10.0 Release | ブラウザーを使わない Mvc のテスト |
+| `grpc_test` / `datamodel_test` | .NET 10.0 Release | gRPC サービスとデータモデル |
+| `playwright_mvc_test` | .NET 10.0 Release | Mvc の Playwright テスト |
+| `playwright_mvc_container_test` | .NET 10.0 Release | Mvc の Docker イメージに対する Playwright テスト |
+| `playwright_spa_test` | .NET 10.0 Release | Nuxt（SPA）+ WebApi の Playwright テスト |
+
+実行時間を延ばさないために、次の点に注意してください。
+
+- `webapi_test` の Keycloak は、`KeycloakFixture` がテスト全体で 1 つだけ起動する。テストクラスごとに起動しない。
+- Playwright のブラウザーは Chromium だけを入れる。ほかのブラウザーでテストする場合は、ワークフローの `playwright.ps1 install` に追加する。
+- 時間のかかるテストを増やすときは、ジョブを分けて並列にする。
 
 ## デプロイジョブ
 
@@ -84,6 +72,7 @@ graph LR
 | `webapi` | `WebSampleWebApi2024` (Azure Web Apps) | `dotnet publish` → `azure/webapps-deploy@v2` |
 | `nuxt` | Azure Static Web Apps | `pnpm run generate` → `Azure/static-web-apps-deploy@v1` |
 | `spring` | `WebSampleSpring2024` (Azure Web Apps) | Maven ビルド → `azure/webapps-deploy@v2` |
+| `docs` | GitHub Pages | `zensical build` → `actions/deploy-pages@v4` |
 
 ## 必要なシークレット
 
