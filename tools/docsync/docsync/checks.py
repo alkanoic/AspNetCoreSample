@@ -12,6 +12,7 @@ from .definitions import (
     parse_error_definitions,
     parse_policy_definitions,
     parse_state_definitions,
+    parse_value_sets,
     referenced_error_codes,
     valid_identifier,
 )
@@ -547,6 +548,43 @@ def _check_definitions(aggregate: AggregateDoc) -> list[Issue]:
     return issues
 
 
+def _check_value_sets(aggregate: AggregateDoc) -> list[Issue]:
+    """値の集合の表の検査。同じ名前の列を持つ判定表のセルとも照合する(複数の値は「・」区切り)。"""
+    issues: list[Issue] = []
+    reserved = {"Errors", "Status", "Policies"}
+    for value_set in parse_value_sets(aggregate.text):
+        label = f"値の集合 {value_set.name}"
+        if not valid_identifier(value_set.identifier) or value_set.identifier in reserved:
+            issues.append(Issue(aggregate.path, f"{label} の識別子を C# の型名に使えません: {value_set.identifier!r}"))
+        if not value_set.values:
+            issues.append(Issue(aggregate.path, f"{label} の表がありません(「{value_set.name} | 識別子 | DB 保存値」の表を書いてください)"))
+            continue
+        for field, items in (
+            ("値", [v.name for v in value_set.values]),
+            ("識別子", [v.identifier for v in value_set.values]),
+            ("DB 保存値", [v.value for v in value_set.values]),
+        ):
+            if "" in items or len(set(items)) != len(items):
+                issues.append(Issue(aggregate.path, f"{label} の{field}が空か重複しています"))
+        for value in value_set.values:
+            if not valid_identifier(value.identifier):
+                issues.append(Issue(aggregate.path, f"{label} の識別子が C# の PascalCase ではありません: {value.name} = {value.identifier!r}"))
+        used = {
+            name
+            for headers, rows in extract_tables(aggregate.text)
+            if value_set.name in headers and "識別子" not in headers
+            for row in rows
+            for name in row[value_set.name].split("・")
+            if name != "-"
+        }
+        defined = {v.name for v in value_set.values}
+        for name in sorted(used - defined):
+            issues.append(Issue(aggregate.path, f"判定表の値が{label} の表にありません: {name}"))
+        for name in sorted(defined - used):
+            issues.append(Issue(aggregate.path, f"{label} の値がどの判定表にもありません: {name}"))
+    return issues
+
+
 def check_policies(aggregates: list[AggregateDoc]) -> list[Issue]:
     """権限の表(ポリシー定数と初期データの SQL の生成元)の検査。"""
     issues: list[Issue] = []
@@ -586,6 +624,7 @@ def check_docs(aggregates: list[AggregateDoc], screens: list[ScreenDoc]) -> list
     issues: list[Issue] = []
     for aggregate in aggregates:
         issues.extend(_check_definitions(aggregate))
+        issues.extend(_check_value_sets(aggregate))
     issues.extend(check_policies(aggregates))
     issues.extend(_check_aggregate_ids(aggregates))
     issues.extend(_check_tables(aggregates))

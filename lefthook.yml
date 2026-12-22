@@ -24,6 +24,11 @@ pre-commit:
       glob: "{docs/design/**/*.md,tools/docsync/**/*.py,src/AspNetCoreSample.WebApi/Features/**/*.cs,src/NuxtSample/app/**/*.{vue,ts},tests/AspNetCoreSample.WebApi.Test/**/*.cs,er.a5er}"
       run: bash tools/docsync/run.sh check --code-root src/AspNetCoreSample.WebApi --er er.a5er --test-root tests/AspNetCoreSample.WebApi.Test --screen-root src/NuxtSample/app
 
+    - name: docsync api-list (OpenAPI 定義から生成する API 一覧)
+      # 一覧の更新漏れと、docs に書かれた API のパスの誤りを検出する（swagger.json は Debug ビルドで更新される）
+      glob: "{docs/**/*.md,tools/docsync/**/*.py,src/AspNetCoreSample.WebApi/OpenAPI/swagger.json}"
+      run: bash tools/docsync/run.sh api-list --check --openapi src/AspNetCoreSample.WebApi/OpenAPI/swagger.json
+
     - name: docs リンク切れ検査
       # 参照先の削除・改名でも他ページが壊れるため、docs 全体を検査する（数十 ms）
       glob: "docs/**"

@@ -1,4 +1,4 @@
-"""設計書の表から、コードの定数の定義(エラーコード・状態・権限ポリシー)を読み取る。"""
+"""設計書の表から、コードの定数の定義(エラーコード・状態・権限ポリシー・値の集合)を読み取る。"""
 
 from __future__ import annotations
 
@@ -10,6 +10,9 @@ from .parser import ERROR_CODE, OPERATION_ID, AggregateDoc, extract_tables
 ERROR_HEADERS = ["コード", "識別子", "メッセージ"]
 STATE_HEADERS = ["状態", "識別子", "DB 保存値"]
 POLICY_HEADERS = ["ポリシー", "識別子", "対象操作", "ロール"]
+# 「## 値の集合」の節の見出し。 ### DifferenceType 差異区分
+VALUE_SET_SECTION = re.compile(r"^## 値の集合\s*$(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
+VALUE_SET_HEADING = re.compile(r"^###[ \t]+(\S+)[ \t]+(.+?)[ \t]*$", re.MULTILINE)
 # ポリシー名・ロール名に使える文字。SQL と C# の文字列にそのまま埋め込むため、引用符などを許さない
 POLICY_TOKEN = re.compile(r"[A-Za-z0-9_.-]+")
 # C# の識別子(PascalCase)。生成するコードの定数名になる
@@ -44,6 +47,13 @@ class PolicyDefinition:
     identifier: str
     operations: tuple[str, ...]
     roles: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class ValueSetDefinition:
+    identifier: str
+    name: str
+    values: tuple[StateDefinition, ...]
 
 
 def parse_error_definitions(text: str) -> list[ErrorDefinition]:
@@ -82,6 +92,27 @@ def parse_policy_definitions(text: str) -> list[PolicyDefinition]:
                 )
                 for row in rows
             )
+    return definitions
+
+
+def parse_value_sets(text: str) -> list[ValueSetDefinition]:
+    """「## 値の集合」の節から、見出し「### 識別子 名前」と「名前 | 識別子 | DB 保存値」の表の組を返す。
+
+    表が読めない集合は、値が空のまま返す(検査で報告する)。
+    """
+    section = VALUE_SET_SECTION.search(text)
+    if section is None:
+        return []
+    parts = VALUE_SET_HEADING.split(section.group(1))[1:]
+    definitions: list[ValueSetDefinition] = []
+    for identifier, name, body in zip(parts[::3], parts[1::3], parts[2::3]):
+        values = tuple(
+            StateDefinition(row[name], row["識別子"], row["DB 保存値"].strip("`"))
+            for headers, rows in extract_tables(body)
+            if headers == [name, "識別子", "DB 保存値"]
+            for row in rows
+        )
+        definitions.append(ValueSetDefinition(identifier, name, values))
     return definitions
 
 

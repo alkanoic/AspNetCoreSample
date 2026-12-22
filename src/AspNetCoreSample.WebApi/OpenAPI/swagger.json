@@ -626,7 +626,9 @@
         },
         "security": [
           {
-            "JWT": [ ]
+            "JWT": [
+              "User"
+            ]
           }
         ]
       }
@@ -677,7 +679,9 @@
         },
         "security": [
           {
-            "JWT": [ ]
+            "JWT": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -2370,7 +2374,9 @@
         },
         "security": [
           {
-            "JWT": [ ]
+            "JWT": [
+              "WorkSchedule.Register"
+            ]
           }
         ]
       },

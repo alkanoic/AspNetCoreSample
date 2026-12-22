@@ -63,6 +63,14 @@ jobs:
           bash tools/docsync/run.sh generate --check --code-root src/AspNetCoreSample.WebApi --root-namespace AspNetCoreSample.WebApi --seed-dir .devcontainer/docker/volumes/postgresql/initdb.d --seed-dir tests/testcontainer/migrate
           bash tools/docsync/run.sh check --code-root src/AspNetCoreSample.WebApi --er er.a5er --test-root tests/AspNetCoreSample.WebApi.Test --screen-root src/NuxtSample/app
 
+      - name: OpenAPI document is up to date
+        run: |
+          dotnet build src/AspNetCoreSample.WebApi --configuration Debug --no-restore
+          git diff --exit-code -- src/AspNetCoreSample.WebApi/OpenAPI/swagger.json
+
+      - name: Docs API list check
+        run: bash tools/docsync/run.sh api-list --check --openapi src/AspNetCoreSample.WebApi/OpenAPI/swagger.json
+
       - name: Docs related-links check
         run: python3 -I tools/doclinks/related.py docs
 

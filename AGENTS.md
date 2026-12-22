@@ -32,7 +32,7 @@
 
 ## 処理方式（実装規則）
 
-- エラーコード・メッセージ・状態・権限ポリシーの定数（`*Errors.cs` / `*Status.cs` / `*Policies.cs`）と、権限の初期データ（`102_policies.generated.sql`）は設計書の表から生成する。手で編集しないこと。設計書を直したら `docsync generate` を実行する（引数は `docs/development/design-sync.md` の「実行方法」を参照）。
+- エラーコード・メッセージ・状態・権限ポリシーの定数（`*Errors.cs` / `*Status.cs` / `*Policies.cs`）、区分値の定数（`WorkActualDifferenceType.cs` など）と、権限の初期データ（`102_policies.generated.sql`）は設計書の表から生成する。手で編集しないこと。設計書を直したら `docsync generate` を実行する（引数は `docs/development/design-sync.md` の「実行方法」を参照）。
 - 設計書（`docs/design/`）が業務ルール・更新仕様の正。実装・テスト・ER は DocSync で照合される（`docs/development/design-sync.md`）。設計書とコードを変えたときは `bash tools/docsync/run.sh expand` と `check` を通すこと。
 - WebApi は **Minimal API**（`Endpoints/`、`TypedResults`、XML コメント必須）で実装する。詳細は `docs/architecture/webapi.md` に従うこと。
 
@@ -56,6 +56,7 @@ dotnet format                # フォーマットチェック・適用（editorc
 | `dotnet format --verify-no-changes` | `*.cs` / `.csproj` 等の変更時、ソリューション全体の editorconfig 準拠を検証 | 整形済みリポジトリ前提のため軽量 |
 | `tools/docsync/run.sh generate --check` | `docs/design/**` や `Features/**/Shared/*.cs`・初期データの SQL の変更時、エラーコード・状態・権限ポリシーの定数と権限の初期データが設計書の表から生成した内容と一致することを検証 | 直すときは `generate`（生成ファイルは手で編集しない） |
 | `tools/docsync/run.sh` | `docs/design/**` や `Features/**`・`er.a5er`・WebApi テスト・Nuxt の画面の変更時、`expand --check`（ssot マーカーと未確定事項の展開）と `check --code-root … --er … --test-root … --screen-root …`（設計書とコード・ER・テスト・画面の照合）を実行 | 使い方は `docs/development/design-sync.md`。CI の lint ジョブでも同じ引数で実行する |
+| `tools/docsync/run.sh api-list --check` | `docs/**` や `OpenAPI/swagger.json` の変更時、文書の API 一覧が `swagger.json` から生成した内容と一致することと、文書に書かれた API のパスが実在することを検証 | 直すときは `--check` を外す。API を変えたら Debug ビルドで `swagger.json` を更新する（CI が最新かを検査する） |
 | `tools/doclinks/related.py` | `docs/**` の変更時、frontmatter の `related:`（正）と本文の「関連文書」箇条書き（生成物）の一致を検査。直すときは `--write` | CI の lint ジョブでも実行。本文のマーカー内は手編集しない |
 | `tools/doclinks/check_links.py` | `docs/**` の変更時、`docs/` 全体の相対リンク切れを検査 | 標準ライブラリのみ・高速。CI は `zensical build --strict` で検出（アンカー切れも対象） |
 | `actionlint` | `.github/workflows/*.yml` の変更時 | GitHub Actions の構文検証 |

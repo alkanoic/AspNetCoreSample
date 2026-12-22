@@ -16,6 +16,7 @@ from docsync.checks import (  # noqa: E402
     parse_code_states,
     parse_doc_states,
 )
+from docsync.apilist import check_api_paths, expand_api_lists, load_operations  # noqa: E402
 from docsync.cli import main as docsync_main  # noqa: E402
 from docsync.generate import generated_files  # noqa: E402
 from docsync.openitems import count_open, expand_operations, parse_open_items  # noqa: E402
@@ -287,7 +288,7 @@ class GenerateTest(unittest.TestCase):
         aggregates, _ = load_docs(DOCS_ROOT)
         files, issues = generated_files(aggregates, self.CODE_ROOT, self.ROOT_NAMESPACE)
         self.assertEqual([], issues)
-        self.assertEqual(5, len(files))  # 勤務予定・勤務実績 × エラー・状態 + 勤務予定の権限
+        self.assertEqual(6, len(files))  # 勤務予定・勤務実績 × エラー・状態 + 勤務予定の権限 + 勤務実績の差異区分
         for path, content in files.items():
             self.assertEqual(content, path.read_text(encoding="utf-8"), str(path))
         self.assertEqual(0, docsync_main(self._generate_args(self.CODE_ROOT, check=True)))
@@ -435,6 +436,93 @@ class PolicyTest(unittest.TestCase):
     def test_unreadable_endpoint_is_reported(self) -> None:
         messages = self._endpoint_messages('group.MapPost("/", Register)', 'group.MapPost("/", (HttpContext c) => c)')
         self.assertTrue(any("操作 OP-WRK-001 のエンドポイントの登録" in m for m in messages), messages)
+
+
+class ValueSetTest(unittest.TestCase):
+    """値の集合(差異区分)の表からの生成と、判定表との照合。"""
+
+    def _load(self, old: str, new: str):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            docs_root = Path(temp_dir) / "design"
+            shutil.copytree(DOCS_ROOT, docs_root)
+            path = next(docs_root.rglob("AGG-WRK-002*.md"))
+            text = path.read_text(encoding="utf-8")
+            self.assertIn(old, text)
+            path.write_text(text.replace(old, new, 1), encoding="utf-8")
+            return load_docs(docs_root)[0]
+
+    def test_generated_content(self) -> None:
+        files, _ = generated_files(load_docs(DOCS_ROOT)[0], Path("code"), "X")
+        content = next(c for p, c in files.items() if p.name == "WorkActualDifferenceType.cs")
+        self.assertIn("/// <summary>時間帯差異</summary>\n    public const string TimeSlotShift = \"TimeSlotShift\";", content)
+
+    def test_mismatch_is_reported(self) -> None:
+        row = "| 超過 | Over | Over |\n"
+        cases = [
+            (row, "", "判定表の値が値の集合 差異区分 の表にありません: 超過"),
+            (row, row + "| 休日 | Holiday | Holiday |\n", "値がどの判定表にもありません: 休日"),
+            (row, "| 超過 | over | Over |\n", "PascalCase ではありません"),
+            (row, "| 超過 | Over | None |\n", "DB 保存値が空か重複しています"),
+            ("| 差異区分 | 識別子 |", "| 区分 | 識別子 |", "差異区分 の表がありません"),
+            ("### DifferenceType", "### Status", "型名に使えません"),
+        ]
+        for old, new, expected in cases:
+            with self.subTest(expected):
+                messages = [i.message for i in check_docs(self._load(old, new), [])]
+                self.assertTrue(any(expected in m for m in messages), messages)
+
+
+class ApiListTest(unittest.TestCase):
+    """OpenAPI 定義からの API 一覧の生成と、文書の API のパスの照合。"""
+
+    OPENAPI = REPO_ROOT / "src" / "AspNetCoreSample.WebApi" / "OpenAPI" / "swagger.json"
+    DOC = Path("doc.md")
+
+    def _main(self, docs_root: Path, *extra: str) -> int:
+        return docsync_main(["api-list", "--openapi", str(self.OPENAPI), "--docs-root", str(docs_root), *extra])
+
+    def test_committed_docs_are_up_to_date(self) -> None:
+        self.assertEqual(0, self._main(REPO_ROOT / "docs", "--check"))
+
+    def test_list_shows_authentication_and_policy(self) -> None:
+        text = "<!-- api-list:begin -->\n古い内容\n<!-- api-list:end -->\n"
+        content, issues, _ = expand_api_lists(self.DOC, text, load_operations(self.OPENAPI))
+        self.assertEqual([], issues)
+        self.assertNotIn("古い内容", content)
+        self.assertIn("| POST | `/api/work-schedules` | OP-WRK-001 登録 | 要（ポリシー `WorkSchedule.Register`） |", content)
+        self.assertIn("| GET | `/api/work-schedules` | OP-WRK-011 一覧取得 | 要 |", content)
+        self.assertRegex(content, r"`/api/Token/Auth` \| [^|]+ \| 不要 \|")
+
+    def test_tag_limits_the_list_and_bad_markers_are_reported(self) -> None:
+        operations = load_operations(self.OPENAPI)
+        content, _, _ = expand_api_lists(self.DOC, "<!-- api-list:begin Token -->\n<!-- api-list:end -->\n", operations)
+        self.assertIn("/api/Token/Auth", content)
+        self.assertNotIn("/api/TokenTest", content)
+        for text, expected in (("<!-- api-list:begin Nope -->\n<!-- api-list:end -->\n", "タグが"), ("<!-- api-list:begin -->\n本文\n", "終わりが")):
+            content, issues, _ = expand_api_lists(self.DOC, text, operations)
+            self.assertIn(expected, issues[0].message)
+            self.assertEqual(text, content)
+
+    def test_api_paths_in_docs_are_checked(self) -> None:
+        operations = load_operations(self.OPENAPI)
+        valid = ["`/api/Token`", "`/api/Token/*`", "POST /api/Token/Auth", "[概要](../api/overview.md)", "GET /api/work-schedules/{id}"]
+        invalid = ["`/api/Token/auth`", "GET /api/Token/Auth", "POST /api/Token", "`/api/Tok`", "PUT /api/DbAccess/{id}"]
+        for line in valid:
+            with self.subTest(line):
+                self.assertEqual([], check_api_paths(self.DOC, line, operations))
+        for line in invalid:
+            with self.subTest(line):
+                self.assertEqual(1, len(check_api_paths(self.DOC, line, operations)))
+
+    def test_stale_list_and_missing_list_are_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "a.md"
+            path.write_text("# A\n", encoding="utf-8")
+            self.assertEqual(1, self._main(Path(temp_dir)))
+            path.write_text("<!-- api-list:begin -->\n<!-- api-list:end -->\n", encoding="utf-8")
+            self.assertEqual(1, self._main(Path(temp_dir), "--check"))
+            self.assertEqual(0, self._main(Path(temp_dir)))
+            self.assertEqual(0, self._main(Path(temp_dir), "--check"))
 
 
 class ScreenImplTest(unittest.TestCase):

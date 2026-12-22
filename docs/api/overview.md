@@ -7,9 +7,9 @@ related:
   - path: token.md
     note: "Keycloak トークン操作"
   - path: keycloak.md
-    note: "管理者向けの Keycloak 操作"
+    note: "Keycloak のユーザー・ロール操作"
   - path: database.md
-    note: "`Name` エンティティの CRUD"
+    note: "`Name` エンティティの一覧取得と登録"
 ---
 # Web API 概要
 
@@ -28,7 +28,7 @@ related:
 
 ## 認証
 
-全 API エンドポイントは JWT Bearer 認証で保護されています（一部の公開エンドポイントを除く）。
+認証が必要な API は、JWT Bearer 認証で保護されています。認証と権限ポリシーの要否は、下の一覧の「認証」列を参照してください。
 
 ```
 Authorization: Bearer <token>
@@ -38,31 +38,121 @@ Authorization: Bearer <token>
 
 ## エンドポイント一覧
 
-| メソッド | パス | エンドポイント定義 | 認証 |
-| ------- | ---- | ------------- | ---- |
-| GET/POST | `/api/Keycloak/*` | `KeycloakEndpoints` | 管理者 |
-| POST | `/api/Token/auth` | `TokenEndpoints` | 不要 |
-| POST | `/api/Token/refresh` | `TokenEndpoints` | 不要 |
-| POST | `/api/Token/revoke` | `TokenEndpoints` | 不要 |
-| GET/POST/PUT/DELETE | `/api/DbAccess/*` | `DbAccessEndpoints` | 要 |
-| GET/POST | `/api/Simple/*` | `SimpleEndpoints` | 一部不要 |
-| POST | `/api/Validation` | `ValidationEndpoints` | 不要 |
-| GET | `/api/WeatherForecast` | `WeatherForecastEndpoints` | 不要 |
-| POST | `/api/QrCode` | `QrCodeEndpoints` | 不要 |
-| GET/POST/PUT | `/api/work-schedules/*` | `WorkSchedulesEndpoints`（`Features/WorkSchedules`） | 要（登録はポリシー `WorkSchedule.Register`） |
-| GET/POST/PUT | `/api/work-actuals/*` | `WorkActualsEndpoints`（`Features/WorkActuals`） | 要 |
+次の一覧は、OpenAPI 定義（`swagger.json`）から `docsync api-list` が生成します。手で編集しないでください。
+
+<!-- api-list:begin -->
+
+### Simple
+
+| メソッド | パス | 概要 | 認証 |
+| -------- | ---- | ---- | ---- |
+| GET | `/api/Simple` | 入力値をそのまま返す | 不要 |
+| POST | `/api/Simple` | 入力値をそのまま返す（POST） | 不要 |
+| POST | `/api/Simple/Exception` | 例外発生時の挙動確認用（常に 500 になる） | 不要 |
+| GET | `/api/Simple/Resource` | リソースファイルのローカライズ文字列を返す | 不要 |
+
+### QrCode
+
+| メソッド | パス | 概要 | 認証 |
+| -------- | ---- | ---- | ---- |
+| POST | `/api/QrCode` | QRコードのデータを接続中の全クライアントへ通知する | 不要 |
+
+### Validation
+
+| メソッド | パス | 概要 | 認証 |
+| -------- | ---- | ---- | ---- |
+| POST | `/api/Validation` | FluentValidation による入力検証の動作確認 | 不要 |
+
+### WeatherForecast
+
+| メソッド | パス | 概要 | 認証 |
+| -------- | ---- | ---- | ---- |
+| GET | `/api/WeatherForecast` | 今後 5 日分のランダムな天気予報を返す | 不要 |
+| POST | `/api/WeatherForecast` | 受け取った天気予報をそのまま返す | 不要 |
+
+### Token
+
+| メソッド | パス | 概要 | 認証 |
+| -------- | ---- | ---- | ---- |
+| POST | `/api/Token/Auth` | Keycloakによる認証を行う | 不要 |
+| POST | `/api/Token/RefreshToken` | RefreshTokenを使用してAccessTokenを更新する | 不要 |
+| POST | `/api/Token/RevokeToken` | RefreshTokenを無効化する | 不要 |
+
+### TokenTest
+
+| メソッド | パス | 概要 | 認証 |
+| -------- | ---- | ---- | ---- |
+| GET | `/api/TokenTest/Sample` | 認証済みユーザーであれば呼び出せる | 要 |
+| GET | `/api/TokenTest/SampleUser` | User ポリシーを満たすユーザーのみ呼び出せる | 要（ポリシー `User`） |
+| GET | `/api/TokenTest/SampleAdmin` | Admin ポリシーを満たすユーザーのみ呼び出せる | 要（ポリシー `Admin`） |
+
+### DbAccess
+
+| メソッド | パス | 概要 | 認証 |
+| -------- | ---- | ---- | ---- |
+| GET | `/api/DbAccess` | Name の一覧を取得する | 不要 |
+| POST | `/api/DbAccess` | Name を登録する | 不要 |
+
+### Keycloak
+
+| メソッド | パス | 概要 | 認証 |
+| -------- | ---- | ---- | ---- |
+| GET | `/api/Keycloak/FetchUser` | ユーザー情報を取得 | 要 |
+| POST | `/api/Keycloak/CreateUser` | ユーザーを作成する（認証済みユーザー用） | 要 |
+| POST | `/api/Keycloak/CreateUserAdmin` | ユーザーを作成する（管理者権限で実行・認証不要） | 不要 |
+| PUT | `/api/Keycloak/UpdateUser` | ユーザー情報を更新する | 要 |
+| PUT | `/api/Keycloak/UpdateUserByUsername` | ユーザー名でユーザー情報を更新する | 要 |
+| PUT | `/api/Keycloak/ChangePassword` | ユーザーのパスワードを変更する | 要 |
+| PUT | `/api/Keycloak/ChangePasswordByUsername` | ユーザー名でユーザーのパスワードを変更する | 要 |
+| PUT | `/api/Keycloak/ResetPasswordByEmail` | ユーザーのパスワードをリセットするためのメールを送信 | 要 |
+| PUT | `/api/Keycloak/ResetPasswordByEmailByUsername` | ユーザー名でパスワードをリセットするためのメールを送信 | 要 |
+| DELETE | `/api/Keycloak/DeleteUser/{userId}` | ユーザーを削除する | 要 |
+| DELETE | `/api/Keycloak/DeleteUserByUsername/{username}` | ユーザー名でユーザーを削除する | 要 |
+| GET | `/api/Keycloak/FetchRoles` | Realmに登録されているロール一覧を取得 | 要 |
+| GET | `/api/Keycloak/FetchUserRoleMappings` | ユーザーに登録されているロール一覧を取得 | 要 |
+| POST | `/api/Keycloak/AddUserRoleMapping` | ユーザーにロールをアタッチする | 要 |
+| DELETE | `/api/Keycloak/DeleteUserRoleMapping` | ユーザーからロールをデタッチする | 要 |
+| GET | `/api/Keycloak/FetchClients` | Client一覧を取得する | 要 |
+| GET | `/api/Keycloak/FetchClient` | ClientをClientIdで検索して取得する | 要 |
+| GET | `/api/Keycloak/FetchClientRoles` | Client-Roleの一覧を取得する | 要 |
+| GET | `/api/Keycloak/FetchUserClientRoles` | ユーザーに紐づくClient-Roleを取得する | 要 |
+| POST | `/api/Keycloak/AddUserClientRoleMappings` | ユーザーにClient-Roleをアタッチする | 要 |
+| DELETE | `/api/Keycloak/DeleteUserClientRoleMapping` | ユーザーからClient-Roleをデタッチする | 要 |
+
+### WorkSchedules
+
+| メソッド | パス | 概要 | 認証 |
+| -------- | ---- | ---- | ---- |
+| GET | `/api/work-schedules` | OP-WRK-011 一覧取得 | 要 |
+| POST | `/api/work-schedules` | OP-WRK-001 登録 | 要（ポリシー `WorkSchedule.Register`） |
+| GET | `/api/work-schedules/{id}` | OP-WRK-010 詳細取得 | 要 |
+| PUT | `/api/work-schedules/{id}` | OP-WRK-002 変更 | 要 |
+| POST | `/api/work-schedules/{id}/confirm` | OP-WRK-003 確定 | 要 |
+| POST | `/api/work-schedules/{id}/unconfirm` | OP-WRK-004 確定解除 | 要 |
+
+### WorkActuals
+
+| メソッド | パス | 概要 | 認証 |
+| -------- | ---- | ---- | ---- |
+| POST | `/api/work-actuals` | OP-WRK-101 登録 | 要 |
+| GET | `/api/work-actuals/{id}` | OP-WRK-110 詳細取得（予定との対比） | 要 |
+| PUT | `/api/work-actuals/{id}` | OP-WRK-102 変更 | 要 |
+| POST | `/api/work-actuals/{id}/confirm` | OP-WRK-103 確定 | 要 |
+
+<!-- api-list:end -->
 
 ## エラーレスポンス
 
-エラー時は `WebApiFailResponse` 形式で返却されます。
+`/api/Token` と `/api/Keycloak` のエラーは `WebApiFailResponse` 形式で返却されます。そのほかの API のエラー形式は、OpenAPI 定義を参照してください。
 
 ```json
 {
-  "message": "エラーメッセージ",
-  "errors": {
-    "field1": ["エラー詳細1"],
-    "field2": ["エラー詳細2"]
-  }
+  "success": false,
+  "errorMessage": "エラーメッセージ",
+  "errors": [
+    { "propertyName": "field1", "errorMessage": "エラー詳細1" },
+    { "propertyName": "field2", "errorMessage": "エラー詳細2" }
+  ]
 }
 ```
 
@@ -79,6 +169,6 @@ Authorization: Bearer <token>
 - [Web API 処理方式](../architecture/webapi.md) — Minimal API の実装規則
 - [Web API](../projects/webapi.md) — Minimal API プロジェクトの構成と起動
 - [トークン API](token.md) — Keycloak トークン操作
-- [Keycloak 管理 API](keycloak.md) — 管理者向けの Keycloak 操作
-- [データベース API](database.md) — `Name` エンティティの CRUD
+- [Keycloak 管理 API](keycloak.md) — Keycloak のユーザー・ロール操作
+- [データベース API](database.md) — `Name` エンティティの一覧取得と登録
 <!-- related:end -->
