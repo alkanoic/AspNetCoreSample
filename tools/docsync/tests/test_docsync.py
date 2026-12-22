@@ -288,7 +288,7 @@ class GenerateTest(unittest.TestCase):
         aggregates, _ = load_docs(DOCS_ROOT)
         files, issues = generated_files(aggregates, self.CODE_ROOT, self.ROOT_NAMESPACE)
         self.assertEqual([], issues)
-        self.assertEqual(5, len(files))  # 勤務予定・勤務実績 × エラー・状態 + 勤務予定の権限
+        self.assertEqual(6, len(files))  # 勤務予定・勤務実績 × エラー・状態 + 勤務予定の権限 + 勤務実績の差異区分
         for path, content in files.items():
             self.assertEqual(content, path.read_text(encoding="utf-8"), str(path))
         self.assertEqual(0, docsync_main(self._generate_args(self.CODE_ROOT, check=True)))
@@ -436,6 +436,40 @@ class PolicyTest(unittest.TestCase):
     def test_unreadable_endpoint_is_reported(self) -> None:
         messages = self._endpoint_messages('group.MapPost("/", Register)', 'group.MapPost("/", (HttpContext c) => c)')
         self.assertTrue(any("操作 OP-WRK-001 のエンドポイントの登録" in m for m in messages), messages)
+
+
+class ValueSetTest(unittest.TestCase):
+    """値の集合(差異区分)の表からの生成と、判定表との照合。"""
+
+    def _load(self, old: str, new: str):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            docs_root = Path(temp_dir) / "design"
+            shutil.copytree(DOCS_ROOT, docs_root)
+            path = next(docs_root.rglob("AGG-WRK-002*.md"))
+            text = path.read_text(encoding="utf-8")
+            self.assertIn(old, text)
+            path.write_text(text.replace(old, new, 1), encoding="utf-8")
+            return load_docs(docs_root)[0]
+
+    def test_generated_content(self) -> None:
+        files, _ = generated_files(load_docs(DOCS_ROOT)[0], Path("code"), "X")
+        content = next(c for p, c in files.items() if p.name == "WorkActualDifferenceType.cs")
+        self.assertIn("/// <summary>時間帯差異</summary>\n    public const string TimeSlotShift = \"TimeSlotShift\";", content)
+
+    def test_mismatch_is_reported(self) -> None:
+        row = "| 超過 | Over | Over |\n"
+        cases = [
+            (row, "", "判定表の値が値の集合 差異区分 の表にありません: 超過"),
+            (row, row + "| 休日 | Holiday | Holiday |\n", "値がどの判定表にもありません: 休日"),
+            (row, "| 超過 | over | Over |\n", "PascalCase ではありません"),
+            (row, "| 超過 | Over | None |\n", "DB 保存値が空か重複しています"),
+            ("| 差異区分 | 識別子 |", "| 区分 | 識別子 |", "差異区分 の表がありません"),
+            ("### DifferenceType", "### Status", "型名に使えません"),
+        ]
+        for old, new, expected in cases:
+            with self.subTest(expected):
+                messages = [i.message for i in check_docs(self._load(old, new), [])]
+                self.assertTrue(any(expected in m for m in messages), messages)
 
 
 class ApiListTest(unittest.TestCase):

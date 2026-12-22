@@ -1,8 +1,9 @@
-"""設計書から C# の定数(エラーコード・状態・権限ポリシー)と、権限ポリシーの初期データの SQL を生成する。
+"""設計書から C# の定数(エラーコード・状態・権限ポリシー・値の集合)と、権限ポリシーの初期データの SQL を生成する。
 
 設計書の表が唯一の定義で、生成したファイルは手で編集しない。
 - エラー: 「コード | 識別子 | メッセージ」の表 → `<prefix>Errors.cs`
 - 状態: 「状態 | 識別子 | DB 保存値」の表 → `<prefix>Status.cs`
+- 値の集合: 「## 値の集合」の節の「### 識別子 名前」と「名前 | 識別子 | DB 保存値」の表 → `<prefix><識別子>.cs`
 - 権限: 「ポリシー | 識別子 | 対象操作 | ロール」の表 → `<prefix>Policies.cs` と、全塊をまとめた SQL 1 ファイル
 C# の生成先は `<code-root>/<code>/Shared/`、名前空間は `<root-namespace>.<code を . でつないだもの>`。
 """
@@ -16,9 +17,11 @@ from .definitions import (
     ErrorDefinition,
     PolicyDefinition,
     StateDefinition,
+    ValueSetDefinition,
     parse_error_definitions,
     parse_policy_definitions,
     parse_state_definitions,
+    parse_value_sets,
 )
 from .parser import AggregateDoc
 
@@ -76,6 +79,26 @@ def render_status(aggregate: AggregateDoc, namespace: str, class_name: str, stat
             f'    public const string {state.identifier} = "{_escape(state.value)}";',
         ]
         if index != len(states) - 1:
+            lines.append("")
+    lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
+def render_value_set(aggregate: AggregateDoc, namespace: str, class_name: str, value_set: ValueSetDefinition) -> str:
+    lines = [HEADER.format(doc=aggregate.path.name), f"namespace {namespace};", ""]
+    lines += [
+        "/// <summary>",
+        f"/// {aggregate.id} の{value_set.name}。設計書の「{value_set.name} | 識別子 | DB 保存値」の表から生成する。",
+        "/// </summary>",
+        f"public static class {class_name}",
+        "{",
+    ]
+    for index, value in enumerate(value_set.values):
+        lines += [
+            f"    /// <summary>{value.name}</summary>",
+            f'    public const string {value.identifier} = "{_escape(value.value)}";',
+        ]
+        if index != len(value_set.values) - 1:
             lines.append("")
     lines.append("}")
     return "\n".join(lines) + "\n"
@@ -152,6 +175,9 @@ def generated_files(
         states = parse_state_definitions(aggregate.text)
         if states:
             files[shared / f"{prefix}Status.cs"] = render_status(aggregate, namespace, f"{prefix}Status", states)
+        for value_set in parse_value_sets(aggregate.text):
+            class_name = f"{prefix}{value_set.identifier}"
+            files[shared / f"{class_name}.cs"] = render_value_set(aggregate, namespace, class_name, value_set)
         policies = parse_policy_definitions(aggregate.text)
         if policies:
             files[shared / f"{prefix}Policies.cs"] = render_policies(aggregate, namespace, f"{prefix}Policies", policies)

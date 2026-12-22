@@ -46,6 +46,19 @@ stateDiagram-v2
 
 - 状態の表は、コードの状態定数(`WorkActualStatus`)の生成元。状態マスタのテーブルは設けず、状態名は本図を正とする。
 
+## 値の集合
+
+### DifferenceType 差異区分
+| 差異区分 | 識別子 | DB 保存値 |
+|---|---|---|
+| なし | None | None |
+| 予定外 | Unscheduled | Unscheduled |
+| 超過 | Over | Over |
+| 不足 | Insufficient | Insufficient |
+| 時間帯差異 | TimeSlotShift | TimeSlotShift |
+
+- 値の集合の表は、コードの定数(`WorkActualDifferenceType`)の生成元。判定の条件は DT-WRK-101 に書く。
+
 ## 操作
 
 ### OP-WRK-101 登録

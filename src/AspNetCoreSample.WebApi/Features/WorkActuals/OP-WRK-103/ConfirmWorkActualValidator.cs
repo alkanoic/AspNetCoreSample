@@ -34,12 +34,16 @@ public sealed class ConfirmWorkActualValidator : AbstractValidator<ConfirmWorkAc
             {
                 Fail(context, WorkActualErrors.ConfirmRequiresDetail, WorkActualErrors.ConfirmRequiresDetailMessage);
             }
-            else if (WorkActualDifferenceType.RequiresReason(state.DifferenceType) && string.IsNullOrWhiteSpace(command.Reason))
+            else if (RequiresReason(state.DifferenceType) && string.IsNullOrWhiteSpace(command.Reason))
             {
                 Fail(context, WorkActualErrors.ConfirmRequiresReason, WorkActualErrors.ConfirmRequiresReasonMessage);
             }
         });
     }
+
+    /// <summary>確定に理由が必要な差異区分(予定外・超過)か。</summary>
+    private static bool RequiresReason(string differenceType) =>
+        differenceType is WorkActualDifferenceType.Unscheduled or WorkActualDifferenceType.Over;
 
     private static void Fail(ValidationContext<ConfirmWorkActualCommand> context, string code, string message) =>
         context.AddFailure(new ValidationFailure(nameof(ConfirmWorkActualCommand.Id), message) { ErrorCode = code });

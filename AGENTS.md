@@ -32,7 +32,7 @@
 
 ## 処理方式（実装規則）
 
-- エラーコード・メッセージ・状態・権限ポリシーの定数（`*Errors.cs` / `*Status.cs` / `*Policies.cs`）と、権限の初期データ（`102_policies.generated.sql`）は設計書の表から生成する。手で編集しないこと。設計書を直したら `docsync generate` を実行する（引数は `docs/development/design-sync.md` の「実行方法」を参照）。
+- エラーコード・メッセージ・状態・権限ポリシーの定数（`*Errors.cs` / `*Status.cs` / `*Policies.cs`）、区分値の定数（`WorkActualDifferenceType.cs` など）と、権限の初期データ（`102_policies.generated.sql`）は設計書の表から生成する。手で編集しないこと。設計書を直したら `docsync generate` を実行する（引数は `docs/development/design-sync.md` の「実行方法」を参照）。
 - 設計書（`docs/design/`）が業務ルール・更新仕様の正。実装・テスト・ER は DocSync で照合される（`docs/development/design-sync.md`）。設計書とコードを変えたときは `bash tools/docsync/run.sh expand` と `check` を通すこと。
 - WebApi は **Minimal API**（`Endpoints/`、`TypedResults`、XML コメント必須）で実装する。詳細は `docs/architecture/webapi.md` に従うこと。
 
