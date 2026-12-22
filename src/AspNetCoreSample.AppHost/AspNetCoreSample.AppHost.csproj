@@ -16,6 +16,8 @@
     <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.2" />
     <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="17.0.2" />
+    <!-- 間接参照の YamlDotNet の脆弱性(GHSA-r5w3-c3gf-w53h)を避けるため、修正版を明示する。参照元が 18.1.2 以上になったら削除する -->
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <ItemGroup>
