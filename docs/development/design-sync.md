@@ -47,6 +47,14 @@ bash tools/docsync/run.sh api-list --openapi src/AspNetCoreSample.WebApi/OpenAPI
 # 文書に書いたコードの識別子とパスが実在するかを検査する
 bash tools/docsync/run.sh identifiers docs AGENTS.md README.md
 
+# ER・DDL・EF モデル・文書の列を照合する
+bash tools/docsync/run.sh schema \
+  --er er.a5er \
+  --ddl .devcontainer/docker/volumes/postgresql/initdb.d/001_create_tables.sql \
+  --ddl tests/testcontainer/migrate/001_create_tables.sql \
+  --ef-models src/AspNetCoreSample.DataModel/Models \
+  --doc docs/projects/datamodel.md
+
 # 設計書の整合性を検査する（設計書だけ）
 bash tools/docsync/run.sh check
 
@@ -146,6 +154,18 @@ DocSync の `--test-root` は、DT の ID がテストコードに書かれて�
 
 `--screen-root` は、画面設計書（`SCR-xxx-nnn`）の画面 ID が、指定フォルダ配下の `.vue` / `.ts` / `.cs` / `.cshtml` / `.razor` にコメントなどで書かれていることを確認します。逆に、設計書にない画面 ID を実装が参照していてもエラーです。実装前の画面は、画面設計書の front matter に `code-status: planned` を書くと省けます。
 
+### ER・DDL・EF モデルの照合
+
+`schema` は、同じテーブルの定義が書かれた 4 か所を照合します。
+
+| 正 | 比べる相手 | 照合する内容 |
+| -- | ---------- | ------------ |
+| `er.a5er` | PostgreSQL の DDL（開発用とテスト用） | テーブル・列・型・NULL 可否・論理名・主キー・索引 |
+| 開発用の DDL | EF モデル（`SampleContext` とエンティティ） | 同上 |
+| EF モデル | `docs/projects/datamodel.md` の「カラム \| 型」の表 | 表に書いたエンティティの、プロパティ名と C# の型 |
+
+外部キー、MySQL と SQL Server の DDL は照合しません。DDL の `DEFAULT` など、未対応の書き方は読み飛ばさず、エラーとします。
+
 ### 文書の識別子とパスの検査
 
 `identifiers` は、設計書に限らず `docs/` 全体と `AGENTS.md`・`README.md` を対象に、バッククォートで囲んだ名前がリポジトリに実在することを確認します。クラスやファイルを改名・削除したときに、文書の直し忘れを検出します。
@@ -192,6 +212,7 @@ DocSync 以外のテストは xunit で、設計書を実際に読み取って�
 | `識別子がソースにありません` / `パスがリポジトリにありません` | 改名や削除に文書が追従していない。文書を現在の名前に直す。リポジトリにない正しい名前なら `identifiers:ignore` で除外する |
 | `画面の実装がありません` | 画面を実装したソースに、`<!-- SCR-xxx-nnn -->` や `// SCR-xxx-nnn` のようにコメントで画面 ID を書く |
 | `ディシジョンテーブルがテストから参照されていません` | その DT のテストを追加し、DT の ID をコメントに書く |
+| `が ER と DDL で異なります` / `が DDL と EF モデルで異なります` | スキーマの変更が途中で止まっている。[データモデル](../projects/datamodel.md) の「スキーマの変更」の順に反映する |
 | `ER に存在しないテーブルです` | 設計書のテーブル名が `er.a5er` にない。ER を更新する（`sqldef.sh` の運用に従う） |
 | `解決済みの未確定事項は表から削除してください` | 未確定事項を確定したら、状態を変えず、表の行ごと削除して、本文とコードの参照も外す |
 | `関連文書` の不一致 | front matter の `related:` を直し、`related.py --write` で本文を再生成する |

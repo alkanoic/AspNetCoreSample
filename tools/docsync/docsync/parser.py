@@ -15,7 +15,7 @@ DT_DEFINITION = re.compile(r"^\*\*(DT-[A-Z0-9]+-\d+)\s+[^*]+\*\*\s*$")
 ERROR_CODE = re.compile(r"\b([A-Z]{3})-E(\d{3})\b")
 DT_ID = re.compile(r"\bDT-[A-Z0-9]+-\d+\b")
 OPERATION_ID = re.compile(r"\bOP-[A-Z0-9]+-\d+\b")
-SEPARATOR_CELL = re.compile(r"^:?-{3,}:?$")
+SEPARATOR_CELL = re.compile(r"^:?-{2,}:?$")
 
 
 class ParseError(Exception):
