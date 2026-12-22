@@ -469,7 +469,12 @@ jobs:
           dotnet publish -c Release -o published --framework net10.0
         working-directory: ${{ env.MVC_APP_LOCATION }}
 
+      - name: Check latest commit
+        id: latest
+        uses: ./.github/actions/check-latest
+
       - name: Deploy to Azure Web App
+        if: steps.latest.outputs.is-latest == 'true'
         uses: azure/webapps-deploy@v2
         with:
           app-name: ${{ env.MVC_AZURE_WEBAPP_NAME }}
@@ -498,7 +503,12 @@ jobs:
           dotnet publish -c Release -o published --framework net10.0
         working-directory: ${{ env.WEBAPI_APP_LOCATION }}
 
+      - name: Check latest commit
+        id: latest
+        uses: ./.github/actions/check-latest
+
       - name: Deploy to Azure Web App
+        if: steps.latest.outputs.is-latest == 'true'
         uses: azure/webapps-deploy@v2
         with:
           app-name: ${{ env.WEBAPI_AZURE_WEBAPP_NAME }}
@@ -529,7 +539,12 @@ jobs:
         working-directory: src/NuxtSample
         run: pnpm run generate
 
+      - name: Check latest commit
+        id: latest
+        uses: ./.github/actions/check-latest
+
       - name: Build And Deploy To Azure
+        if: steps.latest.outputs.is-latest == 'true'
         id: builddeploy
         uses: Azure/static-web-apps-deploy@v1
         with:
@@ -568,7 +583,12 @@ jobs:
           name: java-app
           path: ${{ env.SPRING_AZURE_WEBAPP_PACKAGE_PATH }}
 
+      - name: Check latest commit
+        id: latest
+        uses: ./.github/actions/check-latest
+
       - name: Azure WebApp
+        if: steps.latest.outputs.is-latest == 'true'
         id: azure-webapp
         uses: azure/webapps-deploy@v2
         with:
@@ -630,6 +650,11 @@ jobs:
         with:
           path: site
 
+      - name: Check latest commit
+        id: latest
+        uses: ./.github/actions/check-latest
+
       - name: Deploy to GitHub Pages
+        if: steps.latest.outputs.is-latest == 'true'
         id: deployment
         uses: actions/deploy-pages@v4

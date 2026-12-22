@@ -76,6 +76,12 @@ graph LR
 | `spring` | `WebSampleSpring2024` (Azure Web Apps) | Maven ビルド → `azure/webapps-deploy@v2` |
 | `docs` | GitHub Pages | `zensical build` → `actions/deploy-pages@v4` |
 
+`main` の実行は並列なので、先に始まった実行が遅れて終わることがあります。古い版で上書きしないよう、各ジョブはデプロイの直前に `.github/actions/check-latest` でコミットが `main` の最新かを確認し、古ければデプロイを省略します。
+
+- 省略したジョブは成功として終わり、実行結果に警告が表示される。
+- 最新のコミットのテストが失敗すると、1 つ前のコミットもデプロイされないことがある。直して push すれば反映される。
+- 古い実行を再実行しても、以前の版には戻らない。戻すときは revert のコミットを `main` に入れる。
+
 ## 必要なシークレット
 
 | シークレット | 用途 |
