@@ -14,7 +14,7 @@ namespace AspNetCoreSample.WebApi.Test.WorkScheduleTest;
 
 /// <summary>
 /// OP-WRK-001 登録の権限(ポリシー WorkSchedule.Register)の検査。
-/// ポリシーとロールの対応は ROLE_POLICY テーブルのデータ(admin / user のクライアントロール)で決まり、
+/// ポリシーとロールの対応は role_policies テーブルのデータ(admin / user のクライアントロール)で決まり、
 /// ロールを持たない Keycloak ユーザー(test)は 403 になる。
 /// </summary>
 public sealed class WorkScheduleAuthorizationTest : IClassFixture<WebApplicationFactoryFixture<Program>>, IDisposable
@@ -46,11 +46,11 @@ public sealed class WorkScheduleAuthorizationTest : IClassFixture<WebApplication
             var name = endpoint.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName;
             if (name == "WorkSchedules_Register")
             {
-                Assert.Contains(WorkSchedulesEndpoints.RegisterPolicy, policies);
+                Assert.Contains(WorkSchedulePolicies.Register, policies);
             }
             else
             {
-                Assert.DoesNotContain(WorkSchedulesEndpoints.RegisterPolicy, policies);
+                Assert.DoesNotContain(WorkSchedulePolicies.Register, policies);
             }
         }
     }

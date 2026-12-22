@@ -12,7 +12,7 @@ AspNetCoreSample のローカル実行手順。ミドルは devcontainer の doc
 
 - `.devcontainer/compose.yaml` で MySQL / PostgreSQL / MSSQL / Redis / Keycloak / nginx / pgadmin4 / localstack を起動。
 - ホスト名はコンテナ名（例: `postgresql` / `mysql` / `mssql` / `redis` / `keycloak`）で解決。接続文字列は appsettings*.json 参照。
-- 初期データ：`.devcontainer/docker/volumes/*/initdb.d/`（001_create_tables.sql / 101_insert_rows.sql）。
+- 初期データ：`.devcontainer/docker/volumes/*/initdb.d/`（001_create_tables.sql / 101_insert_rows.sql / 102_policies.generated.sql。102 は設計書から生成するため手で編集しない）。
 - コンテナを明示的に立ち上げる場合：
   ```bash
   docker compose -f .devcontainer/compose.yaml up -d

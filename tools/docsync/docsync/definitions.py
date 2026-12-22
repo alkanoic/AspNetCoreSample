@@ -1,14 +1,17 @@
-"""設計書の表から、コードの定数の定義(エラーコード・状態)を読み取る。"""
+"""設計書の表から、コードの定数の定義(エラーコード・状態・権限ポリシー)を読み取る。"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 import re
 
-from .parser import ERROR_CODE, AggregateDoc, extract_tables
+from .parser import ERROR_CODE, OPERATION_ID, AggregateDoc, extract_tables
 
 ERROR_HEADERS = ["コード", "識別子", "メッセージ"]
 STATE_HEADERS = ["状態", "識別子", "DB 保存値"]
+POLICY_HEADERS = ["ポリシー", "識別子", "対象操作", "ロール"]
+# ポリシー名・ロール名に使える文字。SQL と C# の文字列にそのまま埋め込むため、引用符などを許さない
+POLICY_TOKEN = re.compile(r"[A-Za-z0-9_.-]+")
 # C# の識別子(PascalCase)。生成するコードの定数名になる
 CSHARP_IDENTIFIER = re.compile(r"^[A-Z][A-Za-z0-9]*$")
 CSHARP_KEYWORDS = {"abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked", "class",
@@ -35,6 +38,14 @@ class StateDefinition:
     value: str
 
 
+@dataclass(frozen=True)
+class PolicyDefinition:
+    name: str
+    identifier: str
+    operations: tuple[str, ...]
+    roles: tuple[str, ...]
+
+
 def parse_error_definitions(text: str) -> list[ErrorDefinition]:
     """「コード | 識別子 | メッセージ」の表をすべて集め、文書の出現順に返す。"""
     definitions: list[ErrorDefinition] = []
@@ -53,6 +64,23 @@ def parse_state_definitions(text: str) -> list[StateDefinition]:
         if headers == STATE_HEADERS:
             definitions.extend(
                 StateDefinition(row["状態"], row["識別子"], row["DB 保存値"].strip("`")) for row in rows
+            )
+    return definitions
+
+
+def parse_policy_definitions(text: str) -> list[PolicyDefinition]:
+    """「ポリシー | 識別子 | 対象操作 | ロール」の表を返す。対象操作とロールはカンマ区切り。"""
+    definitions: list[PolicyDefinition] = []
+    for headers, rows in extract_tables(text):
+        if headers == POLICY_HEADERS:
+            definitions.extend(
+                PolicyDefinition(
+                    row["ポリシー"].strip("`"),
+                    row["識別子"],
+                    tuple(OPERATION_ID.findall(row["対象操作"])),
+                    tuple(role for cell in row["ロール"].split(",") if (role := cell.strip().strip("`"))),
+                )
+                for row in rows
             )
     return definitions
 

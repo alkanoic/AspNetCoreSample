@@ -30,10 +30,17 @@ def _build_parser() -> argparse.ArgumentParser:
         help="書き換えずに展開結果の差分だけを確認します",
     )
 
-    generate = subparsers.add_parser("generate", help="設計書の表から C# の定数(エラーコード・状態)を生成します")
+    generate = subparsers.add_parser("generate", help="設計書の表から C# の定数(エラーコード・状態・権限ポリシー)と初期データの SQL を生成します")
     generate.add_argument("--docs", type=Path, default=DEFAULT_DOCS, help="設計書ルート")
     generate.add_argument("--code-root", type=Path, required=True, help="コードルート (例: src/AspNetCoreSample.WebApi)")
     generate.add_argument("--root-namespace", required=True, help="コードルートの名前空間 (例: AspNetCoreSample.WebApi)")
+    generate.add_argument(
+        "--seed-dir",
+        type=Path,
+        action="append",
+        default=[],
+        help="権限ポリシーの初期データの SQL を出力するフォルダ (複数指定できる)",
+    )
     generate.add_argument("--check", action="store_true", help="書き換えずに生成結果が最新かだけを確認します")
 
     check = subparsers.add_parser("check", help="設計書の整合性を検査します")
@@ -81,7 +88,7 @@ def _run_expand(args: argparse.Namespace) -> int:
 
 def _run_generate(args: argparse.Namespace) -> int:
     aggregates, _ = load_docs(args.docs)
-    files, issues = generated_files(aggregates, args.code_root, args.root_namespace)
+    files, issues = generated_files(aggregates, args.code_root, args.root_namespace, args.seed_dir)
     changed = 0
     for path, content in sorted(files.items()):
         current = path.read_text(encoding="utf-8") if path.is_file() else None

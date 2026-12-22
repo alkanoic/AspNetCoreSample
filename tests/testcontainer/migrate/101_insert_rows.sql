@@ -29,10 +29,11 @@ INSERT INTO multi_table(
 (13, '003', 'table_name', 323, 323.45, NOW(), TRUE, NOW(), 'create_user3', NOW(), 'update_user3'),
 (14, '003', 'table_name', 323, 323.45, NOW(), TRUE, NOW(), 'create_user3', NOW(), 'update_user3');
 
+-- 設計書のある機能の権限は 102_policies.generated.sql(設計書から生成)に置く。ここにはデモ用のポリシーだけを書く
 INSERT INTO policies(
     policy_name
 )VALUES
-('Admin'),('User'),('WorkSchedule.Register')
+('Admin'),('User')
 ;
 
 INSERT INTO role_policies(
@@ -40,7 +41,5 @@ INSERT INTO role_policies(
 )VALUES
 ('Admin', 'admin'),
 ('User', 'admin'),
-('User', 'user'),
-('WorkSchedule.Register', 'admin'),
-('WorkSchedule.Register', 'user')
+('User', 'user')
 ;
