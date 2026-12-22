@@ -97,27 +97,27 @@ Authorization: Bearer <token>
 
 | メソッド | パス | 概要 | 認証 |
 | -------- | ---- | ---- | ---- |
-| GET | `/api/Keycloak/FetchUser` | ユーザー情報を取得 | 要 |
-| POST | `/api/Keycloak/CreateUser` | ユーザーを作成する（認証済みユーザー用） | 要 |
+| GET | `/api/Keycloak/FetchUser` | ユーザー情報を取得 | 要（ポリシー `Admin`） |
+| POST | `/api/Keycloak/CreateUser` | ユーザーを作成する（認証済みユーザー用） | 要（ポリシー `Admin`） |
 | POST | `/api/Keycloak/CreateUserAdmin` | ユーザーを作成する（管理者権限で実行・認証不要） | 不要 |
-| PUT | `/api/Keycloak/UpdateUser` | ユーザー情報を更新する | 要 |
-| PUT | `/api/Keycloak/UpdateUserByUsername` | ユーザー名でユーザー情報を更新する | 要 |
-| PUT | `/api/Keycloak/ChangePassword` | ユーザーのパスワードを変更する | 要 |
-| PUT | `/api/Keycloak/ChangePasswordByUsername` | ユーザー名でユーザーのパスワードを変更する | 要 |
-| PUT | `/api/Keycloak/ResetPasswordByEmail` | ユーザーのパスワードをリセットするためのメールを送信 | 要 |
-| PUT | `/api/Keycloak/ResetPasswordByEmailByUsername` | ユーザー名でパスワードをリセットするためのメールを送信 | 要 |
-| DELETE | `/api/Keycloak/DeleteUser/{userId}` | ユーザーを削除する | 要 |
-| DELETE | `/api/Keycloak/DeleteUserByUsername/{username}` | ユーザー名でユーザーを削除する | 要 |
-| GET | `/api/Keycloak/FetchRoles` | Realmに登録されているロール一覧を取得 | 要 |
-| GET | `/api/Keycloak/FetchUserRoleMappings` | ユーザーに登録されているロール一覧を取得 | 要 |
-| POST | `/api/Keycloak/AddUserRoleMapping` | ユーザーにロールをアタッチする | 要 |
-| DELETE | `/api/Keycloak/DeleteUserRoleMapping` | ユーザーからロールをデタッチする | 要 |
-| GET | `/api/Keycloak/FetchClients` | Client一覧を取得する | 要 |
-| GET | `/api/Keycloak/FetchClient` | ClientをClientIdで検索して取得する | 要 |
-| GET | `/api/Keycloak/FetchClientRoles` | Client-Roleの一覧を取得する | 要 |
-| GET | `/api/Keycloak/FetchUserClientRoles` | ユーザーに紐づくClient-Roleを取得する | 要 |
-| POST | `/api/Keycloak/AddUserClientRoleMappings` | ユーザーにClient-Roleをアタッチする | 要 |
-| DELETE | `/api/Keycloak/DeleteUserClientRoleMapping` | ユーザーからClient-Roleをデタッチする | 要 |
+| PUT | `/api/Keycloak/UpdateUser` | ユーザー情報を更新する | 要（ポリシー `Admin`） |
+| PUT | `/api/Keycloak/UpdateUserByUsername` | ユーザー名でユーザー情報を更新する | 要（ポリシー `Admin`） |
+| PUT | `/api/Keycloak/ChangePassword` | ユーザーのパスワードを変更する | 要（ポリシー `Admin`） |
+| PUT | `/api/Keycloak/ChangePasswordByUsername` | ユーザー名でユーザーのパスワードを変更する | 要（ポリシー `Admin`） |
+| PUT | `/api/Keycloak/ResetPasswordByEmail` | ユーザーのパスワードをリセットするためのメールを送信 | 要（ポリシー `Admin`） |
+| PUT | `/api/Keycloak/ResetPasswordByEmailByUsername` | ユーザー名でパスワードをリセットするためのメールを送信 | 要（ポリシー `Admin`） |
+| DELETE | `/api/Keycloak/DeleteUser/{userId}` | ユーザーを削除する | 要（ポリシー `Admin`） |
+| DELETE | `/api/Keycloak/DeleteUserByUsername/{username}` | ユーザー名でユーザーを削除する | 要（ポリシー `Admin`） |
+| GET | `/api/Keycloak/FetchRoles` | Realmに登録されているロール一覧を取得 | 要（ポリシー `Admin`） |
+| GET | `/api/Keycloak/FetchUserRoleMappings` | ユーザーに登録されているロール一覧を取得 | 要（ポリシー `Admin`） |
+| POST | `/api/Keycloak/AddUserRoleMapping` | ユーザーにロールをアタッチする | 要（ポリシー `Admin`） |
+| DELETE | `/api/Keycloak/DeleteUserRoleMapping` | ユーザーからロールをデタッチする | 要（ポリシー `Admin`） |
+| GET | `/api/Keycloak/FetchClients` | Client一覧を取得する | 要（ポリシー `Admin`） |
+| GET | `/api/Keycloak/FetchClient` | ClientをClientIdで検索して取得する | 要（ポリシー `Admin`） |
+| GET | `/api/Keycloak/FetchClientRoles` | Client-Roleの一覧を取得する | 要（ポリシー `Admin`） |
+| GET | `/api/Keycloak/FetchUserClientRoles` | ユーザーに紐づくClient-Roleを取得する | 要（ポリシー `Admin`） |
+| POST | `/api/Keycloak/AddUserClientRoleMappings` | ユーザーにClient-Roleをアタッチする | 要（ポリシー `Admin`） |
+| DELETE | `/api/Keycloak/DeleteUserClientRoleMapping` | ユーザーからClient-Roleをデタッチする | 要（ポリシー `Admin`） |
 
 ### WorkSchedules
 

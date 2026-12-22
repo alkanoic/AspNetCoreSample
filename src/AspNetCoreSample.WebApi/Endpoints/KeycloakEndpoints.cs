@@ -11,14 +11,21 @@ using Microsoft.AspNetCore.Mvc;
 namespace AspNetCoreSample.WebApi.Endpoints;
 
 /// <summary>
-/// Keycloak 管理系エンドポイント（/api/Keycloak、既定で認証必須）
+/// Keycloak 管理系エンドポイント（/api/Keycloak、既定で <see cref="AdminPolicy"/> ポリシー必須）。
+/// ロールの付与などはサーバーの管理者トークンで Keycloak を呼ぶため、呼び出し元の権限をここで確認する。
+/// 例外は CreateUserAdmin だけで、MVC の自己登録デモ（KeycloakUser 画面）から匿名で呼ばれる
 /// </summary>
 public static class KeycloakEndpoints
 {
+    /// <summary>管理者のロールを要求するポリシー名（policies / role_policies テーブルで対応づける）</summary>
+    public const string AdminPolicy = "Admin";
+
     public static IEndpointRouteBuilder MapKeycloakEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/Keycloak").WithTags("Keycloak").RequireAuthorization()
-            .WithMetadata(new ProducesResponseTypeMetadata(StatusCodes.Status401Unauthorized, typeof(void)));
+        var group = app.MapGroup("/api/Keycloak").WithTags("Keycloak").RequireAuthorization(AdminPolicy)
+            .WithMetadata(
+                new ProducesResponseTypeMetadata(StatusCodes.Status401Unauthorized, typeof(void)),
+                new ProducesResponseTypeMetadata(StatusCodes.Status403Forbidden, typeof(void)));
 
         group.MapGet("/FetchUser", FetchUser).WithName("Keycloak_FetchUser");
         group.MapPost("/CreateUser", CreateUser).WithName("Keycloak_CreateUser");
