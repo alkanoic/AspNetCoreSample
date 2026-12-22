@@ -96,7 +96,7 @@ fi
 # 4.5 textlint: 日本語を含む Markdown の文章チェック（あれば）
 # ------------------------------------------------------------
 JA_MD=$(printf '%s\n' "$STAGED" | { grep '\.md$' || true; } | while IFS= read -r f; do
-  if grep -qE '[ぁ-んァ-ヶ一-龠]' "$f" 2>/dev/null; then
+  if LC_ALL=C.UTF-8 grep -qP '[\x{3041}-\x{30FF}\x{4E00}-\x{9FFF}]' "$f" 2>/dev/null; then
     printf '%s\n' "$f"
   fi
 done)

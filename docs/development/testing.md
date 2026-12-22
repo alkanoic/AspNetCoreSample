@@ -218,7 +218,7 @@ public WebApplicationFactoryFixture(KeycloakFixture keycloak) // xunit がアセ
 await Task.WhenAll(_keycloak.EnsureStartedAsync(), _postgresqlContainer.StartAsync());
 ```
 
-- 最初に必要になった時点で起動するため、Keycloak を使わないテストだけなら起動を待たない
+- 初めて使う時点で起動するため、Keycloak を使わないテストだけなら起動を待たない
 - テストで既存のユーザーやロールを変更しない。ほかのクラスのテストに影響するため、必要なら専用のユーザーを作る
 - PostgreSQL はテストがデータを書き換えるため、クラスごとに起動する
 
