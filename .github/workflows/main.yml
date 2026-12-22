@@ -648,6 +648,8 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4
         with:
+          # 同じ名前の成果物が 2 つあるとデプロイが失敗するため、再実行に備えて試行の番号を付ける
+          name: github-pages-${{ github.run_attempt }}
           path: site
 
       - name: Check latest commit
@@ -658,3 +660,5 @@ jobs:
         if: steps.latest.outputs.is-latest == 'true'
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
