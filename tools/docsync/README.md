@@ -17,6 +17,7 @@ python3 -m unittest discover -s tools/docsync/tests
 | `docsync/cli.py` | サブコマンド（`expand` / `check`）とオプション |
 | `docsync/parser.py` | 設計書（塊・画面）の読み取り。ID の正規表現、Markdown 表、front matter |
 | `docsync/definitions.py` | 設計書の表（エラーコード・状態）の読み取り |
+| `docsync/apilist.py` | `swagger.json` から文書の API 一覧を生成し、文書の API のパスを照合 |
 | `docsync/generate.py` | 設計書の表から `*Errors.cs` / `*Status.cs` / `*Policies.cs` と、権限の初期データの SQL を生成 |
 | `docsync/checks.py` | 展開と各検査（ID・テーブル・画面・状態・エラーコード・メッセージ・エンドポイント・DT のテスト参照・画面の実装・ER） |
 | `docsync/openitems.py` | 未確定事項（`OPEN-xxx-nnn`）の検査と、`docs/design/index.md` の一覧の展開 |

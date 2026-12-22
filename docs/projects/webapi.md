@@ -26,7 +26,7 @@ dotnet run --project src/AspNetCoreSample.WebApi
 | `KeycloakEndpoints` | `/api/Keycloak` | Keycloak 管理 API（ユーザー CRUD、ロール、クライアント、パスワード管理） |
 | `TokenEndpoints` | `/api/Token` | Keycloak トークン認証・リフレッシュ・失効 |
 | `TokenTestEndpoints` | `/api/TokenTest` | トークンテストエンドポイント |
-| `DbAccessEndpoints` | `/api/DbAccess` | EF Core CRUD（`Name` エンティティ） |
+| `DbAccessEndpoints` | `/api/DbAccess` | EF Core の一覧取得と登録（`Name` エンティティ） |
 | `SimpleEndpoints` | `/api/Simple` | 簡易 I/O、多言語対応デモ |
 | `ValidationEndpoints` | `/api/Validation` | FluentValidation デモ |
 | `WeatherForecastEndpoints` | `/api/WeatherForecast` | 標準 Weather Forecast API |

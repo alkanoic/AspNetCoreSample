@@ -3,7 +3,7 @@ related:
   - path: overview.md
     note: "ベース URL・エンドポイント一覧"
   - path: keycloak.md
-    note: "管理者向けの Keycloak 操作"
+    note: "Keycloak のユーザー・ロール操作"
   - path: ../projects/webapi.md
     note: "Minimal API プロジェクトの構成と起動"
 ---
@@ -19,10 +19,22 @@ related:
 
 ## エンドポイント
 
+次の一覧は、OpenAPI 定義から生成します（手で編集しないでください）。
+
+<!-- api-list:begin Token -->
+
+| メソッド | パス | 概要 | 認証 |
+| -------- | ---- | ---- | ---- |
+| POST | `/api/Token/Auth` | Keycloakによる認証を行う | 不要 |
+| POST | `/api/Token/RefreshToken` | RefreshTokenを使用してAccessTokenを更新する | 不要 |
+| POST | `/api/Token/RevokeToken` | RefreshTokenを無効化する | 不要 |
+
+<!-- api-list:end -->
+
 ### トークン認証
 
 ```
-POST /api/Token/auth
+POST /api/Token/Auth
 ```
 
 **リクエスト**:
@@ -49,7 +61,7 @@ POST /api/Token/auth
 ### トークンリフレッシュ
 
 ```
-POST /api/Token/refresh
+POST /api/Token/RefreshToken
 ```
 
 **リクエスト**:
@@ -63,7 +75,7 @@ POST /api/Token/refresh
 ### トークン失効
 
 ```
-POST /api/Token/revoke
+POST /api/Token/RevokeToken
 ```
 
 **リクエスト**:
@@ -102,6 +114,6 @@ bash src/AspNetCoreSample.WebApi/keycloak.sh
 ## 関連文書
 
 - [Web API 概要](overview.md) — ベース URL・エンドポイント一覧
-- [Keycloak 管理 API](keycloak.md) — 管理者向けの Keycloak 操作
+- [Keycloak 管理 API](keycloak.md) — Keycloak のユーザー・ロール操作
 - [Web API](../projects/webapi.md) — Minimal API プロジェクトの構成と起動
 <!-- related:end -->

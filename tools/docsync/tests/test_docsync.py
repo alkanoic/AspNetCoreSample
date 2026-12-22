@@ -16,6 +16,7 @@ from docsync.checks import (  # noqa: E402
     parse_code_states,
     parse_doc_states,
 )
+from docsync.apilist import check_api_paths, expand_api_lists, load_operations  # noqa: E402
 from docsync.cli import main as docsync_main  # noqa: E402
 from docsync.generate import generated_files  # noqa: E402
 from docsync.openitems import count_open, expand_operations, parse_open_items  # noqa: E402
@@ -435,6 +436,59 @@ class PolicyTest(unittest.TestCase):
     def test_unreadable_endpoint_is_reported(self) -> None:
         messages = self._endpoint_messages('group.MapPost("/", Register)', 'group.MapPost("/", (HttpContext c) => c)')
         self.assertTrue(any("操作 OP-WRK-001 のエンドポイントの登録" in m for m in messages), messages)
+
+
+class ApiListTest(unittest.TestCase):
+    """OpenAPI 定義からの API 一覧の生成と、文書の API のパスの照合。"""
+
+    OPENAPI = REPO_ROOT / "src" / "AspNetCoreSample.WebApi" / "OpenAPI" / "swagger.json"
+    DOC = Path("doc.md")
+
+    def _main(self, docs_root: Path, *extra: str) -> int:
+        return docsync_main(["api-list", "--openapi", str(self.OPENAPI), "--docs-root", str(docs_root), *extra])
+
+    def test_committed_docs_are_up_to_date(self) -> None:
+        self.assertEqual(0, self._main(REPO_ROOT / "docs", "--check"))
+
+    def test_list_shows_authentication_and_policy(self) -> None:
+        text = "<!-- api-list:begin -->\n古い内容\n<!-- api-list:end -->\n"
+        content, issues, _ = expand_api_lists(self.DOC, text, load_operations(self.OPENAPI))
+        self.assertEqual([], issues)
+        self.assertNotIn("古い内容", content)
+        self.assertIn("| POST | `/api/work-schedules` | OP-WRK-001 登録 | 要（ポリシー `WorkSchedule.Register`） |", content)
+        self.assertIn("| GET | `/api/work-schedules` | OP-WRK-011 一覧取得 | 要 |", content)
+        self.assertRegex(content, r"`/api/Token/Auth` \| [^|]+ \| 不要 \|")
+
+    def test_tag_limits_the_list_and_bad_markers_are_reported(self) -> None:
+        operations = load_operations(self.OPENAPI)
+        content, _, _ = expand_api_lists(self.DOC, "<!-- api-list:begin Token -->\n<!-- api-list:end -->\n", operations)
+        self.assertIn("/api/Token/Auth", content)
+        self.assertNotIn("/api/TokenTest", content)
+        for text, expected in (("<!-- api-list:begin Nope -->\n<!-- api-list:end -->\n", "タグが"), ("<!-- api-list:begin -->\n本文\n", "終わりが")):
+            content, issues, _ = expand_api_lists(self.DOC, text, operations)
+            self.assertIn(expected, issues[0].message)
+            self.assertEqual(text, content)
+
+    def test_api_paths_in_docs_are_checked(self) -> None:
+        operations = load_operations(self.OPENAPI)
+        valid = ["`/api/Token`", "`/api/Token/*`", "POST /api/Token/Auth", "[概要](../api/overview.md)", "GET /api/work-schedules/{id}"]
+        invalid = ["`/api/Token/auth`", "GET /api/Token/Auth", "POST /api/Token", "`/api/Tok`", "PUT /api/DbAccess/{id}"]
+        for line in valid:
+            with self.subTest(line):
+                self.assertEqual([], check_api_paths(self.DOC, line, operations))
+        for line in invalid:
+            with self.subTest(line):
+                self.assertEqual(1, len(check_api_paths(self.DOC, line, operations)))
+
+    def test_stale_list_and_missing_list_are_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "a.md"
+            path.write_text("# A\n", encoding="utf-8")
+            self.assertEqual(1, self._main(Path(temp_dir)))
+            path.write_text("<!-- api-list:begin -->\n<!-- api-list:end -->\n", encoding="utf-8")
+            self.assertEqual(1, self._main(Path(temp_dir), "--check"))
+            self.assertEqual(0, self._main(Path(temp_dir)))
+            self.assertEqual(0, self._main(Path(temp_dir), "--check"))
 
 
 class ScreenImplTest(unittest.TestCase):

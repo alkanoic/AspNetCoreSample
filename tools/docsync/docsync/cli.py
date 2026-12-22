@@ -6,6 +6,7 @@ import argparse
 from pathlib import Path
 import sys
 
+from .apilist import check_api_paths, expand_api_lists, load_operations
 from .generate import generated_files
 from .checks import Issue, check_code_root, check_docs, check_er, check_screens_impl, check_tests, expand_screen
 from .openitems import count_open, expand_index
@@ -42,6 +43,11 @@ def _build_parser() -> argparse.ArgumentParser:
         help="権限ポリシーの初期データの SQL を出力するフォルダ (複数指定できる)",
     )
     generate.add_argument("--check", action="store_true", help="書き換えずに生成結果が最新かだけを確認します")
+
+    api_list = subparsers.add_parser("api-list", help="OpenAPI 定義から文書の API 一覧を生成し、文書の API のパスを照合します")
+    api_list.add_argument("--openapi", type=Path, required=True, help="OpenAPI 定義 (例: src/AspNetCoreSample.WebApi/OpenAPI/swagger.json)")
+    api_list.add_argument("--docs-root", type=Path, default=REPO_ROOT / "docs", help="文書のルート")
+    api_list.add_argument("--check", action="store_true", help="書き換えずに一覧が最新かだけを確認します")
 
     check = subparsers.add_parser("check", help="設計書の整合性を検査します")
     check.add_argument("--docs", type=Path, default=DEFAULT_DOCS, help="設計書ルート")
@@ -108,6 +114,33 @@ def _run_generate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_api_list(args: argparse.Namespace) -> int:
+    operations = load_operations(args.openapi)
+    issues: list[Issue] = []
+    changed = 0
+    expanded: list[str | None] = []
+    for path in sorted(args.docs_root.rglob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        content, expand_issues, tags = expand_api_lists(path, text, operations)
+        issues.extend(expand_issues)
+        expanded.extend(tags)
+        if content != text:
+            changed += 1
+            if args.check:
+                issues.append(Issue(path, "API 一覧が最新ではありません (docsync api-list を実行してください)"))
+            else:
+                path.write_text(content, encoding="utf-8")
+        issues.extend(check_api_paths(path, content, operations))
+    if None not in expanded:
+        issues.append(Issue(args.docs_root, "全 API の一覧(<!-- api-list:begin -->)がどの文書にもありません"))
+    for issue in issues:
+        print(issue, file=sys.stderr)
+    if issues:
+        return 1
+    print(f"api lists are up to date ({len(operations)} operation(s))" if args.check else f"updated {changed} file(s)")
+    return 0
+
+
 def _run_check(args: argparse.Namespace) -> int:
     aggregates, screens = load_docs(args.docs)
     issues = check_docs(aggregates, screens)
@@ -143,6 +176,8 @@ def main(argv: list[str] | None = None) -> int:
             return _run_expand(args)
         if args.command == "generate":
             return _run_generate(args)
+        if args.command == "api-list":
+            return _run_api_list(args)
         return _run_check(args)
     except ParseError as error:
         print(f"parse error: {error}", file=sys.stderr)

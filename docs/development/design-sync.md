@@ -41,6 +41,9 @@ bash tools/docsync/run.sh generate --code-root src/AspNetCoreSample.WebApi --roo
 # 生成結果が最新かだけを確認する（書き換えない）
 bash tools/docsync/run.sh generate --check --code-root src/AspNetCoreSample.WebApi --root-namespace AspNetCoreSample.WebApi --seed-dir .devcontainer/docker/volumes/postgresql/initdb.d --seed-dir tests/testcontainer/migrate
 
+# OpenAPI 定義から文書の API 一覧を生成する（--check を付けると確認だけ）
+bash tools/docsync/run.sh api-list --openapi src/AspNetCoreSample.WebApi/OpenAPI/swagger.json
+
 # 設計書の整合性を検査する（設計書だけ）
 bash tools/docsync/run.sh check
 
@@ -82,6 +85,16 @@ python3 -I tools/doclinks/check_links.py docs
 - 設計書のないデモ用のポリシー（`Admin` / `User`）は、手書きの `101_insert_rows.sql` に残す。
 - 初期データの SQL は、DB のコンテナーを初めて作るときにだけ実行される。作成済みの開発用 DB には、追加した行を手で反映する。
 - 設計書を直したら `generate` を実行して、設計書とコードの差分を一緒にコミットする。CI と pre-commit の `generate --check` が、更新漏れと手編集を検出する。
+
+### API 一覧（OpenAPI 定義から生成する）
+
+API の一覧は、設計書ではなく、コードから生成される `swagger.json` を元に作ります。
+
+- 文書に `<!-- api-list:begin -->` と `<!-- api-list:end -->` の行を書くと、その間が全 API の一覧になる。`<!-- api-list:begin Token -->` のようにタグを書くと、そのタグの API だけになる。
+- 認証の要否と権限ポリシーは、エンドポイントの `RequireAuthorization` が `swagger.json` の `security` に出力されたものを使う。
+- `docs/` 配下に書いた `/api/...` のパスは、すべて実在するかを検査する。`POST /api/Token/Auth` のようにメソッドを付けると、メソッドも照合する。大文字と小文字は区別する。
+- リクエストとレスポンスの例は検査しない。
+- API を変えたら、Debug ビルドで `swagger.json` を更新してから `api-list` を実行する。CI は、ビルドし直した `swagger.json` に差分がないことも検査する。
 
 ### 生成できないもの（検査で補う）
 
@@ -151,6 +164,8 @@ DocSync 以外のテストは xunit で、設計書を実際に読み取って�
 | `設計書の状態がコードにありません` | 状態遷移図の状態名と、`*Status.cs` の `<summary>` が一致していない |
 | `操作 OP-xxx のエンドポイントがコードにありません` | `*Endpoints.cs` のハンドラーに `/// <summary>OP-xxx 操作名</summary>` を書く |
 | `権限ポリシーが設計書とコードで異なります` | 権限の表とエンドポイントをそろえる。コードでは文字列ではなく、生成した `*Policies` の定数を指定する |
+| `API が OpenAPI 定義にありません` | 文書の API のメソッドかパスが誤っている。大文字と小文字も確認する |
+| `API 一覧が最新ではありません` | `docsync api-list` を実行する |
 | `画面の実装がありません` | 画面を実装したソースに、`<!-- SCR-xxx-nnn -->` や `// SCR-xxx-nnn` のようにコメントで画面 ID を書く |
 | `ディシジョンテーブルがテストから参照されていません` | その DT のテストを追加し、DT の ID をコメントに書く |
 | `ER に存在しないテーブルです` | 設計書のテーブル名が `er.a5er` にない。ER を更新する（`sqldef.sh` の運用に従う） |
