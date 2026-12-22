@@ -12,6 +12,7 @@ from .identifiers import check_identifiers, load_index
 from .checks import Issue, check_code_root, check_docs, check_er, check_screens_impl, check_tests, expand_screen
 from .openitems import count_open, expand_index
 from .parser import ParseError, load_docs
+from .schema import check_schema
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_DOCS = REPO_ROOT / "docs" / "design"
@@ -53,6 +54,12 @@ def _build_parser() -> argparse.ArgumentParser:
     identifiers = subparsers.add_parser("identifiers", help="文書に書かれたコードの識別子とパスが、リポジトリに実在することを検査します")
     identifiers.add_argument("--root", type=Path, default=REPO_ROOT, help="リポジトリのルート")
     identifiers.add_argument("targets", type=Path, nargs="+", help="検査する文書かフォルダ (例: docs AGENTS.md)")
+
+    schema = subparsers.add_parser("schema", help="ER・DDL・EF モデル・文書の列の表を照合します")
+    schema.add_argument("--er", type=Path, required=True, help="A5M2 ER ファイル (例: er.a5er)")
+    schema.add_argument("--ddl", type=Path, action="append", required=True, help="PostgreSQL の DDL (複数指定できる)")
+    schema.add_argument("--ef-models", type=Path, required=True, help="EF モデルのフォルダ (例: src/AspNetCoreSample.DataModel/Models)")
+    schema.add_argument("--doc", type=Path, required=True, help="エンティティの列の表がある文書 (例: docs/projects/datamodel.md)")
 
     check = subparsers.add_parser("check", help="設計書の整合性を検査します")
     check.add_argument("--docs", type=Path, default=DEFAULT_DOCS, help="設計書ルート")
@@ -162,6 +169,16 @@ def _run_identifiers(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_schema(args: argparse.Namespace) -> int:
+    issues, tables = check_schema(args.er, args.ddl, args.ef_models, args.doc)
+    for issue in issues:
+        print(issue, file=sys.stderr)
+    if issues:
+        return 1
+    print(f"ER, DDL, EF models and docs have the same columns ({tables} table(s))")
+    return 0
+
+
 def _run_check(args: argparse.Namespace) -> int:
     aggregates, screens = load_docs(args.docs)
     issues = check_docs(aggregates, screens)
@@ -201,6 +218,8 @@ def main(argv: list[str] | None = None) -> int:
             return _run_api_list(args)
         if args.command == "identifiers":
             return _run_identifiers(args)
+        if args.command == "schema":
+            return _run_schema(args)
         return _run_check(args)
     except ParseError as error:
         print(f"parse error: {error}", file=sys.stderr)

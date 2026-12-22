@@ -21,7 +21,8 @@ from docsync.cli import main as docsync_main  # noqa: E402
 from docsync.generate import generated_files  # noqa: E402
 from docsync.identifiers import build_index, check_identifiers  # noqa: E402
 from docsync.openitems import count_open, expand_operations, parse_open_items  # noqa: E402
-from docsync.parser import load_docs  # noqa: E402
+from docsync.parser import ParseError, load_docs  # noqa: E402
+from docsync.schema import check_schema, parse_ddl  # noqa: E402
 
 DOCS_ROOT = REPO_ROOT / "docs" / "design"
 
@@ -575,6 +576,64 @@ class IdentifierTest(unittest.TestCase):
         marker = "<!-- identifiers:ignore TestServer bin/app.js -->\n"
         self.assertEqual([], self._messages(marker + "`TestServer` と `bin/app.js`"))
         self.assertEqual(["1 行目の identifiers:ignore は不要です: bin/app.js"], self._messages(marker + "`TestServer`"))
+
+
+class SchemaTest(unittest.TestCase):
+    """ER・DDL・EF モデル・文書の列の照合。実物を一時フォルダに写し、1 か所だけ壊す。"""
+
+    SOURCES = {
+        "er": REPO_ROOT / "er.a5er",
+        "ddl": REPO_ROOT / ".devcontainer/docker/volumes/postgresql/initdb.d/001_create_tables.sql",
+        "test_ddl": REPO_ROOT / "tests/testcontainer/migrate/001_create_tables.sql",
+        "models": REPO_ROOT / "src/AspNetCoreSample.DataModel/Models",
+        "doc": REPO_ROOT / "docs/projects/datamodel.md",
+    }
+
+    def _issues(self, source: str | None = None, old: str = "", new: str = "", file: str = "") -> list[str]:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            paths = {name: Path(temp_dir) / name for name in self.SOURCES}
+            for name, original in self.SOURCES.items():
+                (shutil.copytree if original.is_dir() else shutil.copy)(original, paths[name])
+            if source:
+                target = paths[source] / file if file else paths[source]
+                text = target.read_text(encoding="utf-8")
+                self.assertIn(old, text)
+                target.write_text(text.replace(old, new, 1), encoding="utf-8")
+            issues, tables = check_schema(paths["er"], [paths["ddl"], paths["test_ddl"]], paths["models"], paths["doc"])
+            self.assertGreater(tables, 0)
+            return [issue.message for issue in issues]
+
+    def test_committed_schema_is_consistent(self) -> None:
+        self.assertEqual([], self._issues())
+
+    def test_differences_are_reported(self) -> None:
+        context = "SampleContext.cs"
+        cases = (
+            ("er", '"reason","varchar(200)"', '"reason","varchar(100)"', "", "work_actual.reason が"),
+            ("er", '"confirmed_by","varchar(20)",,', '"confirmed_by","varchar(20)","NOT NULL",', "", "work_schedule.confirmed_by が"),
+            ("er", "work_schedule_uk1=1,", "work_schedule_uk1=0,", "", "索引 work_schedule.work_schedule_uk1 が"),
+            ("er", '"マルチStringId","charid","varchar(10)","NOT NULL",1', '"マルチStringId","charid","varchar(10)","NOT NULL",', "", "multi_table の主キー が"),
+            ("ddl", "  , reason varchar(200)\n", "", "", "列が DDL にありません: work_actual.reason"),
+            ("test_ddl", "CREATE TABLE employee (", "CREATE TABLE staff (", "", "テーブルが DDL にありません: employee"),
+            ("ddl", "COLUMN work_actual.reason IS '理由'", "COLUMN work_actual.reason IS '備考'", "", "work_actual.reason が"),
+            ("models", "public string? Reason", "public string Reason", "WorkActual.cs", "work_actual.reason が"),
+            ("models", ".HasMaxLength(200)", ".HasMaxLength(100)", context, "work_actual.reason が"),
+            ("models", ".IsUnique()", "", context, "で異なります: UNIQUE employee_id, work_date / employee_id, work_date"),
+            ("doc", "| `TargetInt` | `int?` |", "| `TargetInt` | `int` |", "", "TargetInt の型が"),
+            ("doc", "| `Charid` |", "| `CharId` |", "", "文書の列がエンティティにありません: MultiTable.CharId"),
+            ("doc", "### SampleTable", "### OldTable", "", "見出しがエンティティではありません: OldTable"),
+        )
+        for source, old, new, file, expected in cases:
+            with self.subTest(source=source, old=old):
+                messages = self._issues(source, old, new, file)
+                self.assertTrue(any(expected in message for message in messages), messages)
+
+    def test_unsupported_ddl_is_an_error(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "a.sql"
+            path.write_text("CREATE TABLE a (\n  id int NOT NULL DEFAULT 0\n) ;\n", encoding="utf-8")
+            with self.assertRaises(ParseError):
+                parse_ddl(path)
 
 
 class ScreenImplTest(unittest.TestCase):
