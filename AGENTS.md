@@ -44,7 +44,7 @@ dotnet build AspNetCoreSample.sln
 dotnet format                # フォーマットチェック・適用（editorconfig 準拠）
 ```
 
-- ソリューションに含まれるのは Web 系 + 生成系 + 一部テストのみ。`src/AspNetCoreSample.Mvc.Container.Test`、`src/CodeGen.Result.Kiota/`、`src/localstack/`、`src/SpringBoot.Reports/`、`e2e/` はソリューション外。
+- ソリューションに含まれるのは Web 系 + 生成系 + 一部テストのみ。`tests/AspNetCoreSample.Mvc.Container.Test`、`src/CodeGen.Result.Kiota/`、`localstack/`、`src/SpringBoot.Reports/`、`e2e/` はソリューション外。
 - Git フック等により push/commit でフルテストが走る（CI 参照）。
 
 ## Lint（整形・静的検査）
@@ -57,6 +57,7 @@ dotnet format                # フォーマットチェック・適用（editorc
 | `tools/docsync/run.sh generate --check` | `docs/design/**` や `Features/**/Shared/*.cs`・初期データの SQL の変更時、エラーコード・状態・権限ポリシーの定数と権限の初期データが設計書の表から生成した内容と一致することを検証 | 直すときは `generate`（生成ファイルは手で編集しない） |
 | `tools/docsync/run.sh` | `docs/design/**` や `Features/**`・`er.a5er`・WebApi テスト・Nuxt の画面の変更時、`expand --check`（ssot マーカーと未確定事項の展開）と `check --code-root … --er … --test-root … --screen-root …`（設計書とコード・ER・テスト・画面の照合）を実行 | 使い方は `docs/development/design-sync.md`。CI の lint ジョブでも同じ引数で実行する |
 | `tools/docsync/run.sh api-list --check` | `docs/**` や `OpenAPI/swagger.json` の変更時、文書の API 一覧が `swagger.json` から生成した内容と一致することと、文書に書かれた API のパスが実在することを検証 | 直すときは `--check` を外す。API を変えたら Debug ビルドで `swagger.json` を更新する（CI が最新かを検査する） |
+| `tools/docsync/run.sh identifiers` | 常に。`docs/**` と `AGENTS.md`・`README.md` にバッククォートで書いたコードの識別子とパスが、リポジトリに実在することを検証（改名・削除で文書が古くなるのを防ぐ） | リポジトリにない名前は、文書に `<!-- identifiers:ignore 名前 -->` を書いて除外する |
 | `tools/doclinks/related.py` | `docs/**` の変更時、frontmatter の `related:`（正）と本文の「関連文書」箇条書き（生成物）の一致を検査。直すときは `--write` | CI の lint ジョブでも実行。本文のマーカー内は手編集しない |
 | `tools/doclinks/check_links.py` | `docs/**` の変更時、`docs/` 全体の相対リンク切れを検査 | 標準ライブラリのみ・高速。CI は `zensical build --strict` で検出（アンカー切れも対象） |
 | `actionlint` | `.github/workflows/*.yml` の変更時 | GitHub Actions の構文検証 |
@@ -71,6 +72,8 @@ dotnet format                # フォーマットチェック・適用（editorc
 - 個別に手動で回す場合: `lefthook run pre-commit`（軽量）/ `lefthook run full`（重い検査を含む。ステージ済み前提）。textlint のみ手動実行する場合: `npx --yes -p textlint@14 -p textlint-rule-preset-ja-technical-writing@12 textlint --config .textlintrc.json <file>`。
 
 ## テスト
+
+<!-- identifiers:ignore playwright.ps1 -->
 
 ```bash
 dotnet test tests/DbContainer.Test                      # Postgres コンテナのみ
@@ -107,13 +110,13 @@ dotnet run --project src/AspNetCoreSample.AppHost   # Aspire オーケストレ�
 | `keycloak/*.sh`, `src/AspNetCoreSample.WebApi/keycloak.sh` | Keycloak token 取得などの動作確認 |
 | `localstack/command.sh` | LocalStack の S3/CF 動作確認 |
 | `worktree-session.sh` | セッションごとに git worktree（`.worktrees/<name>/`、ブランチ `feat/<name>`）を作成し、その中で opencode を起動するラッパー。`--mode tui`（既定・TUI 起動）/ `server`（worktree のみ作成し web UI で開くパスを表示）/ `none`（worktree のみ作成）を指定可能 |
-| `src/CodeGen/*.sh`, `e2e/*.sh` | 各生成・E2E ワークフロー（各 SKILL.md 参照） |
+| `e2e/*.sh` | E2E ワークフロー（各 SKILL.md 参照） |
 
 ## 監理・フォーマット・規約
 
 - **Analyzers strict**：`Directory.Build.props` で `EnableNETAnalyzers` + `AnalysisLevel=latest-Recommended`、Roslynator。編集後 `dotnet build` で警告を潰すこと。
 - **`.editorconfig`**：コードスタイル定義。コメントは日本語前提（既存の日本語コメントを維持）。
-- **ログ**：NLog（`Web.AspnetCore` / `Host` で `UseNLog`、Fody の `LoggingAttribute` でメソッドログ）。
+- **ログ**：NLog（`NLog.Web.AspNetCore` の `UseNLog`、Fody の `LoggingAttribute` でメソッドログ）。
 - **検証**：`FluentValidation` で `AddValidatorsFromAssemblyContaining` + クライアント側アダプタ。
 - **DI への static アクセス**：`Logging/ServiceProviderAccessor.cs`（`Initialize(app.Services)`）とする。
 

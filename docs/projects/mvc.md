@@ -27,6 +27,7 @@ dotnet run --project src/AspNetCoreSample.Mvc
 | `VueController` | `/Vue` | Vue.js デモ |
 | `HtmxController` | `/Htmx` | HTMX デモ |
 | `HtmxApiController` | `/HtmxApi` | HTMX API エンドポイント |
+| `KeycloakUserController` | `/KeycloakUser` | Keycloak ユーザーの自己登録デモ |
 | `LitController` | `/Lit` | Lit Web Components デモ |
 | `ChatController` | `/Chat` | SignalR チャットデモ |
 | `PushController` | `/Push` | Web Push API（VAPID） |

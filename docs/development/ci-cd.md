@@ -46,6 +46,8 @@ graph LR
 
 ## テストジョブ
 
+<!-- identifiers:ignore playwright.ps1 -->
+
 | ジョブ | フレームワーク | 備考 |
 | ----- | ------------- | ---- |
 | `dbcontainer_test` | .NET 10.0 Release | PostgreSQL Testcontainer |

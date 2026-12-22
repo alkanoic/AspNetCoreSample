@@ -29,6 +29,10 @@ pre-commit:
       glob: "{docs/**/*.md,tools/docsync/**/*.py,src/AspNetCoreSample.WebApi/OpenAPI/swagger.json}"
       run: bash tools/docsync/run.sh api-list --check --openapi src/AspNetCoreSample.WebApi/OpenAPI/swagger.json
 
+    - name: docsync identifiers (文書のコードの識別子とパス)
+      # ソースの改名や削除で文書が古くなるため、変更したファイルによらず毎回検査する（1〜2 秒）
+      run: bash tools/docsync/run.sh identifiers docs AGENTS.md README.md
+
     - name: docs リンク切れ検査
       # 参照先の削除・改名でも他ページが壊れるため、docs 全体を検査する（数十 ms）
       glob: "docs/**"

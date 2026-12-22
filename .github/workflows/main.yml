@@ -76,6 +76,9 @@ jobs:
       - name: Docs API list check
         run: bash tools/docsync/run.sh api-list --check --openapi src/AspNetCoreSample.WebApi/OpenAPI/swagger.json
 
+      - name: Docs identifiers and paths check
+        run: bash tools/docsync/run.sh identifiers docs AGENTS.md README.md
+
       - name: Docs related-links check
         run: python3 -I tools/doclinks/related.py docs
 
