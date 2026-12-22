@@ -98,8 +98,8 @@ Authorization: Bearer <token>
 | メソッド | パス | 概要 | 認証 |
 | -------- | ---- | ---- | ---- |
 | GET | `/api/Keycloak/FetchUser` | ユーザー情報を取得 | 要（ポリシー `Admin`） |
-| POST | `/api/Keycloak/CreateUser` | ユーザーを作成する（認証済みユーザー用） | 要（ポリシー `Admin`） |
-| POST | `/api/Keycloak/CreateUserAdmin` | ユーザーを作成する（管理者権限で実行・認証不要） | 不要 |
+| POST | `/api/Keycloak/CreateUser` | ユーザーを作成する | 要（ポリシー `Admin`） |
+| POST | `/api/Keycloak/CreateUserAdmin` | ユーザーを作成する（自己登録デモ用・認証不要） | 不要 |
 | PUT | `/api/Keycloak/UpdateUser` | ユーザー情報を更新する | 要（ポリシー `Admin`） |
 | PUT | `/api/Keycloak/UpdateUserByUsername` | ユーザー名でユーザー情報を更新する | 要（ポリシー `Admin`） |
 | PUT | `/api/Keycloak/ChangePassword` | ユーザーのパスワードを変更する | 要（ポリシー `Admin`） |

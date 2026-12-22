@@ -879,7 +879,7 @@
         "tags": [
           "Keycloak"
         ],
-        "summary": "ユーザーを作成する（認証済みユーザー用）",
+        "summary": "ユーザーを作成する",
         "operationId": "Keycloak_CreateUser",
         "parameters": [
           {
@@ -960,7 +960,7 @@
         "tags": [
           "Keycloak"
         ],
-        "summary": "ユーザーを作成する（管理者権限で実行・認証不要）",
+        "summary": "ユーザーを作成する（自己登録デモ用・認証不要）",
         "operationId": "Keycloak_CreateUserAdmin",
         "parameters": [
           {

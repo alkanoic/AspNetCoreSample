@@ -4,7 +4,7 @@ using FluentValidation;
 
 namespace AspNetCoreSample.WebApi.Models.Keycloak;
 
-public class UpdateUserInput : BaseRequest
+public class UpdateUserInput
 {
     public required string UserId { get; set; }
     public string? FirstName { get; set; }
