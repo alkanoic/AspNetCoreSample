@@ -4,10 +4,18 @@ using Testcontainers.Keycloak;
 
 using IContainer = DotNet.Testcontainers.Containers.IContainer;
 
+[assembly: AssemblyFixture(typeof(AspNetCoreSample.WebApi.Test.KeycloakFixture))]
+
 namespace AspNetCoreSample.WebApi.Test;
 
-public sealed class KeycloakFixture : IAsyncLifetime
+/// <summary>
+/// テスト全体で共有する Keycloak。起動が重いため、テストクラスごとには起動しない。
+/// Keycloak を使わないテストだけを実行したときに起動を待たないよう、最初に必要になった時点で起動する。
+/// 共有するため、テストで realm の既存ユーザーやロールを変更しないこと（必要なら専用のユーザーを作る）。
+/// </summary>
+public sealed class KeycloakFixture : IAsyncDisposable
 {
+    private readonly Lazy<Task> _start;
     private readonly IContainer _keycloakContainer;
     private const int KeycloakPort = 8080;
     private const int KeycloakHealthPort = 9000;
@@ -28,18 +36,16 @@ public sealed class KeycloakFixture : IAsyncLifetime
             .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
                 request.ForPath("/health/ready").ForPort(KeycloakHealthPort)))
             .Build();
+        _start = new Lazy<Task>(() => _keycloakContainer.StartAsync());
     }
 
     public string BaseAddress => new UriBuilder(Uri.UriSchemeHttp, _keycloakContainer.Hostname, _keycloakContainer.GetMappedPublicPort(KeycloakBuilder.KeycloakPort)).ToString();
 
-    async ValueTask IAsyncLifetime.InitializeAsync()
-    {
-        await _keycloakContainer.StartAsync();
-    }
+    /// <summary>起動していなければ起動し、使える状態になるまで待つ。</summary>
+    public Task EnsureStartedAsync() => _start.Value;
 
-    async ValueTask IAsyncDisposable.DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         await _keycloakContainer.DisposeAsync();
     }
-
 }

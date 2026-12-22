@@ -8,7 +8,7 @@ using AspNetCoreSample.WebApi.Services.Keycloak.Token;
 
 namespace AspNetCoreSample.WebApi.Test;
 
-public sealed class KeycloakWebApiTest : IClassFixture<KeycloakFixture>
+public sealed class KeycloakWebApiTest
 {
     private readonly KeycloakFixture _keycloakFixture;
     private static readonly JsonSerializerOptions _jsonSerializerOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
@@ -28,6 +28,7 @@ public sealed class KeycloakWebApiTest : IClassFixture<KeycloakFixture>
     public async Task PostDbAccessAuth()
     {
         // Given
+        await _keycloakFixture.EnsureStartedAsync();
         var httpClient = new HttpClient() { BaseAddress = new Uri(_keycloakFixture.BaseAddress) };
         var parameters = new Dictionary<string, string>
         {
