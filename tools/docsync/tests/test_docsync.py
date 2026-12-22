@@ -287,7 +287,7 @@ class GenerateTest(unittest.TestCase):
         aggregates, _ = load_docs(DOCS_ROOT)
         files, issues = generated_files(aggregates, self.CODE_ROOT, self.ROOT_NAMESPACE)
         self.assertEqual([], issues)
-        self.assertEqual(4, len(files))  # 勤務予定・勤務実績 × エラー・状態
+        self.assertEqual(5, len(files))  # 勤務予定・勤務実績 × エラー・状態 + 勤務予定の権限
         for path, content in files.items():
             self.assertEqual(content, path.read_text(encoding="utf-8"), str(path))
         self.assertEqual(0, docsync_main(self._generate_args(self.CODE_ROOT, check=True)))
@@ -358,6 +358,83 @@ class DefinitionTableTest(unittest.TestCase):
         messages = self._messages("| 確定 | Confirmed | Confirmed |", "| 承認済み | Approved | Approved |")
         self.assertTrue(any("状態遷移図の状態が状態の表にありません: 確定" in m for m in messages))
         self.assertTrue(any("状態の表の状態が状態遷移図にありません: 承認済み" in m for m in messages))
+
+
+class PolicyTest(unittest.TestCase):
+    """権限の表からの生成と、エンドポイントとの照合。"""
+
+    ROW = "| `WorkSchedule.Register` | Register | OP-WRK-001 | admin, user |"
+    CODE_ROOT = REPO_ROOT / "src" / "AspNetCoreSample.WebApi"
+    SEED_DIRS = [
+        REPO_ROOT / ".devcontainer" / "docker" / "volumes" / "postgresql" / "initdb.d",
+        REPO_ROOT / "tests" / "testcontainer" / "migrate",
+    ]
+
+    def _load(self, row: str):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            docs_root = Path(temp_dir) / "design"
+            shutil.copytree(DOCS_ROOT, docs_root)
+            path = docs_root / "ssot" / "aggregates" / AGG1
+            text = path.read_text(encoding="utf-8")
+            self.assertIn(self.ROW, text)
+            path.write_text(text.replace(self.ROW, row, 1), encoding="utf-8")
+            return load_docs(docs_root)[0]
+
+    def _endpoint_messages(self, old: str, new: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            code_root = Path(temp_dir) / "code"
+            shutil.copytree(self.CODE_ROOT / "Features", code_root / "Features")
+            path = next(code_root.rglob("WorkSchedulesEndpoints.cs"))
+            text = path.read_text(encoding="utf-8")
+            self.assertIn(old, text)
+            path.write_text(text.replace(old, new, 1), encoding="utf-8")
+            return [i.message for i in check_code_root(load_docs(DOCS_ROOT)[0], code_root)]
+
+    def test_committed_seed_matches_generated(self) -> None:
+        files, issues = generated_files(load_docs(DOCS_ROOT)[0], self.CODE_ROOT, "X", self.SEED_DIRS)
+        self.assertEqual([], issues)
+        seeds = {p: c for p, c in files.items() if p.suffix == ".sql"}
+        self.assertEqual(2, len(seeds))
+        for path, content in seeds.items():
+            self.assertEqual(content, path.read_text(encoding="utf-8"), str(path))
+            self.assertIn("('WorkSchedule.Register', 'admin'),\n('WorkSchedule.Register', 'user')\n;", content)
+
+    def test_removed_policy_leaves_no_grant(self) -> None:
+        files, _ = generated_files(self._load(""), self.CODE_ROOT, "X", [Path("seed")])
+        self.assertNotIn("INSERT", files[Path("seed") / "102_policies.generated.sql"])
+
+    def test_invalid_table_is_reported_and_not_generated(self) -> None:
+        cases = {
+            self.ROW.replace("admin", "ad'min"): "ロール名に使えない文字があります",
+            self.ROW.replace("admin, user", ""): "ポリシーのロールが空です",
+            self.ROW.replace("OP-WRK-001", "OP-WRK-999"): "対象操作がこの塊にありません",
+            self.ROW.replace("OP-WRK-001", "OP-WRK-002"): "OP-WRK-002 の業務ルールに事前条件のポリシー",
+            self.ROW.replace("| Register |", "| register |"): "PascalCase ではありません",
+            self.ROW + "\n" + self.ROW: "ポリシーの定義が重複しています",
+        }
+        for row, expected in cases.items():
+            with self.subTest(expected):
+                aggregates = self._load(row)
+                self.assertTrue(any(expected in i.message for i in check_docs(aggregates, [])))
+                self.assertEqual({}, generated_files(aggregates, self.CODE_ROOT, "X", [Path("seed")])[0])
+
+    def test_endpoint_policy_mismatch_is_reported(self) -> None:
+        required = ".RequireAuthorization(WorkSchedulePolicies.Register)"
+        change = '.WithName("WorkSchedules_Change")'
+        cases = [
+            (required, "", "OP-WRK-001"),
+            (required, '.RequireAuthorization("WorkSchedule.Register")', "OP-WRK-001"),
+            (change, change + required, "OP-WRK-002"),
+            (".RequireAuthorization()", required, "OP-WRK-011"),
+        ]
+        for old, new, operation_id in cases:
+            with self.subTest(new=new, operation_id=operation_id):
+                messages = self._endpoint_messages(old, new)
+                self.assertTrue(any(f"操作 {operation_id} の権限ポリシーが" in m for m in messages), messages)
+
+    def test_unreadable_endpoint_is_reported(self) -> None:
+        messages = self._endpoint_messages('group.MapPost("/", Register)', 'group.MapPost("/", (HttpContext c) => c)')
+        self.assertTrue(any("操作 OP-WRK-001 のエンドポイントの登録" in m for m in messages), messages)
 
 
 class ScreenImplTest(unittest.TestCase):

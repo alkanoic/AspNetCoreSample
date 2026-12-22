@@ -7,15 +7,12 @@ namespace AspNetCoreSample.WebApi.Features.WorkSchedules;
 
 /// <summary>
 /// AGG-WRK-001 勤務予定の API。操作 1 つにつき Handler / Query 1 つへ委譲する。
-/// 予定の登録は、ポリシー <see cref="RegisterPolicy"/> を満たすロールを持つユーザーだけが行える
-/// (ポリシーとロールの対応は ROLE_POLICY テーブルで管理する。従業員ごとの範囲は持たない)。
+/// 予定の登録は、ポリシー <see cref="WorkSchedulePolicies.Register"/> を満たすロールを持つユーザーだけが行える
+/// (ポリシーとロールの対応は role_policies テーブルで管理する。従業員ごとの範囲は持たない)。
 /// 例外は <see cref="WorkScheduleExceptionEndpointFilter"/> が HTTP 応答へ変換する。
 /// </summary>
 public static class WorkSchedulesEndpoints
 {
-    /// <summary>OP-WRK-001 登録の権限ポリシー名。ROLE_POLICY テーブルでロールに対応づける。</summary>
-    public const string RegisterPolicy = "WorkSchedule.Register";
-
     public static IEndpointRouteBuilder MapWorkSchedulesEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/work-schedules")
@@ -30,7 +27,7 @@ public static class WorkSchedulesEndpoints
 
         group.MapPost("/", Register)
             .WithName("WorkSchedules_Register")
-            .RequireAuthorization(RegisterPolicy)
+            .RequireAuthorization(WorkSchedulePolicies.Register)
             .WithMetadata(new ProducesResponseTypeMetadata(StatusCodes.Status403Forbidden, typeof(void)));
         group.MapPut("/{id:int}", Change).WithName("WorkSchedules_Change");
         group.MapPost("/{id:int}/confirm", Confirm).WithName("WorkSchedules_Confirm");

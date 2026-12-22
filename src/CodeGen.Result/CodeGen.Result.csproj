@@ -17,6 +17,8 @@
     </PackageReference>
     <PackageReference Include="NSwag.AspNetCore" Version="14.8.0" />
     <PackageReference Include="Microting.EntityFrameworkCore.MySql" Version="10.0.16" />
+    <!-- 間接参照の YamlDotNet の脆弱性(GHSA-r5w3-c3gf-w53h)を避けるため、修正版を明示する。参照元が 18.1.2 以上になったら削除する -->
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
 </Project>

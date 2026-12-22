@@ -105,7 +105,8 @@ public sealed class PostgresTest : IClassFixture<PostgresFixture>, IDisposable
             actual.Add(dataReader.GetString(0));
         }
 
-        Assert.Equal(["Admin", "User", "WorkSchedule.Register"], actual);
+        string[] expected = ["Admin", "User", .. DesignPolicies.Load().Select(p => p.Name)];
+        Assert.Equal(expected.Order(StringComparer.Ordinal), actual.Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -125,15 +126,14 @@ public sealed class PostgresTest : IClassFixture<PostgresFixture>, IDisposable
             actual.Add((dataReader.GetString(0), dataReader.GetString(1)));
         }
 
-        // WorkSchedule.Register は勤務予定の登録(OP-WRK-001)の権限ポリシー
-        Assert.Equal(
-            [
-                ("admin", "Admin"),
-                ("admin", "User"),
-                ("admin", "WorkSchedule.Register"),
-                ("user", "User"),
-                ("user", "WorkSchedule.Register"),
-            ],
-            actual);
+        // Admin / User はデモ用(101_insert_rows.sql)。それ以外は設計書の権限の表と過不足なく一致する
+        (string Role, string Policy)[] expected =
+        [
+            ("admin", "Admin"),
+            ("admin", "User"),
+            ("user", "User"),
+            .. DesignPolicies.Load().SelectMany(p => p.Roles.Select(role => (role, p.Name))),
+        ];
+        Assert.Equal(expected.Order(), actual.Order());
     }
 }

@@ -8,7 +8,9 @@ from pathlib import Path
 import re
 
 from .definitions import (
+    POLICY_TOKEN,
     parse_error_definitions,
+    parse_policy_definitions,
     parse_state_definitions,
     referenced_error_codes,
     valid_identifier,
@@ -48,6 +50,17 @@ CODE_MESSAGE_CONSTANTS = re.compile(
 SCREEN_ID = re.compile(r"\bSCR-[A-Z0-9]+-\d+\b")
 SCREEN_SOURCE_SUFFIXES = {".vue", ".ts", ".cs", ".cshtml", ".razor"}
 SCREEN_SOURCE_EXCLUDED_DIRS = {"node_modules", ".nuxt", ".output", ".data", "bin", "obj", "dist"}
+
+# Minimal API の登録文。 group.MapPost("/", Register)....;
+ENDPOINT_MAPPING = re.compile(r'\.Map(?:Get|Post|Put|Delete|Patch)\(\s*"[^"]*"\s*,\s*(\w+)\s*\)([^;]*);')
+ENDPOINT_GROUP = re.compile(r"\.MapGroup\([^;]*;")
+REQUIRED_POLICY = re.compile(r"\.RequireAuthorization\(\s*([^()\s][^()]*?)\s*\)")
+# <summary> に操作 ID を書いたハンドラー(static メソッド)
+OPERATION_HANDLER = re.compile(
+    r"///\s*<summary>\s*(OP-[A-Z0-9]+-\d+)\b[^\n]*\n(?:\s*///[^\n]*\n)*"
+    r"\s*(?:internal|public|private)\s+static\s+[^(;{]*?(\w+)\s*\("
+)
+
 
 @dataclass(frozen=True)
 class Issue:
@@ -340,6 +353,41 @@ def _check_endpoints(aggregate: AggregateDoc, code_dir: Path) -> list[Issue]:
     return issues
 
 
+def _check_endpoint_policies(aggregate: AggregateDoc, code_dir: Path) -> list[Issue]:
+    """設計書の権限の表と、エンドポイントの RequireAuthorization(ポリシー) の一致を検査する。
+
+    ポリシーは生成した定数(`<prefix>Policies.<識別子>`)で指定させる。表にない操作がポリシーを要求するのもずれとする。
+    """
+    text = "\n".join(
+        path.read_text(encoding="utf-8", errors="ignore") for path in sorted(code_dir.glob("*Endpoints.cs"))
+    )
+    group_policies = {p for group in ENDPOINT_GROUP.findall(text) for p in REQUIRED_POLICY.findall(group)}
+    mapped = {handler: set(REQUIRED_POLICY.findall(rest)) for handler, rest in ENDPOINT_MAPPING.findall(text)}
+    handlers = dict(OPERATION_HANDLER.findall(text))
+    expected: dict[str, set[str]] = {}
+    for policy in parse_policy_definitions(aggregate.text):
+        for operation_id in policy.operations:
+            expected.setdefault(operation_id, set()).add(f"{aggregate.meta.get('prefix')}Policies.{policy.identifier}")
+    issues: list[Issue] = []
+    for operation_id in sorted(aggregate.operations):
+        handler = handlers.get(operation_id)
+        if handler not in mapped:
+            # 認可の有無を読み取れないまま合格にしない
+            issues.append(Issue(aggregate.path, f"操作 {operation_id} のエンドポイントの登録(MapGet など)を読み取れません: {code_dir}"))
+            continue
+        actual = mapped[handler] | group_policies
+        wanted = expected.get(operation_id, set())
+        if actual != wanted:
+            issues.append(
+                Issue(
+                    aggregate.path,
+                    f"操作 {operation_id} の権限ポリシーが設計書とコードで異なります: "
+                    f"設計書 {sorted(wanted) or 'なし'} コード {sorted(actual) or 'なし'}",
+                )
+            )
+    return issues
+
+
 def check_screens_impl(screens: list[ScreenDoc], screen_root: Path) -> list[Issue]:
     """画面設計書の画面 ID(SCR-xxx-nnn)が、画面の実装のソースにコメントなどで書かれていることを検査する。
 
@@ -427,6 +475,7 @@ def _check_code_root(
         issues.extend(_check_states(aggregate, code_dir))
         issues.extend(_check_messages(aggregate, cs_text))
         issues.extend(_check_endpoints(aggregate, code_dir))
+        issues.extend(_check_endpoint_policies(aggregate, code_dir))
         defined_open = {item.id for item in parse_open_items(aggregate.text)[0]}
         for open_id in sorted(set(OPEN_ID.findall(cs_text)) - defined_open):
             issues.append(Issue(aggregate.path, f"コードが表にない未確定事項を参照しています: {open_id}"))
@@ -498,10 +547,46 @@ def _check_definitions(aggregate: AggregateDoc) -> list[Issue]:
     return issues
 
 
+def check_policies(aggregates: list[AggregateDoc]) -> list[Issue]:
+    """権限の表(ポリシー定数と初期データの SQL の生成元)の検査。"""
+    issues: list[Issue] = []
+    defined: dict[str, Path] = {}
+    for aggregate in aggregates:
+        identifiers: set[str] = set()
+        for policy in parse_policy_definitions(aggregate.text):
+            if not POLICY_TOKEN.fullmatch(policy.name):
+                issues.append(Issue(aggregate.path, f"ポリシー名に使えない文字があります: {policy.name!r}"))
+            if policy.name in defined:
+                issues.append(Issue(aggregate.path, f"ポリシーの定義が重複しています: {policy.name} (初出: {defined[policy.name]})"))
+            defined.setdefault(policy.name, aggregate.path)
+            if not valid_identifier(policy.identifier):
+                issues.append(Issue(aggregate.path, f"ポリシーの識別子が C# の PascalCase ではありません: {policy.name} = {policy.identifier!r}"))
+            if policy.identifier in identifiers:
+                issues.append(Issue(aggregate.path, f"ポリシーの識別子が重複しています: {policy.identifier}"))
+            identifiers.add(policy.identifier)
+            if not policy.roles:
+                issues.append(Issue(aggregate.path, f"ポリシーのロールが空です: {policy.name}"))
+            if len(set(policy.roles)) != len(policy.roles):
+                issues.append(Issue(aggregate.path, f"ポリシーのロールが重複しています: {policy.name}"))
+            for role in policy.roles:
+                if not POLICY_TOKEN.fullmatch(role):
+                    issues.append(Issue(aggregate.path, f"ロール名に使えない文字があります: {policy.name} = {role!r}"))
+            if not policy.operations:
+                issues.append(Issue(aggregate.path, f"ポリシーの対象操作が空です: {policy.name}"))
+            for operation_id in policy.operations:
+                operation = aggregate.operations.get(operation_id)
+                if operation is None:
+                    issues.append(Issue(aggregate.path, f"ポリシーの対象操作がこの塊にありません: {policy.name} = {operation_id}"))
+                elif f"`{policy.name}`" not in operation.sections.get("業務ルール", ""):
+                    issues.append(Issue(aggregate.path, f"{operation_id} の業務ルールに事前条件のポリシー `{policy.name}` が書かれていません"))
+    return issues
+
+
 def check_docs(aggregates: list[AggregateDoc], screens: list[ScreenDoc]) -> list[Issue]:
     issues: list[Issue] = []
     for aggregate in aggregates:
         issues.extend(_check_definitions(aggregate))
+    issues.extend(check_policies(aggregates))
     issues.extend(_check_aggregate_ids(aggregates))
     issues.extend(_check_tables(aggregates))
     issues.extend(_check_screens(aggregates, screens))

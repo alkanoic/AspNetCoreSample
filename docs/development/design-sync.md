@@ -36,10 +36,10 @@ bash tools/docsync/run.sh expand
 # 展開結果が最新かだけを確認する（書き換えない）
 bash tools/docsync/run.sh expand --check
 
-# 設計書の表から C# の定数（エラーコード・状態）を生成する
-bash tools/docsync/run.sh generate --code-root src/AspNetCoreSample.WebApi --root-namespace AspNetCoreSample.WebApi
+# 設計書の表から C# の定数（エラーコード・状態・権限ポリシー）と、権限の初期データを生成する
+bash tools/docsync/run.sh generate --code-root src/AspNetCoreSample.WebApi --root-namespace AspNetCoreSample.WebApi --seed-dir .devcontainer/docker/volumes/postgresql/initdb.d --seed-dir tests/testcontainer/migrate
 # 生成結果が最新かだけを確認する（書き換えない）
-bash tools/docsync/run.sh generate --check --code-root src/AspNetCoreSample.WebApi --root-namespace AspNetCoreSample.WebApi
+bash tools/docsync/run.sh generate --check --code-root src/AspNetCoreSample.WebApi --root-namespace AspNetCoreSample.WebApi --seed-dir .devcontainer/docker/volumes/postgresql/initdb.d --seed-dir tests/testcontainer/migrate
 
 # 設計書の整合性を検査する（設計書だけ）
 bash tools/docsync/run.sh check
@@ -74,9 +74,13 @@ python3 -I tools/doclinks/check_links.py docs
 | ---------- | ---------------- | ---- |
 | `コード \| 識別子 \| メッセージ` | `Features/<code>/Shared/<prefix>Errors.cs` | エラーコードの定数と、メッセージの定数 |
 | `状態 \| 識別子 \| DB 保存値` | `Features/<code>/Shared/<prefix>Status.cs` | 状態の定数（`<summary>` は状態名） |
+| `ポリシー \| 識別子 \| 対象操作 \| ロール` | `Features/<code>/Shared/<prefix>Policies.cs` | 権限ポリシー名の定数 |
+| 同上（全塊分） | `--seed-dir` の各フォルダの `102_policies.generated.sql` | `policies` と `role_policies` の初期データ |
 
 - 塊の front matter の `prefix`（例: `WorkSchedule`）が、生成するクラス名の接頭辞になる。
 - エラーコードは、操作の節の表に 1 回だけ定義する。判定表のセルにはコードだけを書く（本文に書いたコードが表にないとエラー）。
+- 設計書のないデモ用のポリシー（`Admin` / `User`）は、手書きの `101_insert_rows.sql` に残す。
+- 初期データの SQL は、DB のコンテナーを初めて作るときにだけ実行される。作成済みの開発用 DB には、追加した行を手で反映する。
 - 設計書を直したら `generate` を実行して、設計書とコードの差分を一緒にコミットする。CI と pre-commit の `generate --check` が、更新漏れと手編集を検出する。
 
 ### 生成できないもの（検査で補う）
@@ -86,7 +90,6 @@ python3 -I tools/doclinks/check_links.py docs
 | 判定表（DT）の評価ロジック | 条件の組をコードにする規則を機械的に決められない | テストが判定表の各ケースを検証する |
 | 識別子（定数名） | 日本語の設計書から英語名を導けない | 設計書の表に識別子を書かせる（設計書に実装の名前が入る） |
 | 差異区分などの値の集合 | 状態と同じ仕組みを広げれば生成できるが、まだ表の形を決めていない | 手で書き、テストで検証する |
-| 権限ポリシーとロールの対応（初期データ） | 設計書の表を SQL にする仕組みがない | `dbcontainer_test` などが検証する |
 
 ## 検査の内容
 
@@ -98,6 +101,7 @@ python3 -I tools/doclinks/check_links.py docs
 - 画面設計書（`screens/SCR-*.md`）のマーカーが、存在する操作と節を指している
 - エラーコードが表で 1 回だけ定義され、本文に書かれたコードがすべて表にある。識別子が C# の名前として正しく、重複しない
 - 状態の表と状態遷移図の状態が一致する
+- 権限の表のポリシーが重複せず、対象操作がその塊にあり、操作の業務ルールにポリシー名が書かれている
 - 更新するテーブルが、構成一覧に載っている
 - 未確定事項（`OPEN-xxx-nnn`）の書式・状態・参照・影響する操作が正しい
 
@@ -109,6 +113,7 @@ python3 -I tools/doclinks/check_links.py docs
 | ---- | ---- |
 | 操作フォルダ | 設計書の操作 ID ごとに `OP-xxx-nnn/` フォルダがある |
 | エンドポイント | 設計書の操作 ID が `*Endpoints.cs` の XML コメントに書かれている。逆に、設計書にない操作 ID は書けない |
+| 権限ポリシー | 権限の表と、エンドポイントの `RequireAuthorization(<prefix>Policies.<識別子>)` が操作ごとに一致する。表にない操作がポリシーを要求してもエラー |
 | エラーコード | 設計書とコードの `WRK-Exxx` が互いに存在する |
 | エラーメッセージ | 設計書とコードで同じエラーコードのメッセージが一致する（生成により通常は一致する。手書きのコードが混ざった場合の安全網） |
 | 状態 | 設計書の状態遷移図の状態名と、`*Status.cs` の定数の `<summary>` が一致する |
@@ -145,6 +150,7 @@ DocSync 以外のテストは xunit で、設計書を実際に読み取って�
 | `エラーメッセージが設計書とコードで異なります` | 手書きのコードで文言が食い違っている。設計書の表を正として、コードを生成に任せる |
 | `設計書の状態がコードにありません` | 状態遷移図の状態名と、`*Status.cs` の `<summary>` が一致していない |
 | `操作 OP-xxx のエンドポイントがコードにありません` | `*Endpoints.cs` のハンドラーに `/// <summary>OP-xxx 操作名</summary>` を書く |
+| `権限ポリシーが設計書とコードで異なります` | 権限の表とエンドポイントをそろえる。コードでは文字列ではなく、生成した `*Policies` の定数を指定する |
 | `画面の実装がありません` | 画面を実装したソースに、`<!-- SCR-xxx-nnn -->` や `// SCR-xxx-nnn` のようにコメントで画面 ID を書く |
 | `ディシジョンテーブルがテストから参照されていません` | その DT のテストを追加し、DT の ID をコメントに書く |
 | `ER に存在しないテーブルです` | 設計書のテーブル名が `er.a5er` にない。ER を更新する（`sqldef.sh` の運用に従う） |
@@ -157,7 +163,7 @@ DocSync 以外のテストは xunit で、設計書を実際に読み取って�
 2. 実装前の塊は、front matter に `code-status: planned` を書く
 3. `docsync expand` を実行して、画面設計書と未確定事項の一覧を展開する
 4. 実装する。`Features/<code>/OP-xxx-nnn/` に、更新系は Command / Validator / Handler、参照系は Query を置く。エンドポイントは [Minimal API の実装規則](../architecture/webapi.md) に従い、XML コメントの `summary` に操作 ID を書く
-5. エラーコードと状態は、設計書の表に識別子つきで書き、`docsync generate` で `*Errors.cs` / `*Status.cs` を生成する（手で書かない）
+5. エラーコード・状態・権限ポリシーは、設計書の表に識別子つきで書き、`docsync generate` で `*Errors.cs` / `*Status.cs` / `*Policies.cs` と権限の初期データを生成する（手で書かない）
 6. テストを書く。DT の各行をケースにして DT の ID を書き、テーブルアクセステストの対象操作に加える。`FeatureArchitectureTest` の `Features` にも機能を追加する
 7. 画面を実装したら、画面のソースにコメントで画面 ID（`SCR-xxx-nnn`）を書く
 8. `code-status: planned` を外し、`docsync check` を CI と同じ引数で実行して通ることを確認する
