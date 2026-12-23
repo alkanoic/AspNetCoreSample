@@ -62,7 +62,7 @@ bash tools/docsync/run.sh check
 bash tools/docsync/run.sh check \
   --code-root src/AspNetCoreSample.WebApi \
   --er er.a5er \
-  --test-root tests/AspNetCoreSample.WebApi.Test --screen-root src/NuxtSample/app --e2e-root tests/AspNetCoreSample.Spa.Test
+  --test-root tests/AspNetCoreSample.WebApi.Test --screen-root src/NuxtSample/app --openapi src/AspNetCoreSample.WebApi/OpenAPI/swagger.json --e2e-root tests/AspNetCoreSample.Spa.Test
 
 # DocSync 自身の単体テスト
 python3 -m unittest discover -s tools/docsync/tests
@@ -79,6 +79,7 @@ python3 -I tools/doclinks/check_links.py docs
 | `--er` | A5M2 の ER ファイル | 設計書のテーブルが ER に存在すること |
 | `--test-root` | テストコード | 設計書の DT（ディシジョンテーブル）の行ごとに、テストケースがあること |
 | `--screen-root` | 画面の実装（Nuxt の `app/`） | 画面設計書の画面 ID が実装のソースに書かれていること |
+| `--screen-root` と `--openapi` | 画面の実装と `swagger.json` | 画面項目の表が、画面の文言と API の項目に一致すること |
 | `--e2e-root` | 画面の E2E テスト | 画面設計書の「画面固有」の振る舞いごとに、確かめる E2E があること |
 
 ## 設計書から生成するもの
@@ -169,6 +170,35 @@ public async Task DT_WRK_002_下書きで明細なしはWRK_E012()
 
 `--screen-root` は、画面設計書（`SCR-xxx-nnn`）の画面 ID が、指定フォルダ配下の `.vue` / `.ts` / `.cs` / `.cshtml` / `.razor` にコメントなどで書かれていることを確認します。逆に、設計書にない画面 ID を実装が参照していてもエラーです。実装前の画面は、画面設計書の front matter に `code-status: planned` を書くと省けます。
 
+### 画面項目の照合
+
+画面設計書の「画面項目」の表を、実装のファイル（`.vue`）ごとに照合します。
+
+```markdown
+### 一覧(`pages/work-schedules/index.vue`)
+| 画面項目 | 種類 | 対応 | 備考 |
+|---|---|---|---|
+| 明細件数 | 表示 | `detailCount` | |
+```
+
+| 種類 | 画面の要素 | 対応に書くもの |
+| ---- | ---------- | -------------- |
+| 入力 | `<label>`、`class="label"` の要素、`<th>`（行を編集する表） | API の入力の項目名 |
+| 表示 | `<th>`、`<dt>` | API の応答の項目名 |
+| ボタン | `<button>` | 操作 ID |
+| リンク | `<NuxtLink>`、`<a>` | 遷移先の画面 ID |
+
+- 表の項目が画面にない場合も、画面の項目が表にない場合もエラーになる。
+- API の項目名は、画面の操作（`operations`）の定義が `swagger.json` にあり、テンプレートの式で使われていることを確認する。
+- 画面から使う部品（`components/`）に項目があれば、その部品の見出しと表も必要になる。
+- 見出しやボタンの文言は固定にする。式で作ると照合できないため、エラーになる。リンクだけは、式の文言を照合の対象から外す。
+
+次のことは検査できません。
+
+- 見出しと値の組み合わせが正しいこと（隣の列と値が入れ替わっている場合など）
+- 総件数のように、見出しのない値
+- 備考に書いた、必須や表示の条件
+
 ### 画面の振る舞いと E2E の照合
 
 `--e2e-root` は、画面設計書の「画面固有」の振る舞いごとに、確かめる E2E があることを確認します。E2E では、確かめる箇所の直前に、設計書と同じ行をコメントで書きます。
@@ -243,6 +273,9 @@ DocSync 以外のテストは xunit で、設計書を実際に読み取って�
 | `API 一覧が最新ではありません` | `docsync api-list` を実行する |
 | `識別子がソースにありません` / `パスがリポジトリにありません` | 改名や削除に文書が追従していない。文書を現在の名前に直す。リポジトリにない正しい名前なら `identifiers:ignore` で除外する |
 | `画面の実装がありません` | 画面を実装したソースに、`<!-- SCR-xxx-nnn -->` や `// SCR-xxx-nnn` のようにコメントで画面 ID を書く |
+| `が画面の実装にありません` / `の画面項目にありません` | 画面項目の表と画面の文言がずれている。設計書を正として、足りない方を直す |
+| `画面項目の節に、画面の実装のファイルがありません` | 画面や部品の `.vue` ごとに、見出しと表を画面設計書へ追加する |
+| `API の応答に項目がありません` / `API の入力に項目がありません` | API の項目名が変わったか、`swagger.json` が古い。画面と設計書を API に合わせる |
 | `画面固有の振る舞いを確かめる E2E がありません` | その振る舞いを確かめる E2E を追加し、メッセージに出たコメントを直前に書く |
 | `E2E に書かれた振る舞いが画面設計書にありません` | 設計書の行が変わった。E2E の内容を見直し、コメントを設計書に合わせる |
 | `判定表の行に対応するテストがありません` | その行を確かめるテストを追加し、メッセージに出たコメントを直前に書く |

@@ -21,8 +21,8 @@ pre-commit:
 
     - name: docsync check (設計書・コード・ER の整合)
       # 設計書だけでなく、コード側（Features / テスト）や ER の変更でもずれを検出する（CI と同じコマンド）
-      glob: "{docs/design/**/*.md,tools/docsync/**/*.py,src/AspNetCoreSample.WebApi/Features/**/*.cs,src/NuxtSample/app/**/*.{vue,ts},tests/AspNetCoreSample.WebApi.Test/**/*.cs,tests/AspNetCoreSample.Spa.Test/**/*.cs,er.a5er}"
-      run: bash tools/docsync/run.sh check --code-root src/AspNetCoreSample.WebApi --er er.a5er --test-root tests/AspNetCoreSample.WebApi.Test --screen-root src/NuxtSample/app --e2e-root tests/AspNetCoreSample.Spa.Test
+      glob: "{docs/design/**/*.md,tools/docsync/**/*.py,src/AspNetCoreSample.WebApi/Features/**/*.cs,src/NuxtSample/app/**/*.{vue,ts},src/AspNetCoreSample.WebApi/OpenAPI/swagger.json,tests/AspNetCoreSample.WebApi.Test/**/*.cs,tests/AspNetCoreSample.Spa.Test/**/*.cs,er.a5er}"
+      run: bash tools/docsync/run.sh check --code-root src/AspNetCoreSample.WebApi --er er.a5er --test-root tests/AspNetCoreSample.WebApi.Test --screen-root src/NuxtSample/app --openapi src/AspNetCoreSample.WebApi/OpenAPI/swagger.json --e2e-root tests/AspNetCoreSample.Spa.Test
 
     - name: docsync schema (ER・DDL・EF モデル・文書の列)
       glob: "{er.a5er,.devcontainer/docker/volumes/postgresql/initdb.d/*.sql,tests/testcontainer/migrate/*.sql,src/AspNetCoreSample.DataModel/Models/*.cs,docs/projects/datamodel.md,tools/docsync/**/*.py}"
