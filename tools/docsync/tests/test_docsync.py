@@ -392,6 +392,19 @@ class DefinitionTableTest(unittest.TestCase):
         self.assertTrue(any("状態遷移図の状態が状態の表にありません: 確定" in m for m in messages))
         self.assertTrue(any("状態の表の状態が状態遷移図にありません: 承認済み" in m for m in messages))
 
+    def test_transitions_must_match_operations(self) -> None:
+        confirm = "    下書き --> 確定: OP-WRK-003 確定\n"
+        for new, expected in (
+            ("", "データを更新する操作が状態遷移図にありません: OP-WRK-003"),
+            ("    下書き --> 確定: OP-WRK-003 承認\n", "操作の見出しと一致しません: 下書き --> 確定: OP-WRK-003 承認"),
+            ("    下書き --> 確定: OP-WRK-099 確定\n", "操作の見出しと一致しません: 下書き --> 確定: OP-WRK-099 確定"),
+            ("    下書き --> 下書き: OP-WRK-003 確定\n", "OP-WRK-003 の遷移先が状態遷移図(下書き)とデータ更新仕様(確定)で異なります"),
+            (confirm * 2, "同じ状態と操作の遷移が重複しています: 下書き, OP-WRK-003"),
+        ):
+            with self.subTest(expected):
+                messages = self._messages(confirm, new)
+                self.assertTrue(any(expected in m for m in messages), messages)
+
 
 class PolicyTest(unittest.TestCase):
     """権限の表からの生成と、エンドポイントとの照合。"""
