@@ -1,17 +1,14 @@
 <template>
   <div>
     <h2>PersonArray</h2>
-    <div v-for="(person, index) in props.people" :key="index">
+    <div v-for="(person, index) in people" :key="index">
       <PersonControl :person="person" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-  const props = defineProps({
-    people: {
-      type: Array as PersonProps,
-      required: true,
-    },
-  });
+  import type { PersonProps } from "~/components/PersonControl.vue";
+
+  defineProps<{ people: PersonProps[] }>();
 </script>

@@ -12,13 +12,14 @@
     "lint:fix": "eslint ./app --fix",
     "api:generate": "orval --config orval.config.mjs",
     "api:check": "node scripts/check-api.mjs",
-    "typecheck": "node scripts/typecheck.mjs",
+    "typecheck": "vue-tsc --noEmit",
     "updates": "npx npm-check-updates -u"
   },
   "devDependencies": {
     "@nuxt/eslint-config": "^1.17.0",
     "@nuxt/ui": "^4.13.3",
     "@tsconfig/strictest": "^2.0.9",
+    "@types/node": "^24.19.5",
     "@types/tabulator-tables": "^6.3.7",
     "eslint": "^10.17.0",
     "eslint-plugin-tailwindcss": "^3.18.3",
@@ -29,6 +30,7 @@
     "vue-tsc": "^3.4.4"
   },
   "dependencies": {
+    "@fortawesome/fontawesome-svg-core": "^7.3.1",
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
     "@fortawesome/vue-fontawesome": "^3.3.3",
     "@pinia/nuxt": "^1.0.4",

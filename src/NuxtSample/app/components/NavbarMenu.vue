@@ -5,7 +5,7 @@
       <UButton
         icon="i-heroicons-bars-3"
         variant="solid"
-        color="gray"
+        color="neutral"
         size="sm"
         @click="openedDrawer = !openedDrawer"
       />
@@ -43,7 +43,8 @@
           <UButton
             icon="i-heroicons-x-mark"
             variant="ghost"
-            color="white"
+            color="neutral"
+            class="text-white hover:bg-gray-700"
             size="sm"
             @click="closeDrawer"
           />
@@ -86,9 +87,9 @@
         <div class="mt-4">
           <USelect
             v-model="selectedFruit"
-            :options="fruitOptions"
+            :items="fruitOptions"
             placeholder="Who shot first?"
-            @change="handleChange"
+            @update:model-value="handleChange"
           />
         </div>
       </div>
@@ -116,7 +117,7 @@
   const fruitStore = useFruitStore();
   fruitStore.setDefaults();
   const fruits = fruitStore.fruits;
-  const selectedFruit = ref(0);
+  const selectedFruit = ref("");
 
   const fruitOptions = computed(() =>
     fruits.map((fruit) => ({ label: fruit, value: fruit }))

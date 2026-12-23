@@ -10,15 +10,10 @@
 <script setup lang="ts">
   export interface PersonProps {
     Name: string;
-    Age: int;
+    Age: number;
   }
 
-  const props = defineProps({
-    person: {
-      type: Object as PersonProps,
-      required: true,
-    },
-  });
+  const props = defineProps<{ person: PersonProps }>();
 
   const emit = defineEmits<{
     (event: "personClick", person: PersonProps): void;

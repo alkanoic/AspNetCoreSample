@@ -75,7 +75,5 @@
       return;
     }
     refresh.value = new Date();
-    accessToken.value = authStore.getAccessToken;
-    refreshToken.value = authStore.getRefreshToken;
   }
 </script>
