@@ -7,6 +7,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools" / "docsync"))
 
+from docsync.coverage import check_decision_coverage  # noqa: E402
 from docsync.checks import (  # noqa: E402
     check_code_root,
     check_docs,
@@ -313,6 +314,48 @@ class CodeAlignmentTest(unittest.TestCase):
                 self.assertIn(expected, messages[0])
         skipped = self._test_messages("    [Theory]\n    // DT-WRK-001: N", '    [Theory(Skip = "あとで")]\n    // DT-WRK-001: N')
         self.assertEqual(5, len(skipped), skipped)
+
+
+class DecisionCoverageTest(unittest.TestCase):
+    """判定表の条件の組の漏れと重複。"""
+
+    def _messages(self, name: str, old: str = "", new: str = "") -> list[str]:
+        text = next(DOCS_ROOT.rglob(f"{name}_*.md")).read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        return check_decision_coverage(text.replace(old, new, 1))
+
+    def test_sample_has_no_gap_or_overlap(self) -> None:
+        self.assertEqual([], self._messages("AGG-WRK-001"))
+        self.assertEqual([], self._messages("AGG-WRK-002"))
+
+    def test_gap_and_overlap_are_reported(self) -> None:
+        schedule, actual = "AGG-WRK-001", "AGG-WRK-002"
+        cases = [
+            (schedule, "| 下書き | N | 不可 | WRK-E012 |\n", "", "当てはまる行がない条件があります: DT-WRK-002 状態=下書き、明細件数>=1=N"),
+            # 片方の値がすべて消えても、Y / N と あり / なし は組とみなす
+            (schedule, "| N | - | - | - | 不可 | WRK-E001 |\n", "", "DT-WRK-001 開始<終了=N、"),
+            (actual, "| 予定外・超過 | あり | 可 |", "| 予定外 | あり | 可 |", "差異区分=超過、理由=あり"),
+            (actual, "なし・不足・時間帯差異 | -", "なし・不足 | -", "差異区分=時間帯差異"),
+            (schedule, "| 確定 | Y | 不可 | WRK-E014 |", "| 確定 | - | 不可 | WRK-E014 |", "結果の異なる行が当てはまります: DT-WRK-003 「確定 | N | 可 | -」"),
+            (schedule, "| 下書き | - | 不可 | WRK-E015 |\n", "| 下書き | - | 不可 | WRK-E015 |\n| 下書き | Y | 不可 | WRK-E015 |\n", "同じ条件に複数の行が当てはまります: DT-WRK-003"),
+            (schedule, "| 下書き | - | 不可 | WRK-E015 |", "| 取消 | - | 不可 | WRK-E015 |", "状態 の定義にありません: DT-WRK-003 取消"),
+        ]
+        for name, old, new, expected in cases:
+            with self.subTest(expected):
+                messages = self._messages(name, old, new)
+                self.assertTrue(any(expected in message for message in messages), messages)
+
+    def test_new_state_requires_rows(self) -> None:
+        state = "| 確定 | Confirmed | Confirmed |\n"
+        messages = self._messages("AGG-WRK-001", state, state + "| 取消 | Cancelled | Cancelled |\n")
+        self.assertEqual({"DT-WRK-002", "DT-WRK-003"}, {m.split(": ")[1].split(" ")[0] for m in messages})
+
+    def test_many_gaps_are_summarized(self) -> None:
+        row = "| Y | Y | Y | Y | Y | 可 |"
+        text = f"**DT-ABC-001 例**\n\n| a | b | c | d | e | 結果 |\n|---|---|---|---|---|---|\n{row}\n"
+        messages = check_decision_coverage(text)
+        self.assertEqual(6, len(messages))
+        self.assertIn("ほかに 26 件", messages[-1])
 
 
 class InvariantTest(unittest.TestCase):

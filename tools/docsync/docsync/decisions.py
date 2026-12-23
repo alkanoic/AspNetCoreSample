@@ -46,7 +46,11 @@ def error_codes(text: str) -> set[str]:
 
 def parse_decision_tables(text: str) -> dict[str, list[Row]]:
     """**DT-xxx-nnn 名前** の直後にある表の行を返す。"""
-    tables: dict[str, list[Row]] = {}
+    return {dt_id: rows for dt_id, (_, rows) in parse_decision_tables_with_headers(text).items()}
+
+
+def parse_decision_tables_with_headers(text: str) -> dict[str, tuple[list[str], list[Row]]]:
+    tables: dict[str, tuple[list[str], list[Row]]] = {}
     lines = text.splitlines()
     for index, line in enumerate(lines):
         if not (match := DT_DEFINITION.match(line)):
@@ -58,7 +62,9 @@ def parse_decision_tables(text: str) -> dict[str, list[Row]]:
             elif block or following.strip():
                 break
         extracted = extract_tables("\n".join(block))
-        tables[match.group(1)] = [tuple(row.values()) for row in extracted[0][1]] if extracted else []
+        tables[match.group(1)] = (
+            (extracted[0][0], [tuple(row.values()) for row in extracted[0][1]]) if extracted else ([], [])
+        )
     return tables
 
 
