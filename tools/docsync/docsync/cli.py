@@ -13,6 +13,7 @@ from .checks import Issue, check_code_root, check_docs, check_er, check_screens_
 from .openitems import count_open, expand_index
 from .parser import ParseError, load_docs
 from .schema import check_schema
+from .screenitems import check_e2e
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_DOCS = REPO_ROOT / "docs" / "design"
@@ -66,6 +67,7 @@ def _build_parser() -> argparse.ArgumentParser:
     check.add_argument("--code-root", type=Path, help="コードルート (例: src/AspNetCoreSample.WebApi)")
     check.add_argument("--er", type=Path, help="A5M2 ER ファイル (例: er.a5er)")
     check.add_argument("--screen-root", type=Path, help="画面の実装ルート (例: src/NuxtSample/app)")
+    check.add_argument("--e2e-root", type=Path, help="画面の E2E テストのルート (例: tests/AspNetCoreSample.Spa.Test)")
     check.add_argument("--test-root", type=Path, help="テストコードルート (例: tests/AspNetCoreSample.WebApi.Test)")
     return parser
 
@@ -190,6 +192,8 @@ def _run_check(args: argparse.Namespace) -> int:
         issues.extend(check_tests(aggregates, args.test_root))
     if args.screen_root:
         issues.extend(check_screens_impl(screens, args.screen_root))
+    if args.e2e_root:
+        issues.extend(check_e2e(screens, args.e2e_root))
     index_path = args.docs / "index.md"
     if index_path.is_file():
         index_text = index_path.read_text(encoding="utf-8")

@@ -23,6 +23,7 @@ from docsync.identifiers import build_index, check_identifiers  # noqa: E402
 from docsync.openitems import count_open, expand_operations, parse_open_items  # noqa: E402
 from docsync.parser import ParseError, load_docs  # noqa: E402
 from docsync.schema import check_schema, parse_ddl  # noqa: E402
+from docsync.screenitems import check_e2e  # noqa: E402
 
 DOCS_ROOT = REPO_ROOT / "docs" / "design"
 
@@ -719,6 +720,58 @@ class ScreenImplTest(unittest.TestCase):
             empty = Path(temp_dir) / "empty"
             empty.mkdir()
             self.assertEqual([], check_screens_impl(screens, empty))
+
+
+class ScreenItemTest(unittest.TestCase):
+    """画面設計書の「画面固有」の振る舞いと E2E の照合。"""
+
+    E2E = REPO_ROOT / "tests" / "AspNetCoreSample.Spa.Test"
+
+    def _messages(self, old: str = "", new: str = "", doc_old: str = "", doc_new: str = "") -> list[str]:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            docs_root = Path(temp_dir) / "design"
+            shutil.copytree(DOCS_ROOT, docs_root)
+            e2e = Path(temp_dir) / "e2e" / "SpaWorkScheduleTest.cs"
+            e2e.parent.mkdir()
+            shutil.copy(self.E2E / e2e.name, e2e)
+            for path, before, after in ((e2e, old, new), (next((docs_root / "screens").glob("SCR-*.md")), doc_old, doc_new)):
+                text = path.read_text(encoding="utf-8")
+                self.assertIn(before, text)
+                path.write_text(text.replace(before, after, 1), encoding="utf-8")
+            _, screens = load_docs(docs_root)
+            return [issue.message for issue in check_e2e(screens, e2e.parent)]
+
+    def test_committed_e2e_covers_all_items(self) -> None:
+        _, screens = load_docs(DOCS_ROOT)
+        self.assertEqual([], [str(i) for i in check_e2e(screens, self.E2E)])
+
+    def test_changed_items_need_e2e(self) -> None:
+        item = "- SCR-WRK-010-07: WRK-E011(排他エラー)時は再読込を促すダイアログを表示する"
+        for new, expected in (
+            (item + "\n- SCR-WRK-010-99: 新しい振る舞い", ["E2E がありません: // SCR-WRK-010-99: 新しい振る舞い"]),
+            ("- SCR-WRK-010-07: 自動で再読込する", ["E2E がありません: // SCR-WRK-010-07: 自動で再読込する", "画面設計書にありません"]),
+            (item + "\n- ID のない振る舞い", ["ID がありません"]),
+            (item + "\n" + item, ["ID が重複しています: SCR-WRK-010-07"]),
+        ):
+            with self.subTest(new):
+                messages = self._messages(doc_old=item, doc_new=new)
+                self.assertEqual(len(expected), len(messages), messages)
+                for text, message in zip(expected, messages):
+                    self.assertIn(text, message)
+
+    def test_comment_must_be_verified_in_a_running_test(self) -> None:
+        comment = "        // SCR-WRK-010-02: 権限がない場合(HTTP 403)は、権限エラーを表示する\n"
+        check = '        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("この操作を行う権限がありません");\n'
+        fact = "    [Fact(Timeout = 240_000)]\n    [Trait(\"Category\", nameof(SpaWorkScheduleTest))]\n    public async ValueTask 登録のロール"
+        for old, new, expected in (
+            (comment, "", "E2E がありません: // SCR-WRK-010-02"),
+            (comment + check, comment, "確認(Expect / Assert / WaitForURLAsync)がありません"),
+            (fact, fact.replace("240_000", '240_000, Skip = "あとで"'), "スキップされています"),
+        ):
+            with self.subTest(expected):
+                messages = self._messages(old, new)
+                self.assertEqual(1, len(messages), messages)
+                self.assertIn(expected, messages[0])
 
 
 if __name__ == "__main__":

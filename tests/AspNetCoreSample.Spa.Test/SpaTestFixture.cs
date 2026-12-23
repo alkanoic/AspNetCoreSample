@@ -41,6 +41,20 @@ public sealed class SpaTestFixture : IAsyncLifetime
         return Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
     }
 
+    /// <summary>別のユーザーが先に更新した状態を作る。従業員の勤務予定の row_version を進める。</summary>
+    public async Task AdvanceWorkScheduleRowVersionAsync(int employeeId)
+    {
+        await using var connection = _webFactory.DbConnection;
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE work_schedule SET row_version = row_version + 1 WHERE employee_id = @employeeId";
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = "employeeId";
+        parameter.Value = employeeId;
+        command.Parameters.Add(parameter);
+        Assert.Equal(1, await command.ExecuteNonQueryAsync());
+    }
+
     public async ValueTask InitializeAsync()
     {
         await ((IAsyncLifetime)_webFactory).InitializeAsync();
