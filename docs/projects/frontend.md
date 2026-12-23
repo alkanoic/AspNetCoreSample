@@ -41,6 +41,7 @@ pnpm run dev
 ```
 app/
 ├── app.vue                 # ルートコンポーネント
+├── api/                    # WebApi の通信処理。generated/ は swagger.json から生成（手で編集しない）
 ├── components/             # 共通コンポーネント
 ├── layouts/default.vue     # デフォルトレイアウト
 ├── middleware/              # ルートガード

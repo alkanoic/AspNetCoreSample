@@ -49,7 +49,8 @@ pnpm run generate   # static 生成
 | `quicktype/` | swagger.json から `webapi.ts` 生成（`create-ts.sh`） |
 
 - 各パッケージ個別に `npm ci` / `npm run build`。
-- API クライアントは WebApi の Swagger から生成（`src/typescript/quicktype/create-ts.sh`、`openapi-typescript/`、`CodeGen.Result.Kiota/typescript`）—— swagger 更新時は再生成。
+- NuxtSample の API クライアントは `pnpm run api:generate` で `swagger.json` から生成する（orval。出力は `app/api/generated/`。手で編集しない）。変更後は `pnpm run typecheck` を通す。
+- 上記の配下の API クライアントは WebApi の Swagger から生成（`src/typescript/quicktype/create-ts.sh`、`openapi-typescript/`、`CodeGen.Result.Kiota/typescript`）—— swagger 更新時は再生成。
 
 ## CI の フロント工程（main.yml）
 

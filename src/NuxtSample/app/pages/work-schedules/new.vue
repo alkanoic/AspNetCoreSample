@@ -57,11 +57,11 @@
     errors.value = [];
     submitting.value = true;
     try {
-      const result = await api.register(
-        Number(employeeId.value),
-        workDate.value,
-        details.value
-      );
+      const result = await api.register({
+        employeeId: Number(employeeId.value),
+        workDate: workDate.value,
+        details: details.value,
+      });
       if (result.ok) {
         // 成功時は詳細モードへ遷移する
         await navigateTo(`/work-schedules/${result.data.id}`);

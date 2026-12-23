@@ -62,6 +62,8 @@ dotnet format                # フォーマットチェック・適用（editorc
 | `tools/doclinks/related.py` | `docs/**` の変更時、frontmatter の `related:`（正）と本文の「関連文書」箇条書き（生成物）の一致を検査。直すときは `--write` | CI の lint ジョブでも実行。本文のマーカー内は手編集しない |
 | `tools/doclinks/check_links.py` | `docs/**` の変更時、`docs/` 全体の相対リンク切れを検査 | 標準ライブラリのみ・高速。CI は `zensical build --strict` で検出（アンカー切れも対象） |
 | `actionlint` | `.github/workflows/*.yml` の変更時 | GitHub Actions の構文検証 |
+| `pnpm run api:check`（NuxtSample） | `OpenAPI/swagger.json` か生成したコードの変更時、orval で生成した `app/api/generated/` が `swagger.json` から生成した内容と一致することを検証 | 直すときは `pnpm run api:generate`（手で編集しない） |
+| `pnpm run typecheck`（NuxtSample） | CI のみ。`vue-tsc` で型を検査する | 以前から型エラーがあるデモのファイルは、`scripts/typecheck.mjs` の一覧で除外している |
 | `prettier --check`（NuxtSample） | `src/NuxtSample/` 配下の変更時、`app/**` を検証 | フロント相当 |
 | `markdownlint-cli2` | 変更された `*.md` | 設定は `.markdownlint.json` |
 | `textlint` | 変更された日本語を含む `*.md` | 設定は `.textlintrc.json`（preset-ja-technical-writing） |
