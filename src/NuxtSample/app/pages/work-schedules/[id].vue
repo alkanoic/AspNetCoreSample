@@ -42,6 +42,9 @@
         </button>
       </div>
     </template>
+    <div class="mt-4">
+      <NuxtLink to="/work-schedules" class="btn">戻る</NuxtLink>
+    </div>
   </div>
 </template>
 

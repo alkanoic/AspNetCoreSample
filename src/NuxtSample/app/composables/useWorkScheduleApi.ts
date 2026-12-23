@@ -1,6 +1,6 @@
 import { useAuthStore } from "~/store/authStore";
 
-/** 勤務予定 API(WebApi の /api/work-schedules)の呼び出し。画面は SCR-WRK-010。 */
+/** 勤務予定 API(WebApi の /api/work-schedules)の呼び出し。画面は SCR-WRK-010 と SCR-WRK-011。 */
 
 /** 明細の時間帯。時刻は HH:mm または HH:mm:ss */
 export interface WorkScheduleDetailInput {
@@ -19,6 +19,27 @@ export interface WorkScheduleDetailView {
   confirmedBy: string | null;
   rowVersion: number;
   details: (WorkScheduleDetailInput & { id: number })[];
+}
+
+/** OP-WRK-011 一覧取得の検索条件。空の項目は条件にしない */
+export interface WorkScheduleSearchCondition {
+  from: string;
+  to: string;
+  employeeId: string | number;
+  status: string;
+}
+
+/** OP-WRK-011 一覧取得の応答 */
+export interface WorkScheduleList {
+  totalCount: number;
+  items: {
+    id: number;
+    workDate: string;
+    status: string;
+    employeeId: number;
+    employeeName: string;
+    detailCount: number;
+  }[];
 }
 
 /** WebApi の業務エラー(WorkScheduleErrorItem)。文言は WebApi の応答をそのまま表示する */
@@ -129,5 +150,20 @@ export function useWorkScheduleApi() {
       request<undefined>("POST", `/${id}/confirm`, { rowVersion }),
     /** OP-WRK-010 詳細取得 */
     get: (id: number) => request<WorkScheduleDetailView>("GET", `/${id}`),
+    /** OP-WRK-011 一覧取得 */
+    list: (
+      condition: WorkScheduleSearchCondition,
+      page: number,
+      pageSize: number
+    ) => {
+      const query = new URLSearchParams({
+        page: String(page),
+        pageSize: String(pageSize),
+      });
+      for (const [key, value] of Object.entries(condition)) {
+        if (value !== "") query.set(key, String(value));
+      }
+      return request<WorkScheduleList>("GET", `?${query}`);
+    },
   };
 }

@@ -2,6 +2,8 @@ using System.Text.RegularExpressions;
 
 using Microsoft.Playwright;
 
+using static AspNetCoreSample.Spa.Test.SpaPage;
+
 namespace AspNetCoreSample.Spa.Test;
 
 /// <summary>
@@ -29,7 +31,7 @@ public sealed class SpaWorkScheduleTest
         PlaywrightSettings.SetDefaultBrowserContext(context);
         var page = await context.NewPageAsync();
 
-        await LoginAsync(page, "admin", "admin");
+        await LoginAsync(page, _fixture.SpaUrl, "admin", "admin");
 
         // 新規モード: 従業員・勤務日・明細を入力して登録する
         await page.GetByRole(AriaRole.Link, new() { Name = "勤務予定の登録" }).ClickAsync();
@@ -96,7 +98,7 @@ public sealed class SpaWorkScheduleTest
         PlaywrightSettings.SetDefaultBrowserContext(context);
         var page = await context.NewPageAsync();
 
-        await LoginAsync(page, "admin", "admin");
+        await LoginAsync(page, _fixture.SpaUrl, "admin", "admin");
         await page.GetByRole(AriaRole.Link, new() { Name = "勤務予定の登録" }).ClickAsync();
         await WaitForMountAsync(page);
 
@@ -142,7 +144,7 @@ public sealed class SpaWorkScheduleTest
         PlaywrightSettings.SetDefaultBrowserContext(context);
         var page = await context.NewPageAsync();
 
-        await LoginAsync(page, "admin", "admin");
+        await LoginAsync(page, _fixture.SpaUrl, "admin", "admin");
         await page.GetByRole(AriaRole.Link, new() { Name = "勤務予定の登録" }).ClickAsync();
         await WaitForMountAsync(page);
         await page.GetByLabel("従業員ID").FillAsync("999999");
@@ -164,7 +166,7 @@ public sealed class SpaWorkScheduleTest
         PlaywrightSettings.SetDefaultBrowserContext(context);
         var page = await context.NewPageAsync();
 
-        await LoginAsync(page, "test", "test");
+        await LoginAsync(page, _fixture.SpaUrl, "test", "test");
         await page.GetByRole(AriaRole.Link, new() { Name = "勤務予定の登録" }).ClickAsync();
         await WaitForMountAsync(page);
         await page.GetByLabel("従業員ID").FillAsync("1");
@@ -173,28 +175,5 @@ public sealed class SpaWorkScheduleTest
 
         // SCR-WRK-010-02: 権限がない場合(HTTP 403)は、権限エラーを表示する
         await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("この操作を行う権限がありません");
-    }
-
-    private static ILocatorAssertions Expect(ILocator locator) => Assertions.Expect(locator);
-
-    private static async Task WaitForMountAsync(IPage page) =>
-        await page.WaitForFunctionAsync("() => document.querySelector('#__nuxt')?.__vue_app__ != null");
-
-    private async Task LoginAsync(IPage page, string userName, string password)
-    {
-        await PlaywrightRetry.RunAsync(async () =>
-        {
-            await page.GotoAsync($"{_fixture.SpaUrl}/login", new()
-            {
-                Timeout = 60000,
-                WaitUntil = WaitUntilState.DOMContentLoaded,
-            });
-        });
-        await WaitForMountAsync(page);
-        await page.GetByPlaceholder("username").FillAsync(userName);
-        await page.GetByPlaceholder("password").FillAsync(password);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Login" }).ClickAsync();
-        await page.WaitForURLAsync("**/logined", new() { Timeout = 60000, WaitUntil = WaitUntilState.Commit });
-        await WaitForMountAsync(page);
     }
 }

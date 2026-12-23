@@ -41,6 +41,26 @@ public sealed class SpaTestFixture : IAsyncLifetime
         return Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
     }
 
+    /// <summary>firstDate から 1 日ずつ count 件の勤務予定(明細なし)を作る。最後の 1 件は確定、ほかは下書きにする。</summary>
+    public async Task CreateWorkSchedulesAsync(int employeeId, DateOnly firstDate, int count)
+    {
+        await using var connection = _webFactory.DbConnection;
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "INSERT INTO work_schedule (employee_id, work_date, status, row_version, create_at, create_user, update_at, update_user) "
+            + "SELECT @employeeId, @firstDate + n, CASE WHEN n = @count - 1 THEN 'Confirmed' ELSE 'Draft' END, 1, now(), 'spa-test', now(), 'spa-test' "
+            + "FROM generate_series(0, @count - 1) AS n";
+        foreach (var (name, value) in new (string, object)[] { ("employeeId", employeeId), ("firstDate", firstDate), ("count", count) })
+        {
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = name;
+            parameter.Value = value;
+            command.Parameters.Add(parameter);
+        }
+
+        Assert.Equal(count, await command.ExecuteNonQueryAsync());
+    }
+
     /// <summary>別のユーザーが先に更新した状態を作る。従業員の勤務予定の row_version を進める。</summary>
     public async Task AdvanceWorkScheduleRowVersionAsync(int employeeId)
     {
