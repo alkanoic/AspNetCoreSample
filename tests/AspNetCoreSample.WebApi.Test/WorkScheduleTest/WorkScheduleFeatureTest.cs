@@ -29,10 +29,15 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
     // DT-WRK-001 登録可否。"-" の列は、データを作れる範囲で他の条件も不成立側にして優先順位を確かめる
     // (存在しない従業員の予定は FK 制約で作れないため、E004 の行のみ「同一日の予定あり」は false)。
     [Theory]
+    // DT-WRK-001: N | - | - | - | 不可 | WRK-E001
     [InlineData(false, true, true, true, "WRK-E001")]
+    // DT-WRK-001: Y | N | - | - | 不可 | WRK-E004
     [InlineData(true, false, false, true, "WRK-E004")]
+    // DT-WRK-001: Y | Y | Y | - | 不可 | WRK-E002
     [InlineData(true, true, true, true, "WRK-E002")]
+    // DT-WRK-001: Y | Y | N | Y | 不可 | WRK-E003
     [InlineData(true, true, false, true, "WRK-E003")]
+    // DT-WRK-001: Y | Y | N | N | 可 | -
     [InlineData(true, true, false, false, null)]
     public async Task DT_WRK_001_登録可否(
         bool startBeforeEnd, bool employeeExists, bool sameDayExists, bool overlapped, string? expectedCode)
@@ -148,7 +153,7 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         await Assert.ThrowsAsync<WorkScheduleNotFoundException>(() => ChangeAsync(int.MaxValue, 1, Morning));
     }
 
-    // DT-WRK-002 確定可否
+    // DT-WRK-002: 下書き | Y | 可 | -
     [Fact]
     public async Task DT_WRK_002_下書きで明細ありは確定できる()
     {
@@ -164,6 +169,7 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         Assert.Equal(2, saved.RowVersion);
     }
 
+    // DT-WRK-002: 下書き | N | 不可 | WRK-E012
     [Fact]
     public async Task DT_WRK_002_下書きで明細なしはWRK_E012()
     {
@@ -172,6 +178,7 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         await AssertSingleErrorAsync("WRK-E012", () => ConfirmAsync(id, 1));
     }
 
+    // DT-WRK-002: 確定 | - | 不可 | WRK-E013
     [Fact]
     public async Task DT_WRK_002_確定済みはWRK_E013()
     {
@@ -181,7 +188,7 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         await AssertSingleErrorAsync("WRK-E013", () => ConfirmAsync(id, 2));
     }
 
-    // DT-WRK-003 確定解除可否
+    // DT-WRK-003: 確定 | N | 可 | -
     [Fact]
     public async Task DT_WRK_003_確定で実績なしは解除できる()
     {
@@ -198,6 +205,7 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         Assert.Equal(3, saved.RowVersion);
     }
 
+    // DT-WRK-003: 確定 | Y | 不可 | WRK-E014
     [Fact]
     public async Task DT_WRK_003_確定で実績ありはWRK_E014()
     {
@@ -226,6 +234,7 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         await AssertSingleErrorAsync("WRK-E014", () => UnconfirmAsync(id, 2));
     }
 
+    // DT-WRK-003: 下書き | - | 不可 | WRK-E015
     [Fact]
     public async Task DT_WRK_003_下書きはWRK_E015()
     {

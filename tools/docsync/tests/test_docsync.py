@@ -261,19 +261,49 @@ class CodeAlignmentTest(unittest.TestCase):
             messages = [i.message for i in check_code_root(self._wrk001(), code_root)]
             self.assertTrue(any("操作 OP-WRK-011 のエンドポイントがコードにありません" in m for m in messages))
 
-    def test_unreferenced_decision_table_is_reported(self) -> None:
+    def _test_messages(self, old: str = "", new: str = "", doc_old: str = "", doc_new: str = "") -> list[str]:
+        """テストか設計書の 1 か所を置き換えて照合する。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             test_root = Path(temp_dir) / "tests"
+            docs_root = Path(temp_dir) / "design"
             shutil.copytree(self.TESTS / "WorkScheduleTest", test_root / "WorkScheduleTest")
             shutil.copytree(self.TESTS / "WorkActualTest", test_root / "WorkActualTest")
+            shutil.copytree(DOCS_ROOT, docs_root)
             feature = next(test_root.rglob("WorkScheduleFeatureTest.cs"))
-            feature.write_text(
-                feature.read_text(encoding="utf-8").replace("DT-WRK-002", "DT-XXX"),
-                encoding="utf-8",
-            )
-            aggregates, _ = load_docs(DOCS_ROOT)
-            messages = [i.message for i in check_tests(aggregates, test_root)]
-            self.assertEqual(["ディシジョンテーブルがテストから参照されていません: DT-WRK-002"], messages)
+            document = next(docs_root.rglob("AGG-WRK-001_*.md"))
+            for path, before, after in ((feature, old, new), (document, doc_old, doc_new)):
+                text = path.read_text(encoding="utf-8")
+                self.assertIn(before, text)
+                path.write_text(text.replace(before, after, 1), encoding="utf-8")
+            aggregates, _ = load_docs(docs_root)
+            return [issue.message for issue in check_tests(aggregates, test_root)]
+
+    def test_decision_table_rows_need_tests(self) -> None:
+        self.assertEqual([], self._test_messages())
+        row = "| 下書き | N | 不可 | WRK-E012 |"
+        added = self._test_messages(doc_old=row, doc_new=row + "\n| 取消 | - | 不可 | WRK-E013 |")
+        self.assertEqual(["判定表の行に対応するテストがありません: // DT-WRK-002: 取消 | - | 不可 | WRK-E013"], added)
+        changed = self._test_messages(doc_old=row, doc_new="| 下書き | N | 可 | - |")
+        self.assertEqual(2, len(changed))
+        self.assertIn("対応するテストがありません: // DT-WRK-002: 下書き | N | 可 | -", changed[0])
+        self.assertIn("テストに書かれた行が判定表にありません", changed[1])
+
+    def test_decision_table_comment_must_belong_to_a_running_test(self) -> None:
+        comment = "    // DT-WRK-002: 下書き | N | 不可 | WRK-E012\n"
+        inline = '    [InlineData(true, false, false, true, "WRK-E004")]\n'
+        for old, new, expected in (
+            (comment, "", "対応するテストがありません"),
+            (comment + "    [Fact]\n", comment, "の直前に書いてください"),
+            (comment + "    [Fact]\n", comment + '    [Fact(Skip = "あとで")]\n', "スキップされています"),
+            (inline, inline.replace("E004", "E002"), "結果を確かめていません(WRK-E004)"),
+            ('AssertSingleErrorAsync("WRK-E012"', 'AssertSingleErrorAsync("WRK-E013"', "結果を確かめていません(WRK-E012)"),
+        ):
+            with self.subTest(expected):
+                messages = self._test_messages(old, new)
+                self.assertEqual(1, len(messages), messages)
+                self.assertIn(expected, messages[0])
+        skipped = self._test_messages("    [Theory]\n    // DT-WRK-001: N", '    [Theory(Skip = "あとで")]\n    // DT-WRK-001: N')
+        self.assertEqual(5, len(skipped), skipped)
 
 
 class GenerateTest(unittest.TestCase):
