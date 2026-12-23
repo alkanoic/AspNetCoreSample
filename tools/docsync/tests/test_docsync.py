@@ -18,7 +18,7 @@ from docsync.checks import (  # noqa: E402
 )
 from docsync.apilist import check_api_paths, expand_api_lists, load_operations  # noqa: E402
 from docsync.cli import main as docsync_main  # noqa: E402
-from docsync.generate import generated_files  # noqa: E402
+from docsync.generate import generated_files, render_typescript  # noqa: E402
 from docsync.identifiers import build_index, check_identifiers  # noqa: E402
 from docsync.openitems import count_open, expand_operations, parse_open_items  # noqa: E402
 from docsync.parser import ParseError, get_section, load_docs  # noqa: E402
@@ -345,6 +345,25 @@ class GenerateTest(unittest.TestCase):
         status = next(c for p, c in files.items() if p.name == "WorkActualStatus.cs")
         self.assertIn("/// <summary>入力中</summary>", status)
         self.assertIn('public const string InProgress = "InProgress";', status)
+
+    def test_typescript_is_generated_for_aggregates_with_screens(self) -> None:
+        ts_dir = REPO_ROOT / "src" / "NuxtSample" / "app" / "constants" / "generated"
+        aggregates, screens = load_docs(DOCS_ROOT)
+        files, _ = generated_files(aggregates, self.CODE_ROOT, self.ROOT_NAMESPACE, None, ts_dir, screens)
+        generated = {path.name: content for path, content in files.items() if path.suffix == ".ts"}
+        self.assertEqual(["WorkSchedule.ts"], list(generated))  # 勤務実績は画面設計書がない
+        content = generated["WorkSchedule.ts"]
+        self.assertEqual(content, (ts_dir / "WorkSchedule.ts").read_text(encoding="utf-8"))
+        self.assertIn('  Draft: "Draft",', content)
+        self.assertIn('  [WorkScheduleStatus.Draft]: "下書き",', content)
+        self.assertIn('  ConcurrencyConflict: "WRK-E011",', content)
+        self.assertNotIn("他のユーザーにより更新されています", content)
+
+    def test_typescript_includes_value_sets(self) -> None:
+        aggregates, _ = load_docs(DOCS_ROOT)
+        content = render_typescript(next(a for a in aggregates if a.id == "AGG-WRK-002"), "WorkActual")
+        self.assertIn("export const WorkActualDifferenceType = {", content)
+        self.assertIn("export const WorkActualDifferenceTypeLabels: Record<WorkActualDifferenceType, string> = {", content)
 
     def test_hand_edit_is_detected_and_regenerated(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:

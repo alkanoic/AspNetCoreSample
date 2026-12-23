@@ -36,10 +36,10 @@ bash tools/docsync/run.sh expand
 # 展開結果が最新かだけを確認する（書き換えない）
 bash tools/docsync/run.sh expand --check
 
-# 設計書の表から C# の定数（エラーコード・状態・権限ポリシー・値の集合）と、権限の初期データを生成する
-bash tools/docsync/run.sh generate --code-root src/AspNetCoreSample.WebApi --root-namespace AspNetCoreSample.WebApi --seed-dir .devcontainer/docker/volumes/postgresql/initdb.d --seed-dir tests/testcontainer/migrate
+# 設計書の表から C# と TypeScript の定数（エラーコード・状態・権限ポリシー・値の集合）と、権限の初期データを生成する
+bash tools/docsync/run.sh generate --code-root src/AspNetCoreSample.WebApi --root-namespace AspNetCoreSample.WebApi --seed-dir .devcontainer/docker/volumes/postgresql/initdb.d --seed-dir tests/testcontainer/migrate --ts-dir src/NuxtSample/app/constants/generated
 # 生成結果が最新かだけを確認する（書き換えない）
-bash tools/docsync/run.sh generate --check --code-root src/AspNetCoreSample.WebApi --root-namespace AspNetCoreSample.WebApi --seed-dir .devcontainer/docker/volumes/postgresql/initdb.d --seed-dir tests/testcontainer/migrate
+bash tools/docsync/run.sh generate --check --code-root src/AspNetCoreSample.WebApi --root-namespace AspNetCoreSample.WebApi --seed-dir .devcontainer/docker/volumes/postgresql/initdb.d --seed-dir tests/testcontainer/migrate --ts-dir src/NuxtSample/app/constants/generated
 
 # OpenAPI 定義から文書の API 一覧を生成する（--check を付けると確認だけ）
 bash tools/docsync/run.sh api-list --openapi src/AspNetCoreSample.WebApi/OpenAPI/swagger.json
@@ -93,7 +93,9 @@ python3 -I tools/doclinks/check_links.py docs
 | `## 値の集合` の節の `<名前> \| 識別子 \| DB 保存値` | `Features/<code>/Shared/<prefix><識別子>.cs` | 区分などの値の定数（`<summary>` は値の名前） |
 | `ポリシー \| 識別子 \| 対象操作 \| ロール` | `Features/<code>/Shared/<prefix>Policies.cs` | 権限ポリシー名の定数 |
 | 同上（全塊分） | `--seed-dir` の各フォルダの `102_policies.generated.sql` | `policies` と `role_policies` の初期データ |
+| 状態・値の集合・エラーコードの表（画面設計書がある塊だけ） | `--ts-dir` のフォルダの `<prefix>.ts` | 画面（Nuxt）で使う値・表示名・エラーコードの定数 |
 
+- 画面の TypeScript には、エラーのメッセージを生成しない。画面は WebApi が返す文言をそのまま表示する。
 - 塊の front matter の `prefix`（例: `WorkSchedule`）が、生成するクラス名の接頭辞になる。
 - エラーコードは、操作の節の表に 1 回だけ定義する。判定表のセルにはコードだけを書く（本文に書いたコードが表にないとエラー）。
 - 設計書のないデモ用のポリシー（`Admin` / `User`）は、手書きの `101_insert_rows.sql` に残す。

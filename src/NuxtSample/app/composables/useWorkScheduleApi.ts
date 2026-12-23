@@ -13,6 +13,7 @@ import type {
   WorkScheduleVersionRequest,
 } from "~/api/generated/model";
 import { WebApiError } from "~/api/webApiFetch";
+import { WorkScheduleStatusLabels } from "~/constants/generated/WorkSchedule";
 
 /**
  * 勤務予定 API の呼び出し。画面は SCR-WRK-010 と SCR-WRK-011。
@@ -40,20 +41,11 @@ export type WorkScheduleResult<T> =
   | { ok: true; data: T }
   | { ok: false; status: number; errors: WorkScheduleError[] };
 
-/** 状態の DB 保存値(WorkScheduleStatus)と表示名 */
-export const WORK_SCHEDULE_STATUS = {
-  draft: "Draft",
-  confirmed: "Confirmed",
-} as const;
-
+/** 状態の表示名。設計書にない値は、そのまま表示する */
 export function statusLabel(status: string): string {
-  if (status === WORK_SCHEDULE_STATUS.draft) return "下書き";
-  if (status === WORK_SCHEDULE_STATUS.confirmed) return "確定";
-  return status;
+  const labels: Record<string, string> = WorkScheduleStatusLabels;
+  return labels[status] ?? status;
 }
-
-/** 排他エラー(OP-WRK-002 / 003 の WRK-E011) */
-export const CONCURRENCY_CONFLICT = "WRK-E011";
 
 /** 時刻を入力欄用の HH:mm にそろえる */
 export function toInputTime(time: string): string {

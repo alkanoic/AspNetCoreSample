@@ -16,8 +16,8 @@ pre-commit:
 
     - name: docsync generate (設計書から生成する定数)
       # エラーコード・状態・権限ポリシーの定数と、権限の初期データは設計書の表から生成する。手編集や設計書の更新漏れを検出する
-      glob: "{docs/design/**/*.md,tools/docsync/**/*.py,src/AspNetCoreSample.WebApi/Features/**/Shared/*.cs,.devcontainer/docker/volumes/postgresql/initdb.d/*.sql,tests/testcontainer/migrate/*.sql}"
-      run: bash tools/docsync/run.sh generate --check --code-root src/AspNetCoreSample.WebApi --root-namespace AspNetCoreSample.WebApi --seed-dir .devcontainer/docker/volumes/postgresql/initdb.d --seed-dir tests/testcontainer/migrate
+      glob: "{docs/design/**/*.md,tools/docsync/**/*.py,src/AspNetCoreSample.WebApi/Features/**/Shared/*.cs,.devcontainer/docker/volumes/postgresql/initdb.d/*.sql,tests/testcontainer/migrate/*.sql,src/NuxtSample/app/constants/generated/*.ts}"
+      run: bash tools/docsync/run.sh generate --check --code-root src/AspNetCoreSample.WebApi --root-namespace AspNetCoreSample.WebApi --seed-dir .devcontainer/docker/volumes/postgresql/initdb.d --seed-dir tests/testcontainer/migrate --ts-dir src/NuxtSample/app/constants/generated
 
     - name: docsync check (設計書・コード・ER の整合)
       # 設計書だけでなく、コード側（Features / テスト）や ER の変更でもずれを検出する（CI と同じコマンド）

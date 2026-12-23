@@ -1,2 +1,4 @@
 # swagger.json から生成したファイル
 app/api/generated/
+# 設計書から生成したファイル
+app/constants/generated/
