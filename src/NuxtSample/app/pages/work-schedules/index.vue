@@ -43,7 +43,7 @@
         >
           <option value="">すべて</option>
           <option
-            v-for="status in Object.values(WORK_SCHEDULE_STATUS)"
+            v-for="status in Object.values(WorkScheduleStatus)"
             :key="status"
             :value="status"
           >
@@ -109,12 +109,12 @@
 
 <script setup lang="ts">
   import {
-    WORK_SCHEDULE_STATUS,
     statusLabel,
     type WorkScheduleError,
     type WorkScheduleList,
     type WorkScheduleSearchCondition,
   } from "~/composables/useWorkScheduleApi";
+  import { WorkScheduleStatus } from "~/constants/generated/WorkSchedule";
 
   // SCR-WRK-011 勤務予定の一覧画面
   definePageMeta({ middleware: "auth" });

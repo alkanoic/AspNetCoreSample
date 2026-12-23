@@ -50,14 +50,16 @@
 
 <script setup lang="ts">
   import {
-    CONCURRENCY_CONFLICT,
-    WORK_SCHEDULE_STATUS,
     statusLabel,
     toInputTime,
     type WorkScheduleDetailInput,
     type WorkScheduleDetailView,
     type WorkScheduleError,
   } from "~/composables/useWorkScheduleApi";
+  import {
+    WorkScheduleErrors,
+    WorkScheduleStatus,
+  } from "~/constants/generated/WorkSchedule";
 
   // SCR-WRK-010 勤務予定の登録画面(詳細モード)
   definePageMeta({ middleware: "auth" });
@@ -72,7 +74,7 @@
   const busy = ref(false);
 
   const isDraft = computed(
-    () => view.value?.status === WORK_SCHEDULE_STATUS.draft
+    () => view.value?.status === WorkScheduleStatus.Draft
   );
   const dirty = computed(
     () => JSON.stringify(details.value) !== savedDetails.value
@@ -112,7 +114,11 @@
       const result = await action();
       if (result.ok) {
         await reload();
-      } else if (result.errors?.some((e) => e.code === CONCURRENCY_CONFLICT)) {
+      } else if (
+        result.errors?.some(
+          (e) => e.code === WorkScheduleErrors.ConcurrencyConflict
+        )
+      ) {
         conflict.value = true;
       } else {
         errors.value = result.errors ?? [];

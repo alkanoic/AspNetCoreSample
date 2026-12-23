@@ -54,7 +54,7 @@ dotnet format                # フォーマットチェック・適用（editorc
 | ツール | 検知条件 / 対象 | 備考 |
 | ------ | ---------------- | ---- |
 | `dotnet format --verify-no-changes` | `*.cs` / `.csproj` 等の変更時、ソリューション全体の editorconfig 準拠を検証 | 整形済みリポジトリ前提のため軽量 |
-| `tools/docsync/run.sh generate --check` | `docs/design/**` や `Features/**/Shared/*.cs`・初期データの SQL の変更時、エラーコード・状態・権限ポリシーの定数と権限の初期データが設計書の表から生成した内容と一致することを検証 | 直すときは `generate`（生成ファイルは手で編集しない） |
+| `tools/docsync/run.sh generate --check` | `docs/design/**` や `Features/**/Shared/*.cs`・初期データの SQL・Nuxt の `constants/generated/` の変更時、エラーコード・状態・権限ポリシーの定数と権限の初期データが設計書の表から生成した内容と一致することを検証 | 直すときは `generate`（生成ファイルは手で編集しない） |
 | `tools/docsync/run.sh` | `docs/design/**` や `Features/**`・`er.a5er`・WebApi テスト・Nuxt の画面の変更時、`expand --check`（ssot マーカーと未確定事項の展開）と `check --code-root … --er … --test-root … --screen-root … --openapi … --e2e-root …`（設計書とコード・ER・テスト・画面・E2E の照合）を実行 | 使い方は `docs/development/design-sync.md`。CI の lint ジョブでも同じ引数で実行する |
 | `tools/docsync/run.sh schema` | `er.a5er`・PostgreSQL の DDL・`src/AspNetCoreSample.DataModel/Models/*.cs`・`docs/projects/datamodel.md` の変更時、列名・型・NULL 可否・主キー・索引・論理名が互いに一致することを検証 | 直す順は ER → DDL → EF モデル（`dbcontext-scaffold.sh` で生成）→ 文書 |
 | `tools/docsync/run.sh api-list --check` | `docs/**` や `OpenAPI/swagger.json` の変更時、文書の API 一覧が `swagger.json` から生成した内容と一致することと、文書に書かれた API のパスが実在することを検証 | 直すときは `--check` を外す。API を変えたら Debug ビルドで `swagger.json` を更新する（CI が最新かを検査する） |
