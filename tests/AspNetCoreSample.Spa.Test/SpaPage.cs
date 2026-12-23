@@ -1,0 +1,30 @@
+using Microsoft.Playwright;
+
+namespace AspNetCoreSample.Spa.Test;
+
+/// <summary>勤務予定の画面の E2E で共通に使う操作。</summary>
+internal static class SpaPage
+{
+    public static ILocatorAssertions Expect(ILocator locator) => Assertions.Expect(locator);
+
+    public static async Task WaitForMountAsync(IPage page) =>
+        await page.WaitForFunctionAsync("() => document.querySelector('#__nuxt')?.__vue_app__ != null");
+
+    public static async Task LoginAsync(IPage page, string spaUrl, string userName, string password)
+    {
+        await PlaywrightRetry.RunAsync(async () =>
+        {
+            await page.GotoAsync($"{spaUrl}/login", new()
+            {
+                Timeout = 60000,
+                WaitUntil = WaitUntilState.DOMContentLoaded,
+            });
+        });
+        await WaitForMountAsync(page);
+        await page.GetByPlaceholder("username").FillAsync(userName);
+        await page.GetByPlaceholder("password").FillAsync(password);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Login" }).ClickAsync();
+        await page.WaitForURLAsync("**/logined", new() { Timeout = 60000, WaitUntil = WaitUntilState.Commit });
+        await WaitForMountAsync(page);
+    }
+}

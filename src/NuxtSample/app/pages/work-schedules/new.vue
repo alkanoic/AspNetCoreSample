@@ -28,8 +28,9 @@
         <span class="label">明細(開始・終了)</span>
         <WorkScheduleDetailsEditor v-model="details" />
       </div>
-      <div class="mt-4">
+      <div class="mt-4 flex gap-2">
         <button class="btn btn-primary" :disabled="submitting">登録</button>
+        <NuxtLink to="/work-schedules" class="btn">戻る</NuxtLink>
       </div>
     </form>
   </div>

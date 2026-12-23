@@ -9,6 +9,8 @@ import re
 OPERATION_HEADING = re.compile(r"^###\s+(OP-[A-Z0-9]+-\d+)\s+(.+?)\s*$")
 SECTION_HEADING = re.compile(r"^####\s+(.+?)\s*$")
 MARKER_BEGIN = re.compile(r"<!--\s*ssot:begin\s+(OP-[A-Z0-9]+-\d+)#([^>]+?)\s*-->")
+# tools/doclinks/related.py が末尾に生成する「関連文書」の始まり。操作の節の本文には含めない
+RELATED_BEGIN = "<!-- related:begin"
 MARKER_END = re.compile(r"^\s*<!--\s*ssot:end\s*-->\s*$")
 TABLE_TOKEN = re.compile(r"\b[A-Z][A-Z0-9_]{2,}\b")
 DT_DEFINITION = re.compile(r"^\*\*(DT-[A-Z0-9]+-\d+)\s+[^*]+\*\*\s*$")
@@ -203,7 +205,7 @@ def parse_aggregate(path: Path) -> AggregateDoc:
             if current_op is not None and match:
                 current_section = match.group(1).strip()
             continue
-        if line.startswith("## ") or line.startswith("# "):
+        if line.startswith(("## ", "# ", RELATED_BEGIN)):
             flush_section()
             current_op = None
             continue

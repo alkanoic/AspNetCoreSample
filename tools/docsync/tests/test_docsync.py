@@ -21,7 +21,7 @@ from docsync.cli import main as docsync_main  # noqa: E402
 from docsync.generate import generated_files  # noqa: E402
 from docsync.identifiers import build_index, check_identifiers  # noqa: E402
 from docsync.openitems import count_open, expand_operations, parse_open_items  # noqa: E402
-from docsync.parser import ParseError, load_docs  # noqa: E402
+from docsync.parser import ParseError, get_section, load_docs  # noqa: E402
 from docsync.schema import check_schema, parse_ddl  # noqa: E402
 from docsync.screenitems import check_e2e  # noqa: E402
 
@@ -32,7 +32,7 @@ class DocSyncTest(unittest.TestCase):
     def test_sample_docs_are_valid(self) -> None:
         aggregates, screens = load_docs(DOCS_ROOT)
         self.assertEqual(2, len(aggregates))
-        self.assertEqual(1, len(screens))
+        self.assertEqual(2, len(screens))
         self.assertEqual([], [str(issue) for issue in check_docs(aggregates, screens)])
 
     def test_expand_is_idempotent(self) -> None:
@@ -48,6 +48,13 @@ class DocSyncTest(unittest.TestCase):
             second, issues = expand_screen(screens[0], aggregates)
             self.assertEqual([], issues)
             self.assertEqual(first, second)
+
+    def test_last_section_excludes_related_block(self) -> None:
+        aggregates, _ = load_docs(DOCS_ROOT)
+        self.assertEqual(
+            "- 検索条件: 期間、従業員、状態。勤務日降順、ページング",
+            get_section(aggregates, "OP-WRK-011", "事後条件・排他"),
+        )
 
     def test_missing_marker_reference_is_reported(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -693,14 +700,15 @@ class ScreenImplTest(unittest.TestCase):
         _, screens = load_docs(DOCS_ROOT)
         with tempfile.TemporaryDirectory() as temp_dir:
             messages = [i.message for i in check_screens_impl(screens, Path(temp_dir))]
-        self.assertEqual(1, len(messages))
+        self.assertEqual(2, len(messages))
         self.assertIn("画面の実装がありません: SCR-WRK-010", messages[0])
+        self.assertIn("画面の実装がありません: SCR-WRK-011", messages[1])
 
     def test_unknown_screen_id_in_code_is_reported(self) -> None:
         _, screens = load_docs(DOCS_ROOT)
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            (root / "a.vue").write_text("<!-- SCR-WRK-010 -->", encoding="utf-8")
+            (root / "a.vue").write_text("<!-- SCR-WRK-010 SCR-WRK-011 -->", encoding="utf-8")
             (root / "b.ts").write_text("// SCR-WRK-999", encoding="utf-8")
             (root / "node_modules").mkdir()
             (root / "node_modules" / "c.ts").write_text("// SCR-WRK-888", encoding="utf-8")  # 除外される
@@ -717,6 +725,7 @@ class ScreenImplTest(unittest.TestCase):
                 encoding="utf-8",
             )
             _, screens = load_docs(docs_root)
+            screens = [s for s in screens if s.meta["id"] == "SCR-WRK-010"]
             empty = Path(temp_dir) / "empty"
             empty.mkdir()
             self.assertEqual([], check_screens_impl(screens, empty))
@@ -733,8 +742,9 @@ class ScreenItemTest(unittest.TestCase):
             shutil.copytree(DOCS_ROOT, docs_root)
             e2e = Path(temp_dir) / "e2e" / "SpaWorkScheduleTest.cs"
             e2e.parent.mkdir()
-            shutil.copy(self.E2E / e2e.name, e2e)
-            for path, before, after in ((e2e, old, new), (next((docs_root / "screens").glob("SCR-*.md")), doc_old, doc_new)):
+            for source in self.E2E.glob("*.cs"):
+                shutil.copy(source, e2e.parent)
+            for path, before, after in ((e2e, old, new), (next((docs_root / "screens").glob("SCR-WRK-010_*.md")), doc_old, doc_new)):
                 text = path.read_text(encoding="utf-8")
                 self.assertIn(before, text)
                 path.write_text(text.replace(before, after, 1), encoding="utf-8")

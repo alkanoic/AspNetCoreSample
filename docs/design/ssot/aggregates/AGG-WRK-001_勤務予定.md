@@ -11,6 +11,8 @@ related:
     note: "勤務予定を参照する勤務実績の塊"
   - path: ../../screens/SCR-WRK-010_勤務予定登録.md
     note: "操作の仕様を展開した画面設計"
+  - path: ../../screens/SCR-WRK-011_勤務予定一覧.md
+    note: "一覧取得を使う画面設計"
   - path: ../../../architecture/webapi.md
     note: "Minimal API の実装規則"
 ---
@@ -190,5 +192,6 @@ stateDiagram-v2
 - [設計書サンプル(塊→操作→画面)](../../index.md) — ID 規約・マーカー書式・未確定事項の一覧
 - [AGG-WRK-002 勤務実績](AGG-WRK-002_勤務実績.md) — 勤務予定を参照する勤務実績の塊
 - [SCR-WRK-010 勤務予定の登録画面](../../screens/SCR-WRK-010_勤務予定登録.md) — 操作の仕様を展開した画面設計
+- [SCR-WRK-011 勤務予定の一覧画面](../../screens/SCR-WRK-011_勤務予定一覧.md) — 一覧取得を使う画面設計
 - [Web API 処理方式](../../../architecture/webapi.md) — Minimal API の実装規則
 <!-- related:end -->
