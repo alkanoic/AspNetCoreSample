@@ -62,7 +62,7 @@ bash tools/docsync/run.sh check
 bash tools/docsync/run.sh check \
   --code-root src/AspNetCoreSample.WebApi \
   --er er.a5er \
-  --test-root tests/AspNetCoreSample.WebApi.Test --screen-root src/NuxtSample/app
+  --test-root tests/AspNetCoreSample.WebApi.Test --screen-root src/NuxtSample/app --e2e-root tests/AspNetCoreSample.Spa.Test
 
 # DocSync 自身の単体テスト
 python3 -m unittest discover -s tools/docsync/tests
@@ -79,6 +79,7 @@ python3 -I tools/doclinks/check_links.py docs
 | `--er` | A5M2 の ER ファイル | 設計書のテーブルが ER に存在すること |
 | `--test-root` | テストコード | 設計書の DT（ディシジョンテーブル）の行ごとに、テストケースがあること |
 | `--screen-root` | 画面の実装（Nuxt の `app/`） | 画面設計書の画面 ID が実装のソースに書かれていること |
+| `--e2e-root` | 画面の E2E テスト | 画面設計書の「画面固有」の振る舞いごとに、確かめる E2E があること |
 
 ## 設計書から生成するもの
 
@@ -168,6 +169,21 @@ public async Task DT_WRK_002_下書きで明細なしはWRK_E012()
 
 `--screen-root` は、画面設計書（`SCR-xxx-nnn`）の画面 ID が、指定フォルダ配下の `.vue` / `.ts` / `.cs` / `.cshtml` / `.razor` にコメントなどで書かれていることを確認します。逆に、設計書にない画面 ID を実装が参照していてもエラーです。実装前の画面は、画面設計書の front matter に `code-status: planned` を書くと省けます。
 
+### 画面の振る舞いと E2E の照合
+
+`--e2e-root` は、画面設計書の「画面固有」の振る舞いごとに、確かめる E2E があることを確認します。E2E では、確かめる箇所の直前に、設計書と同じ行をコメントで書きます。
+
+```csharp
+// SCR-WRK-010-09: 未保存の変更がある間は非活性(保存を先に促す)
+await Expect(confirmButton).ToBeDisabledAsync();
+```
+
+- 設計書の行を追加・変更すると、同じ内容のコメントがないためエラーになる。E2E を見直してから、コメントを直す。
+- コメントの後に `Expect`・`Assert`・`WaitForURLAsync` のどれもなければエラーになる。
+- 「画面固有」の節の箇条書きには、必ず ID を付ける。
+
+確認の内容が振る舞いに合っているかは検査できません。
+
 ### ER・DDL・EF モデルの照合
 
 `schema` は、同じテーブルの定義が書かれた 4 か所を照合します。
@@ -227,6 +243,8 @@ DocSync 以外のテストは xunit で、設計書を実際に読み取って�
 | `API 一覧が最新ではありません` | `docsync api-list` を実行する |
 | `識別子がソースにありません` / `パスがリポジトリにありません` | 改名や削除に文書が追従していない。文書を現在の名前に直す。リポジトリにない正しい名前なら `identifiers:ignore` で除外する |
 | `画面の実装がありません` | 画面を実装したソースに、`<!-- SCR-xxx-nnn -->` や `// SCR-xxx-nnn` のようにコメントで画面 ID を書く |
+| `画面固有の振る舞いを確かめる E2E がありません` | その振る舞いを確かめる E2E を追加し、メッセージに出たコメントを直前に書く |
+| `E2E に書かれた振る舞いが画面設計書にありません` | 設計書の行が変わった。E2E の内容を見直し、コメントを設計書に合わせる |
 | `判定表の行に対応するテストがありません` | その行を確かめるテストを追加し、メッセージに出たコメントを直前に書く |
 | `テストに書かれた行が判定表にありません` | 設計書の行が変わった。テストの内容を見直し、コメントを設計書に合わせる |
 | `テストが判定表の結果を確かめていません` | テストの期待値のエラーコードを、判定表に合わせる |
@@ -243,7 +261,7 @@ DocSync 以外のテストは xunit で、設計書を実際に読み取って�
 4. 実装する。`Features/<code>/OP-xxx-nnn/` に、更新系は Command / Validator / Handler、参照系は Query を置く。エンドポイントは [Minimal API の実装規則](../architecture/webapi.md) に従い、XML コメントの `summary` に操作 ID を書く
 5. エラーコード・状態・権限ポリシー・値の集合は、設計書の表に識別子つきで書き、`docsync generate` で `*Errors.cs` / `*Status.cs` / `*Policies.cs` と権限の初期データを生成する（手で書かない）
 6. テストを書く。DT の各行をケースにして、行の内容をコメントで書き、テーブルアクセステストと状態遷移テストの対象操作に加える。`FeatureArchitectureTest` の `Features` にも機能を追加する
-7. 画面を実装したら、画面のソースにコメントで画面 ID（`SCR-xxx-nnn`）を書く
+7. 画面を実装したら、画面のソースにコメントで画面 ID（`SCR-xxx-nnn`）を書く。「画面固有」の振る舞いは E2E で確かめ、同じ行をコメントで書く
 8. `code-status: planned` を外し、`docsync check` を CI と同じ引数で実行して通ることを確認する
 
 ## 関連する仕組み
