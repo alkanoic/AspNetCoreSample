@@ -17,6 +17,7 @@ from .definitions import (
     valid_identifier,
 )
 from .openitems import OPEN_ID, check_open_items, parse_open_items
+from .coverage import check_decision_coverage
 from .decisions import (
     INVARIANT_ID,
     error_codes,
@@ -715,6 +716,7 @@ def check_docs(aggregates: list[AggregateDoc], screens: list[ScreenDoc]) -> list
     for aggregate in aggregates:
         issues.extend(_check_definitions(aggregate))
         issues.extend(_check_value_sets(aggregate))
+        issues.extend(Issue(aggregate.path, message) for message in check_decision_coverage(aggregate.text))
     issues.extend(check_policies(aggregates))
     issues.extend(_check_aggregate_ids(aggregates))
     issues.extend(_check_tables(aggregates))
