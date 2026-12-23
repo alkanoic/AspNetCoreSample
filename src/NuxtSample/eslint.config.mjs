@@ -10,6 +10,7 @@ export default createConfigForNuxt({
   },
 })
   // @ts-ignore
+  .append({ ignores: ["app/api/generated/**"] })
   .append({
     plugins: {
       tailwindcss,

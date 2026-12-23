@@ -85,6 +85,14 @@ jobs:
       - name: Docs related-links check
         run: python3 -I tools/doclinks/related.py docs
 
+      - name: Nuxt API client is up to date
+        working-directory: src/NuxtSample
+        run: pnpm run api:check
+
+      - name: Nuxt type check
+        working-directory: src/NuxtSample
+        run: pnpm run typecheck
+
       - name: Nuxt prettier check
         working-directory: src/NuxtSample
         run: pnpm exec prettier --check "app/**/*.{ts,vue,css}"

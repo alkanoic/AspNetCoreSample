@@ -10,6 +10,9 @@
     "postinstall": "nuxt prepare",
     "lint": "eslint ./app",
     "lint:fix": "eslint ./app --fix",
+    "api:generate": "orval --config orval.config.mjs",
+    "api:check": "node scripts/check-api.mjs",
+    "typecheck": "node scripts/typecheck.mjs",
     "updates": "npx npm-check-updates -u"
   },
   "devDependencies": {
@@ -20,7 +23,10 @@
     "eslint": "^10.17.0",
     "eslint-plugin-tailwindcss": "^3.18.3",
     "nuxt": "^4.7.1",
-    "prettier": "^3.10.3"
+    "orval": "^8.55.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "vue-tsc": "^3.4.4"
   },
   "dependencies": {
     "@fortawesome/free-solid-svg-icons": "^7.3.1",

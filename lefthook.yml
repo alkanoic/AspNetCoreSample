@@ -63,6 +63,16 @@ pre-commit:
           echo "SKIP: actionlint not found (CI で検査されます)"
         fi
 
+    - name: API クライアント (NuxtSample)
+      # swagger.json から生成したコードの更新漏れと手編集を検出する。型検査は CI で行う
+      glob: "{src/AspNetCoreSample.WebApi/OpenAPI/swagger.json,src/NuxtSample/app/api/generated/**,src/NuxtSample/orval.config.mjs}"
+      run: |
+        if [ -d src/NuxtSample/node_modules/orval ]; then
+          cd src/NuxtSample && pnpm run api:check
+        else
+          echo "SKIP: src/NuxtSample/node_modules not installed"
+        fi
+
     - name: prettier (NuxtSample)
       glob: "src/NuxtSample/app/**/*.{ts,vue,css}"
       root: src/NuxtSample/

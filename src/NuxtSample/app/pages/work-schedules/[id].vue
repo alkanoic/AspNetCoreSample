@@ -124,8 +124,14 @@
 
   // 保存ボタン(OP-WRK-002)
   const save = () =>
-    run(() => api.change(id, view.value!.rowVersion, details.value));
+    run(() =>
+      api.change(id, {
+        rowVersion: view.value!.rowVersion,
+        details: details.value,
+      })
+    );
 
   // 確定ボタン(OP-WRK-003)
-  const confirm = () => run(() => api.confirm(id, view.value!.rowVersion));
+  const confirm = () =>
+    run(() => api.confirm(id, { rowVersion: view.value!.rowVersion }));
 </script>
