@@ -574,18 +574,6 @@ jobs:
         run: mvn clean install
         working-directory: src/SpringBoot.Reports
 
-      - name: Upload artifact for deployment job
-        uses: actions/upload-artifact@v6
-        with:
-          name: java-app
-          path: ${{ env.SPRING_AZURE_WEBAPP_PACKAGE_PATH }}
-
-      - name: Download artifact from build job
-        uses: actions/download-artifact@v7
-        with:
-          name: java-app
-          path: ${{ env.SPRING_AZURE_WEBAPP_PACKAGE_PATH }}
-
       - name: Check latest commit
         id: latest
         uses: ./.github/actions/check-latest
