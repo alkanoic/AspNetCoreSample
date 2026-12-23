@@ -3,14 +3,17 @@
 </template>
 
 <script setup lang="ts">
-  import { TabulatorFull as Tabulator } from "tabulator-tables"; // import Tabulator library
+  import {
+    TabulatorFull as Tabulator,
+    type ColumnDefinition,
+  } from "tabulator-tables"; // import Tabulator library
 
-  const TABLE_COLUMN = [
+  const TABLE_COLUMN: ColumnDefinition[] = [
     { title: "Name", field: "name" },
     { title: "Progress", field: "progress", sorter: "number" },
     { title: "Gender", field: "gender" },
     { title: "Rating", field: "rating" },
-    { title: "Date Of Birth", field: "dob", align: "center" },
+    { title: "Date Of Birth", field: "dob", hozAlign: "center" },
   ];
 
   const TABLE_DATA = [
@@ -56,11 +59,12 @@
     },
   ];
 
-  const table = ref(null); // reference to your table element
-  const tabulator = ref(null); // variable to hold your table
+  const table = ref<HTMLElement>(); // reference to your table element
+  const tabulator = shallowRef<Tabulator>(); // variable to hold your table
   const tableData = reactive(TABLE_DATA); // data for table to display
 
   onMounted(() => {
+    if (!table.value) return;
     // instantiate Tabulator when element is mounted
     tabulator.value = new Tabulator(table.value, {
       data: tableData, // link data to table

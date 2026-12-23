@@ -18,5 +18,10 @@ export default defineNuxtConfig({
   },
   build: { transpile: ["vue-qrcode-reader"] },
   compatibilityDate: "2026-08-08",
-  typescript: { tsConfig: { extends: "@tsconfig/strictest/tsconfig.json" } },
+  typescript: {
+    tsConfig: {
+      extends: "@tsconfig/strictest/tsconfig.json",
+      compilerOptions: { types: ["node"] }, // このファイルの process に使う
+    },
+  },
 });

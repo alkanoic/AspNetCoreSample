@@ -56,8 +56,12 @@
     error.value = "";
     const result = await authStore.login(username.value, password.value);
     if (result) {
-      const route = useRoute();
-      navigateTo(route.query.redirectUri || "/logined");
+      const { redirectUri } = useRoute().query;
+      navigateTo(
+        typeof redirectUri === "string" && redirectUri
+          ? redirectUri
+          : "/logined"
+      );
     } else {
       error.value = "login failed: username or password is invalid";
       username.value = "";

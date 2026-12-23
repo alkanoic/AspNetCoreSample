@@ -22,7 +22,7 @@
 </template>
 
 <script setup lang="ts">
-  import { QrcodeStream } from "vue-qrcode-reader";
+  import { QrcodeStream, type DetectedBarcode } from "vue-qrcode-reader";
 
   import { ref } from "vue";
 
@@ -38,11 +38,11 @@
     showScanConfirmation.value = true;
   };
 
-  const onError = (err) => {
+  const onError = (err: Error) => {
     console.error(err);
   };
 
-  const onDetect = async (detectedCodes) => {
+  const onDetect = async (detectedCodes: DetectedBarcode[]) => {
     result.value = JSON.stringify(detectedCodes.map((code) => code.rawValue));
     paused.value = true;
 
@@ -51,7 +51,7 @@
     paused.value = false;
   };
 
-  const timeout = (ms) => {
+  const timeout = (ms: number) => {
     return new Promise((resolve) => {
       setTimeout(resolve, ms);
     });

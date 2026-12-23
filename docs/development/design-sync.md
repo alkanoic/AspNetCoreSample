@@ -125,7 +125,7 @@ pnpm run typecheck      # 型を検査する
 - 接続先、アクセストークン、エラーの変換は `app/api/webApiFetch.ts` に手で書く。生成した関数は、すべてこの処理を通る。
 - 生成するのは、設定ファイルの `TAGS` に書いた API だけにする。別の API を画面から使うときは、タグを足す。
 - `swagger.json` の数値は「整数か文字列」になるため、生成時に数値へそろえている。設定は `src/NuxtSample/orval.config.mjs` にある。
-- `typecheck` は、以前から型エラーがあるデモのファイルを除外している。一覧は `src/NuxtSample/scripts/typecheck.mjs` にある。新しいファイルは除外しない。
+- `typecheck` は、デモの画面も含めて `src/NuxtSample` の全体を検査する。
 
 ### 生成できないもの（検査で補う）
 
