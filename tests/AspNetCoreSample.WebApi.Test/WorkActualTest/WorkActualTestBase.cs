@@ -1,5 +1,6 @@
 using AspNetCoreSample.DataModel.Models;
 using AspNetCoreSample.WebApi.Features.WorkActuals;
+using AspNetCoreSample.WebApi.Features.WorkSchedules;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -32,7 +33,8 @@ public abstract class WorkActualTestBase : WorkScheduleTest.WorkScheduleTestBase
     {
         await using var db = NewContext();
         var handler = new RegisterWorkActualHandler(
-            new RegisterWorkActualValidator(db), new WorkActualDifferenceResolver(db), new WorkActualSaver(db), TimeProvider.System);
+            new RegisterWorkActualValidator(db), new WorkActualDifferenceResolver(db), new WorkActualSaver(db),
+            new WorkScheduleLock(db), TimeProvider.System);
         return await handler.HandleAsync(
             new RegisterWorkActualCommand(employeeId, date, details, User), TestContext.Current.CancellationToken);
     }
@@ -42,7 +44,7 @@ public abstract class WorkActualTestBase : WorkScheduleTest.WorkScheduleTestBase
         await using var db = NewContext();
         var handler = new ChangeWorkActualHandler(
             new ChangeWorkActualValidator(db), new WorkActualLoader(db), new WorkActualDifferenceResolver(db),
-            new WorkActualSaver(db), TimeProvider.System);
+            new WorkActualSaver(db), new WorkScheduleLock(db), TimeProvider.System);
         await handler.HandleAsync(
             new ChangeWorkActualCommand(id, rowVersion, details, User), TestContext.Current.CancellationToken);
     }
@@ -51,7 +53,8 @@ public abstract class WorkActualTestBase : WorkScheduleTest.WorkScheduleTestBase
     {
         await using var db = NewContext();
         var handler = new ConfirmWorkActualHandler(
-            new ConfirmWorkActualValidator(db), new WorkActualLoader(db), new WorkActualSaver(db), TimeProvider.System);
+            new ConfirmWorkActualValidator(db, new WorkActualDifferenceResolver(db)), new WorkActualLoader(db),
+            new WorkActualDifferenceResolver(db), new WorkActualSaver(db), new WorkScheduleLock(db), TimeProvider.System);
         await handler.HandleAsync(
             new ConfirmWorkActualCommand(id, rowVersion, reason, User), TestContext.Current.CancellationToken);
     }

@@ -1,4 +1,5 @@
 using AspNetCoreSample.DataModel.Models;
+using AspNetCoreSample.WebApi.Features.WorkSchedules;
 
 using FluentValidation;
 
@@ -13,17 +14,20 @@ public sealed class RegisterWorkActualHandler
     private readonly IValidator<RegisterWorkActualCommand> _validator;
     private readonly WorkActualDifferenceResolver _resolver;
     private readonly WorkActualSaver _saver;
+    private readonly WorkScheduleLock _lock;
     private readonly TimeProvider _timeProvider;
 
     public RegisterWorkActualHandler(
         IValidator<RegisterWorkActualCommand> validator,
         WorkActualDifferenceResolver resolver,
         WorkActualSaver saver,
+        WorkScheduleLock scheduleLock,
         TimeProvider timeProvider)
     {
         _validator = validator;
         _resolver = resolver;
         _saver = saver;
+        _lock = scheduleLock;
         _timeProvider = timeProvider;
     }
 
@@ -31,6 +35,7 @@ public sealed class RegisterWorkActualHandler
     {
         await _validator.ValidateAndThrowAsync(command, cancellationToken);
 
+        await using var transaction = await _lock.BeginSharedAsync(command.EmployeeId, command.WorkDate, cancellationToken);
         var difference = await _resolver.ResolveAsync(command.EmployeeId, command.WorkDate, command.Details, cancellationToken);
         var now = _timeProvider.GetLocalNow().DateTime;
         var actual = new WorkActual
@@ -56,6 +61,8 @@ public sealed class RegisterWorkActualHandler
             }).ToList(),
         };
 
-        return await _saver.InsertAsync(actual, cancellationToken);
+        var id = await _saver.InsertAsync(actual, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return id;
     }
 }

@@ -26,12 +26,20 @@ public abstract class WorkScheduleTestBase
     /// <summary>設定すると、以降に作る SampleContext の SQL を記録する(更新仕様の検証用)。</summary>
     protected TableAccessRecorder? Recorder { get; set; }
 
+    /// <summary>設定すると、以降に作る SampleContext の書き込みを指定した位置で止める(同時実行の検証用)。</summary>
+    protected CommandGate? Gate { get; set; }
+
     protected SampleContext NewContext()
     {
         var options = new DbContextOptionsBuilder<SampleContext>().UseNpgsql(_fixture.DbConnectionString);
         if (Recorder is not null)
         {
             options.AddInterceptors(Recorder);
+        }
+
+        if (Gate is not null)
+        {
+            options.AddInterceptors(Gate);
         }
 
         return new SampleContext(options.Options);
@@ -75,7 +83,8 @@ public abstract class WorkScheduleTestBase
     {
         await using var db = NewContext();
         var handler = new UnconfirmWorkScheduleHandler(
-            new UnconfirmWorkScheduleValidator(db), new WorkScheduleLoader(db), new WorkScheduleSaver(db), TimeProvider.System);
+            new UnconfirmWorkScheduleValidator(db), new WorkScheduleLoader(db), new WorkScheduleSaver(db),
+            new WorkScheduleLock(db), TimeProvider.System);
         await handler.HandleAsync(new UnconfirmWorkScheduleCommand(id, rowVersion, User), TestContext.Current.CancellationToken);
     }
 

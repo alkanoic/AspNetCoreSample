@@ -273,6 +273,22 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         Assert.Null(saved.Reason);
     }
 
+    // DT-WRK-102: 入力中 | Y | なし・不足・時間帯差異 | - | 可 | -
+    [Fact]
+    public async Task OP_WRK_103_登録後に予定が確定されたら差異区分を再判定して確定する()
+    {
+        var employeeId = await CreateEmployeeAsync();
+        var id = await RegisterActualAsync(employeeId, Date, ActualMorning, ActualAfternoon);
+        var scheduleId = await CreateConfirmedScheduleAsync(employeeId, Date);
+
+        // 登録時は予定外だったが、確定時は予定どおりのため、理由は要らない
+        await ConfirmActualAsync(id, 1);
+
+        var saved = await LoadActualAsync(id);
+        Assert.Equal(WorkActualDifferenceType.None, saved.DifferenceType);
+        Assert.Equal(scheduleId, saved.WorkScheduleId);
+    }
+
     // DT-WRK-102: 入力中 | N | - | - | 不可 | WRK-E112
     [Fact]
     public async Task DT_WRK_102_明細なしはWRK_E112()

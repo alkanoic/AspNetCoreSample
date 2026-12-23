@@ -22,7 +22,7 @@ python3 -m unittest discover -s tools/docsync/tests
 | `docsync/screenfields.py` | 画面設計書の「画面項目」の表と、画面の文言・`swagger.json` の項目の照合 |
 | `docsync/screenitems.py` | 画面設計書の「画面固有」の振る舞いと、E2E のコメントの照合 |
 | `docsync/schema.py` | ER・DDL・EF モデル・文書の列の表を照合 |
-| `docsync/decisions.py` | 判定表（DT）の行と、テストのコメントの読み取り |
+| `docsync/decisions.py` | 判定表（DT）の行・不変条件（INV）と、テストのコメントの読み取り |
 | `docsync/generate.py` | 設計書の表から `*Errors.cs` / `*Status.cs` / `*Policies.cs`、画面用の TypeScript の定数、権限の初期データの SQL を生成 |
 | `docsync/checks.py` | 展開と各検査（ID・テーブル・画面・状態・エラーコード・メッセージ・エンドポイント・DT のテスト参照・画面の実装・ER） |
 | `docsync/openitems.py` | 未確定事項（`OPEN-xxx-nnn`）の検査と、`docs/design/index.md` の一覧の展開 |

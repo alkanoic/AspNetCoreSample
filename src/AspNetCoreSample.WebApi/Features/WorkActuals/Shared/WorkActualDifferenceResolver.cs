@@ -39,6 +39,23 @@ public sealed class WorkActualDifferenceResolver
             : new WorkActualDifference(Classify(actualDetails, schedule.Details), schedule.Id);
     }
 
+    /// <summary>保存済みの実績を、保存済みの明細で判定する。実績は存在していること。</summary>
+    public async Task<WorkActualDifference> ResolveSavedAsync(int workActualId, CancellationToken cancellationToken)
+    {
+        var actual = await _db.WorkActuals
+            .AsNoTracking()
+            .Where(a => a.Id == workActualId)
+            .Select(a => new
+            {
+                a.EmployeeId,
+                a.WorkDate,
+                Details = a.WorkActualDetails.Select(d => new WorkActualDetailInput(d.StartTime, d.EndTime)).ToList(),
+            })
+            .SingleAsync(cancellationToken);
+
+        return await ResolveAsync(actual.EmployeeId, actual.WorkDate, actual.Details, cancellationToken);
+    }
+
     /// <summary>予定がある場合の差異区分(DT-WRK-101 の「予定あり=Y」の行)。</summary>
     public static string Classify(
         IReadOnlyList<WorkActualDetailInput> actual, IReadOnlyList<WorkActualDetailInput> scheduled)
