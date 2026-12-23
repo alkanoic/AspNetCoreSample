@@ -5,8 +5,13 @@
  * OpenAPI spec version: 1.0.0
  */
 import type {
+  ChangeWorkActualRequest,
   ChangeWorkScheduleRequest,
+  ConfirmWorkActualRequest,
+  RegisterWorkActualRequest,
   RegisterWorkScheduleRequest,
+  WorkActualCreated,
+  WorkActualDetailView,
   WorkScheduleCreated,
   WorkScheduleDetailView,
   WorkScheduleListResult,
@@ -183,6 +188,98 @@ export const workSchedulesUnconfirm = async (id: number,
   {
     ...options,
     ...jsonRequestOptions('POST', workScheduleVersionRequest, options?.headers)
+  }
+);}
+
+
+
+export const getWorkActualsRegisterUrl = () => {
+
+
+
+
+  return `/api/work-actuals`
+}
+
+/**
+ * @summary OP-WRK-101 登録
+ */
+export const workActualsRegister = async (registerWorkActualRequest: RegisterWorkActualRequest, options?: Parameters<typeof webApiFetch>[1]): Promise<WorkActualCreated> => {
+
+  return webApiFetch<WorkActualCreated>(getWorkActualsRegisterUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', registerWorkActualRequest, options?.headers)
+  }
+);}
+
+
+
+export const getWorkActualsChangeUrl = (id: number,) => {
+
+
+
+
+  return `/api/work-actuals/${id}`
+}
+
+/**
+ * @summary OP-WRK-102 変更
+ */
+export const workActualsChange = async (id: number,
+    changeWorkActualRequest: ChangeWorkActualRequest, options?: Parameters<typeof webApiFetch>[1]): Promise<void> => {
+
+  return webApiFetch<void>(getWorkActualsChangeUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', changeWorkActualRequest, options?.headers)
+  }
+);}
+
+
+
+export const getWorkActualsGetUrl = (id: number,) => {
+
+
+
+
+  return `/api/work-actuals/${id}`
+}
+
+/**
+ * @summary OP-WRK-110 詳細取得（予定との対比）
+ */
+export const workActualsGet = async (id: number, options?: Parameters<typeof webApiFetch>[1]): Promise<WorkActualDetailView> => {
+
+  return webApiFetch<WorkActualDetailView>(getWorkActualsGetUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getWorkActualsConfirmUrl = (id: number,) => {
+
+
+
+
+  return `/api/work-actuals/${id}/confirm`
+}
+
+/**
+ * @summary OP-WRK-103 確定
+ */
+export const workActualsConfirm = async (id: number,
+    confirmWorkActualRequest: ConfirmWorkActualRequest, options?: Parameters<typeof webApiFetch>[1]): Promise<void> => {
+
+  return webApiFetch<void>(getWorkActualsConfirmUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', confirmWorkActualRequest, options?.headers)
   }
 );}
 

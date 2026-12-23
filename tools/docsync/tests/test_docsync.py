@@ -34,7 +34,7 @@ class DocSyncTest(unittest.TestCase):
     def test_sample_docs_are_valid(self) -> None:
         aggregates, screens = load_docs(DOCS_ROOT)
         self.assertEqual(2, len(aggregates))
-        self.assertEqual(2, len(screens))
+        self.assertGreater(len(screens), 0)
         self.assertEqual([], [str(issue) for issue in check_docs(aggregates, screens)])
 
     def test_expand_is_idempotent(self) -> None:
@@ -444,7 +444,11 @@ class GenerateTest(unittest.TestCase):
         aggregates, screens = load_docs(DOCS_ROOT)
         files, _ = generated_files(aggregates, self.CODE_ROOT, self.ROOT_NAMESPACE, None, ts_dir, screens)
         generated = {path.name: content for path, content in files.items() if path.suffix == ".ts"}
-        self.assertEqual(["WorkSchedule.ts"], list(generated))  # 勤務実績は画面設計書がない
+        self.assertEqual({"WorkSchedule.ts", "WorkActual.ts"}, set(generated))
+        # 画面設計書のない塊の定数は生成しない
+        schedule_only = [s for s in screens if s.meta["id"].startswith("SCR-WRK-01")]
+        files, _ = generated_files(aggregates, self.CODE_ROOT, self.ROOT_NAMESPACE, None, ts_dir, schedule_only)
+        self.assertEqual(["WorkSchedule.ts"], [path.name for path in files if path.suffix == ".ts"])
         content = generated["WorkSchedule.ts"]
         self.assertEqual(content, (ts_dir / "WorkSchedule.ts").read_text(encoding="utf-8"))
         self.assertIn('  Draft: "Draft",', content)
@@ -813,15 +817,15 @@ class ScreenImplTest(unittest.TestCase):
         _, screens = load_docs(DOCS_ROOT)
         with tempfile.TemporaryDirectory() as temp_dir:
             messages = [i.message for i in check_screens_impl(screens, Path(temp_dir))]
-        self.assertEqual(2, len(messages))
-        self.assertIn("画面の実装がありません: SCR-WRK-010", messages[0])
-        self.assertIn("画面の実装がありません: SCR-WRK-011", messages[1])
+        self.assertEqual(len(screens), len(messages))
+        for screen, message in zip(screens, messages):
+            self.assertIn(f"画面の実装がありません: {screen.meta['id']}", message)
 
     def test_unknown_screen_id_in_code_is_reported(self) -> None:
         _, screens = load_docs(DOCS_ROOT)
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            (root / "a.vue").write_text("<!-- SCR-WRK-010 SCR-WRK-011 -->", encoding="utf-8")
+            (root / "a.vue").write_text(" ".join(s.meta["id"] for s in screens), encoding="utf-8")
             (root / "b.ts").write_text("// SCR-WRK-999", encoding="utf-8")
             (root / "node_modules").mkdir()
             (root / "node_modules" / "c.ts").write_text("// SCR-WRK-888", encoding="utf-8")  # 除外される

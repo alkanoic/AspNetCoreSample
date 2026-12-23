@@ -53,7 +53,7 @@
 <script setup lang="ts">
   import type { WorkScheduleDetailInput } from "~/composables/useWorkScheduleApi";
 
-  // 勤務予定明細(開始・終了)の行編集。SCR-WRK-010 の「明細(開始・終了)」
+  // 勤務予定と勤務実績の明細(開始・終了)の行編集。SCR-WRK-010 と SCR-WRK-110 の「明細(開始・終了)」
   const model = defineModel<WorkScheduleDetailInput[]>({ required: true });
   defineProps<{ readonly?: boolean }>();
 

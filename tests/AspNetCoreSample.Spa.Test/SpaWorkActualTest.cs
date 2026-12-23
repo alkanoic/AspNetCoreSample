@@ -1,0 +1,166 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+using Microsoft.Playwright;
+
+using static AspNetCoreSample.Spa.Test.SpaPage;
+
+namespace AspNetCoreSample.Spa.Test;
+
+/// <summary>
+/// SCR-WRK-110 勤務実績の登録画面(Nuxt)の E2E。登録 → 保存 → 確定と、予定との対比を通しで確かめる。
+/// </summary>
+[Collection(nameof(SpaTestFixtures))]
+public sealed class SpaWorkActualTest
+{
+    private readonly SpaTestFixture _fixture;
+
+    public SpaWorkActualTest(SpaTestFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    [Fact(Timeout = 240_000)]
+    [Trait("Category", nameof(SpaWorkActualTest))]
+    public async ValueTask 勤務実績を登録して保存し理由を付けて確定できる()
+    {
+        var employeeId = await _fixture.CreateEmployeeAsync("実績太郎");
+
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(PlaywrightSettings.DefaultBrowserTypeLaunchOptions());
+        await using var context = await browser.NewContextAsync(PlaywrightSettings.DefaultBrowserNewContextOptions());
+        PlaywrightSettings.SetDefaultBrowserContext(context);
+        var page = await context.NewPageAsync();
+        var save = page.GetByRole(AriaRole.Button, new() { Name = "保存" });
+        var confirm = page.GetByRole(AriaRole.Button, new() { Name = "確定", Exact = true });
+
+        await OpenNewAsync(page);
+        await page.GetByLabel("従業員ID").FillAsync(employeeId.ToString(CultureInfo.InvariantCulture));
+        await page.GetByLabel("勤務日").FillAsync("2026-04-01");
+        await AddDetailAsync(page, 1, "09:00", "12:00");
+        await page.GetByRole(AriaRole.Button, new() { Name = "登録", Exact = true }).ClickAsync();
+
+        // SCR-WRK-110-04: 成功時は詳細モード(OP-WRK-110)へ遷移する
+        await page.WaitForURLAsync(new Regex(@"/work-actuals/\d+$"), new() { Timeout = 30000 });
+        await Expect(page.GetByTestId("employee")).ToHaveTextAsync("実績太郎");
+        await Expect(page.GetByTestId("status")).ToHaveTextAsync("入力中");
+        await Expect(page.GetByTestId("difference-type")).ToHaveTextAsync("予定外");
+
+        // SCR-WRK-110-12: 確定済みの予定がないときは、予定の時間帯に「確定済みの予定はありません」と表示する
+        await Expect(page.GetByTestId("scheduled-details")).ToHaveTextAsync("確定済みの予定はありません");
+
+        // SCR-WRK-110-05: 状態=入力中のときのみ活性
+        await Expect(save).ToBeEnabledAsync();
+
+        // SCR-WRK-110-08: 状態=入力中、かつ明細1件以上で活性
+        await Expect(confirm).ToBeEnabledAsync();
+
+        // 登録した後に、予定(9:00-12:00)が確定される
+        await _fixture.CreateConfirmedWorkScheduleAsync(employeeId, new DateOnly(2026, 4, 1));
+        await AddDetailAsync(page, 2, "13:00", "15:00");
+
+        // SCR-WRK-110-09: 未保存の変更がある間は非活性(保存を先に促す)
+        await Expect(confirm).ToBeDisabledAsync();
+
+        // SCR-WRK-110-07: 理由は保存の対象ではないが、保存しても入力した理由は消えない
+        await page.GetByLabel("理由").FillAsync("残業");
+        await save.ClickAsync();
+        await Expect(confirm).ToBeEnabledAsync();
+        await Expect(page.GetByLabel("理由")).ToHaveValueAsync("残業");
+        await Expect(page.GetByTestId("difference-type")).ToHaveTextAsync("超過");
+        await Expect(page.GetByTestId("scheduled-details")).ToHaveTextAsync("09:00 - 12:00");
+
+        // SCR-WRK-110-10: 理由が必要かどうかは画面で判定せず、WRK-E113 を表示する
+        await page.GetByLabel("理由").FillAsync("");
+        await confirm.ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("WRK-E113");
+        await Expect(page.GetByTestId("status")).ToHaveTextAsync("入力中");
+
+        await page.GetByLabel("理由").FillAsync("残業");
+        await confirm.ClickAsync();
+        await Expect(page.GetByTestId("status")).ToHaveTextAsync("確定");
+        await Expect(page.GetByTestId("confirmed-by")).ToBeVisibleAsync();
+
+        // SCR-WRK-110-11: 確定後は全項目を読み取り専用で表示する
+        foreach (var label in new[] { "開始時刻 1", "終了時刻 1", "開始時刻 2", "終了時刻 2", "理由" })
+        {
+            await Expect(page.GetByLabel(label)).ToBeDisabledAsync();
+        }
+
+        await Expect(page.GetByLabel("理由")).ToHaveValueAsync("残業");
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "行追加" })).ToHaveCountAsync(0);
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "削除" })).ToHaveCountAsync(0);
+
+        // SCR-WRK-110-05: 状態=入力中のときのみ活性
+        await Expect(save).ToBeDisabledAsync();
+
+        // SCR-WRK-110-08: 状態=入力中、かつ明細1件以上で活性
+        await Expect(confirm).ToBeDisabledAsync();
+    }
+
+    [Fact(Timeout = 240_000)]
+    [Trait("Category", nameof(SpaWorkActualTest))]
+    public async ValueTask 明細なしで登録でき_排他エラーでは再読込を促す()
+    {
+        var employeeId = await _fixture.CreateEmployeeAsync("実績花子");
+
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(PlaywrightSettings.DefaultBrowserTypeLaunchOptions());
+        await using var context = await browser.NewContextAsync(PlaywrightSettings.DefaultBrowserNewContextOptions());
+        PlaywrightSettings.SetDefaultBrowserContext(context);
+        var page = await context.NewPageAsync();
+        var register = page.GetByRole(AriaRole.Button, new() { Name = "登録", Exact = true });
+
+        await OpenNewAsync(page);
+
+        // SCR-WRK-110-02: 新規モードのみ表示する
+        await Expect(register).ToBeVisibleAsync();
+
+        // SCR-WRK-110-01: エラーは、WebApi が返すエラーコードとメッセージをそのまま画面上部に表示する(画面側で文言を持たない)
+        await page.GetByLabel("従業員ID").FillAsync("999999");
+        await page.GetByLabel("勤務日").FillAsync("2026-04-01");
+        await register.ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("WRK-E104");
+        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("従業員が存在しません");
+
+        await page.GetByLabel("従業員ID").FillAsync(employeeId.ToString(CultureInfo.InvariantCulture));
+        await register.ClickAsync();
+
+        // SCR-WRK-110-03: 明細0件でも登録できる(確定時に検証)
+        await page.WaitForURLAsync(new Regex(@"/work-actuals/\d+$"), new() { Timeout = 30000 });
+        await Expect(page.GetByTestId("status")).ToHaveTextAsync("入力中");
+        await Expect(page.GetByText("明細はありません")).ToBeVisibleAsync();
+
+        // SCR-WRK-110-02: 新規モードのみ表示する
+        await Expect(register).ToHaveCountAsync(0);
+
+        // SCR-WRK-110-08: 状態=入力中、かつ明細1件以上で活性
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "確定", Exact = true })).ToBeDisabledAsync();
+
+        // 別のユーザーが先に更新した状態にしてから保存する
+        await _fixture.AdvanceWorkActualRowVersionAsync(employeeId);
+        await AddDetailAsync(page, 1, "09:00", "12:00");
+        await page.GetByRole(AriaRole.Button, new() { Name = "保存" }).ClickAsync();
+
+        // SCR-WRK-110-06: WRK-E111(排他エラー)時は再読込を促すダイアログを表示する
+        var dialog = page.GetByRole(AriaRole.Alertdialog);
+        await Expect(dialog).ToContainTextAsync("再読込してください");
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "再読込" }).ClickAsync();
+        await Expect(dialog).ToHaveCountAsync(0);
+        await Expect(page.GetByText("明細はありません")).ToBeVisibleAsync();
+    }
+
+    private async Task OpenNewAsync(IPage page)
+    {
+        await LoginAsync(page, _fixture.SpaUrl, "admin", "admin");
+        await page.GetByRole(AriaRole.Link, new() { Name = "勤務実績の登録" }).ClickAsync();
+        await WaitForMountAsync(page);
+    }
+
+    private static async Task AddDetailAsync(IPage page, int number, string start, string end)
+    {
+        await page.GetByRole(AriaRole.Button, new() { Name = "行追加" }).ClickAsync();
+        await page.GetByLabel($"開始時刻 {number}").FillAsync(start);
+        await page.GetByLabel($"終了時刻 {number}").FillAsync(end);
+    }
+}

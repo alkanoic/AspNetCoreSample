@@ -7,14 +7,17 @@ namespace AspNetCoreSample.WebApi.Features.WorkActuals;
 
 /// <summary>
 /// OP-WRK-110 詳細取得(予定との対比)。読み取り専用(AsNoTracking + 射影)。対象なしは NotFound。
+/// 入力中の差異区分は、登録・変更の後に予定が確定されていることがあるため、現在の予定から判定し直す(DT-WRK-101)。
 /// </summary>
 public sealed class GetWorkActualQuery
 {
     private readonly SampleContext _db;
+    private readonly WorkActualDifferenceResolver _resolver;
 
-    public GetWorkActualQuery(SampleContext db)
+    public GetWorkActualQuery(SampleContext db, WorkActualDifferenceResolver resolver)
     {
         _db = db;
+        _resolver = resolver;
     }
 
     public async Task<WorkActualDetailView> ExecuteAsync(int id, CancellationToken cancellationToken)
@@ -56,8 +59,16 @@ public sealed class GetWorkActualQuery
             .Select(d => new WorkActualDetailLine(d.StartTime, d.EndTime))
             .ToListAsync(cancellationToken);
 
+        var differenceType = view.Status == WorkActualStatus.InProgress
+            ? (await _resolver.ResolveAsync(
+                view.EmployeeId,
+                view.WorkDate,
+                view.Details.Select(d => new WorkActualDetailInput(d.StartTime, d.EndTime)).ToList(),
+                cancellationToken)).DifferenceType
+            : view.DifferenceType;
+
         return new WorkActualDetailView(
-            view.Id, view.EmployeeId, view.EmployeeName, view.WorkDate, view.Status, view.DifferenceType, view.Reason,
+            view.Id, view.EmployeeId, view.EmployeeName, view.WorkDate, view.Status, differenceType, view.Reason,
             view.ConfirmedAt, view.ConfirmedBy, view.RowVersion,
             view.CreateAt, view.CreateUser, view.UpdateAt, view.UpdateUser, view.Details, scheduled);
     }
