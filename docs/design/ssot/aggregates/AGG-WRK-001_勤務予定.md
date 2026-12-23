@@ -163,6 +163,7 @@ stateDiagram-v2
 
 #### 事後条件・排他
 - 楽観排他: WORK_SCHEDULE.ROW_VERSION
+- 悲観排他: 勤務実績の存在を確認する前に予定を排他ロックし、保存まで保持する(INV-WRK-001)
 
 ### OP-WRK-010 詳細取得
 #### 取得内容

@@ -46,7 +46,10 @@ public sealed class WorkActualSaver
         IReadOnlyList<WorkActualDetail>? newDetails,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        // Handler が行ロックのためにトランザクションを開始していれば、それに参加する(コミットは Handler が行う)
+        await using var transaction = _db.Database.CurrentTransaction is null
+            ? await _db.Database.BeginTransactionAsync(cancellationToken)
+            : null;
 
         var affected = await _db.WorkActuals
             .Where(x => x.Id == actual.Id && x.RowVersion == expectedRowVersion)
@@ -77,6 +80,9 @@ public sealed class WorkActualSaver
             await _db.SaveChangesAsync(cancellationToken);
         }
 
-        await transaction.CommitAsync(cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
     }
 }

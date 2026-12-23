@@ -120,6 +120,7 @@ public sealed partial class FeatureArchitectureTest
     [InlineData("WorkSchedules", "Validator")]
     [InlineData("WorkSchedules", "Loader")]
     [InlineData("WorkSchedules", "Saver")]
+    [InlineData("WorkSchedules", "Lock")]
     [InlineData("WorkActuals", "Handler")]
     [InlineData("WorkActuals", "Query")]
     [InlineData("WorkActuals", "Validator")]
@@ -159,7 +160,9 @@ public sealed partial class FeatureArchitectureTest
     {
         foreach (var (path, text) in FeatureSources(feature))
         {
-            var found = RawSql().Matches(text).Select(m => m.Value).Distinct().ToList();
+            // 行ロック(FOR SHARE / FOR UPDATE)は LINQ で書けないため、Lock だけはパラメーター化される FromSql を使える
+            var isLock = path.EndsWith("Lock.cs", StringComparison.Ordinal);
+            var found = RawSql().Matches(text).Select(m => m.Value).Where(v => !(isLock && v == "FromSql")).Distinct().ToList();
             Assert.True(found.Count == 0, $"{Path.GetFileName(path)} に生 SQL / 直接のDB操作があります: {string.Join(", ", found)}。EF Core の LINQ と ExecuteUpdate / ExecuteDelete を使ってください");
         }
     }

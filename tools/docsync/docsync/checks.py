@@ -17,7 +17,15 @@ from .definitions import (
     valid_identifier,
 )
 from .openitems import OPEN_ID, check_open_items, parse_open_items
-from .decisions import error_codes, format_row, parse_decision_tables, parse_test_cases
+from .decisions import (
+    INVARIANT_ID,
+    error_codes,
+    format_row,
+    invariant_row,
+    parse_decision_tables,
+    parse_invariants,
+    parse_test_cases,
+)
 from .parser import (
     AggregateDoc,
     ERROR_CODE,
@@ -463,8 +471,29 @@ def check_screens_impl(screens: list[ScreenDoc], screen_root: Path) -> list[Issu
     return issues
 
 
+def _check_invariants(aggregates: list[AggregateDoc]) -> list[Issue]:
+    """不変条件(INV-xxx)の書式・重複と、本文からの参照の検査。"""
+    issues: list[Issue] = []
+    defined: set[str] = set()
+    for aggregate in aggregates:
+        invariants, invalid = parse_invariants(aggregate.text)
+        issues.extend(Issue(aggregate.path, f"不変条件は「- INV-xxx-nnn: 条件」の形で書いてください: {line}") for line in invalid)
+        for invariant_id, _ in invariants:
+            if invariant_id in defined:
+                issues.append(Issue(aggregate.path, f"不変条件の ID が重複しています: {invariant_id}"))
+            defined.add(invariant_id)
+    for aggregate in aggregates:
+        for invariant_id in sorted(set(INVARIANT_ID.findall(aggregate.text)) - defined):
+            issues.append(Issue(aggregate.path, f"定義されていない不変条件を参照しています: {invariant_id}"))
+    return issues
+
+
+def _row_label(row_id: str) -> str:
+    return "不変条件" if row_id.startswith("INV-") else "判定表の行"
+
+
 def check_tests(aggregates: list[AggregateDoc], test_root: Path) -> list[Issue]:
-    """設計書の判定表(DT-xxx)の行ごとに、テストケースがあることを検査する。"""
+    """設計書の判定表(DT-xxx)の行と不変条件(INV-xxx)ごとに、テストケースがあることを検査する。"""
     cases = [
         case
         for path in sorted(test_root.rglob("*.cs"))
@@ -474,6 +503,7 @@ def check_tests(aggregates: list[AggregateDoc], test_root: Path) -> list[Issue]:
     defined: dict[str, list[tuple[str, ...]]] = {}
     for aggregate in aggregates:
         tables = parse_decision_tables(aggregate.text)
+        tables.update({key: [invariant_row(sentence)] for key, sentence in parse_invariants(aggregate.text)[0]})
         defined.update(tables)
         if aggregate.meta.get("code-status") == "planned":
             continue  # 未実装の塊はテストもない
@@ -482,18 +512,19 @@ def check_tests(aggregates: list[AggregateDoc], test_root: Path) -> list[Issue]:
                 issues.append(Issue(aggregate.path, f"判定表に行がありません: {dt_id}"))
             covered = {case.row for case in cases if case.dt_id == dt_id}
             issues.extend(
-                Issue(aggregate.path, f"判定表の行に対応するテストがありません: {format_row(dt_id, row)}")
+                Issue(aggregate.path, f"{_row_label(dt_id)}に対応するテストがありません: {format_row(dt_id, row)}")
                 for row in rows
                 if row not in covered
             )
     for case in cases:
         comment = f"{case.line} 行目: {format_row(case.dt_id, case.row)}"
         if case.row not in defined.get(case.dt_id, []):
-            issues.append(Issue(case.path, f"テストに書かれた行が判定表にありません: {comment}"))
+            message = "テストに書かれた不変条件が設計書にありません" if case.dt_id.startswith("INV-") else "テストに書かれた行が判定表にありません"
+            issues.append(Issue(case.path, f"{message}: {comment}"))
         elif case.body is None:
-            issues.append(Issue(case.path, f"判定表の行のコメントは、[Fact] / [Theory] / [InlineData] の直前に書いてください: {comment}"))
+            issues.append(Issue(case.path, f"{_row_label(case.dt_id)}のコメントは、[Fact] / [Theory] / [InlineData] の直前に書いてください: {comment}"))
         elif case.skipped:
-            issues.append(Issue(case.path, f"判定表の行のテストがスキップされています: {comment}"))
+            issues.append(Issue(case.path, f"{_row_label(case.dt_id)}のテストがスキップされています: {comment}"))
         else:
             issues.extend(
                 Issue(case.path, f"テストが判定表の結果を確かめていません({code}): {comment}")
@@ -689,4 +720,5 @@ def check_docs(aggregates: list[AggregateDoc], screens: list[ScreenDoc]) -> list
     issues.extend(_check_tables(aggregates))
     issues.extend(_check_screens(aggregates, screens))
     issues.extend(check_open_items(aggregates))
+    issues.extend(_check_invariants(aggregates))
     return issues

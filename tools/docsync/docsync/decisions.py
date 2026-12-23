@@ -1,8 +1,10 @@
-"""設計書の判定表(DT)の行と、テストケースの対応を照合する。
+"""設計書の判定表(DT)の行・不変条件(INV)と、テストケースの対応を照合する。
 
 テストには、確かめる行をそのままコメントで書く。行を足したときだけでなく、条件や結果を変えたときも検出できる。
     // DT-WRK-002: 下書き | N | 不可 | WRK-E012
     [Fact]
+不変条件も同じ書き方で、設計書の文をそのまま書く。
+    // INV-WRK-001: 実績が参照する予定は、確定している
 """
 
 from __future__ import annotations
@@ -13,7 +15,10 @@ import re
 
 from .parser import DT_DEFINITION, ERROR_CODE, extract_tables
 
-ROW_COMMENT = re.compile(r"^\s*//\s*(DT-[A-Z0-9]+-\d+):\s*(.*?)\s*$")
+ROW_COMMENT = re.compile(r"^\s*//\s*((?:DT|INV)-[A-Z0-9]+-\d+):\s*(.*?)\s*$")
+INVARIANT_HEADING = "## 不変条件"
+INVARIANT = re.compile(r"^- (INV-[A-Z0-9]+-\d+): (\S.*?)\s*$")
+INVARIANT_ID = re.compile(r"\bINV-[A-Z0-9]+-\d+\b")
 TEST_ATTRIBUTE = re.compile(r"^\s*\[(?:Fact|Theory|InlineData)\b")
 SKIPPED = re.compile(r"\bSkip\s*=")
 
@@ -55,6 +60,27 @@ def parse_decision_tables(text: str) -> dict[str, list[Row]]:
         extracted = extract_tables("\n".join(block))
         tables[match.group(1)] = [tuple(row.values()) for row in extracted[0][1]] if extracted else []
     return tables
+
+
+def parse_invariants(text: str) -> tuple[list[tuple[str, str]], list[str]]:
+    """不変条件の節の (ID, 文) と、書式に合わない箇条書きを返す。"""
+    invariants: list[tuple[str, str]] = []
+    invalid: list[str] = []
+    in_section = False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            in_section = line.strip() == INVARIANT_HEADING
+        elif in_section and line.startswith("- "):
+            if match := INVARIANT.match(line):
+                invariants.append((match.group(1), match.group(2)))
+            else:
+                invalid.append(line)
+    return invariants, invalid
+
+
+def invariant_row(sentence: str) -> Row:
+    """テストのコメントと比べられるように、判定表の行と同じ形にする。"""
+    return tuple(cell.strip() for cell in sentence.split("|"))
 
 
 def parse_test_cases(path: Path, text: str) -> list[TestCase]:

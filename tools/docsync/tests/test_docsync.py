@@ -315,6 +315,56 @@ class CodeAlignmentTest(unittest.TestCase):
         self.assertEqual(5, len(skipped), skipped)
 
 
+class InvariantTest(unittest.TestCase):
+    """不変条件(INV-xxx)の書式・参照と、テストとの照合。"""
+
+    SENTENCE = "実績が参照する予定は、確定している"
+
+    def _messages(self, doc_name: str, doc_old: str, doc_new: str, test_old: str = "", test_new: str = "") -> list[str]:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            docs_root = Path(temp_dir) / "design"
+            test_root = Path(temp_dir) / "tests"
+            shutil.copytree(DOCS_ROOT, docs_root)
+            shutil.copytree(CodeAlignmentTest.TESTS / "WorkActualTest", test_root / "WorkActualTest")
+            shutil.copytree(CodeAlignmentTest.TESTS / "WorkScheduleTest", test_root / "WorkScheduleTest")
+            document = next(docs_root.rglob(f"{doc_name}_*.md"))
+            for path, old, new in (
+                (document, doc_old, doc_new),
+                (next(test_root.rglob("WorkActualInvariantTest.cs")), test_old, test_new),
+            ):
+                text = path.read_text(encoding="utf-8")
+                self.assertIn(old, text)
+                path.write_text(text.replace(old, new), encoding="utf-8")
+            aggregates, screens = load_docs(docs_root)
+            return [i.message for i in [*check_docs(aggregates, screens), *check_tests(aggregates, test_root)]]
+
+    def test_sample_is_aligned(self) -> None:
+        self.assertEqual([], self._messages("AGG-WRK-002", "", ""))
+
+    def test_format_duplicate_and_unknown_reference(self) -> None:
+        line = f"- INV-WRK-001: {self.SENTENCE}\n"
+        for name, old, new, expected in (
+            ("AGG-WRK-002", line, line + "- 番号のない条件\n", "の形で書いてください: - 番号のない条件"),
+            ("AGG-WRK-002", line, line + line, "ID が重複しています: INV-WRK-001"),
+            ("AGG-WRK-001", "INV-WRK-001", "INV-WRK-099", "定義されていない不変条件を参照しています: INV-WRK-099"),
+        ):
+            with self.subTest(expected):
+                messages = self._messages(name, old, new)
+                self.assertEqual(1, len(messages), messages)
+                self.assertIn(expected, messages[0])
+
+    def test_invariants_need_running_tests(self) -> None:
+        line = f"- INV-WRK-001: {self.SENTENCE}\n"
+        added = self._messages("AGG-WRK-002", line, line + "- INV-WRK-003: 新しい条件\n")
+        self.assertEqual(["不変条件に対応するテストがありません: // INV-WRK-003: 新しい条件"], added)
+        changed = self._messages("AGG-WRK-002", self.SENTENCE, "別の条件")
+        self.assertIn("不変条件に対応するテストがありません: // INV-WRK-001: 別の条件", changed)
+        self.assertTrue(any("テストに書かれた不変条件が設計書にありません" in m for m in changed), changed)
+        skipped = self._messages("AGG-WRK-002", "", "", "    [Fact]", '    [Fact(Skip = "あとで")]')
+        self.assertEqual(2, len(skipped), skipped)
+        self.assertTrue(all("不変条件のテストがスキップされています" in m for m in skipped), skipped)
+
+
 class GenerateTest(unittest.TestCase):
     """設計書の表からの C# 定数の生成。"""
 

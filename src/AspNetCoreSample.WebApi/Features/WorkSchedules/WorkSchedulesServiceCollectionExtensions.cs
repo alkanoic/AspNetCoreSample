@@ -10,6 +10,7 @@ public static class WorkSchedulesServiceCollectionExtensions
     {
         services.AddScoped<WorkScheduleLoader>();
         services.AddScoped<WorkScheduleSaver>();
+        services.AddScoped<WorkScheduleLock>();
         services.AddScoped<RegisterWorkScheduleHandler>();
         services.AddScoped<ChangeWorkScheduleHandler>();
         services.AddScoped<ConfirmWorkScheduleHandler>();
