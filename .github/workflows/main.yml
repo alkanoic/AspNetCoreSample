@@ -66,7 +66,7 @@ jobs:
         run: |
           bash tools/docsync/run.sh expand --check
           bash tools/docsync/run.sh generate --check --code-root src/AspNetCoreSample.WebApi --root-namespace AspNetCoreSample.WebApi --seed-dir .devcontainer/docker/volumes/postgresql/initdb.d --seed-dir tests/testcontainer/migrate
-          bash tools/docsync/run.sh check --code-root src/AspNetCoreSample.WebApi --er er.a5er --test-root tests/AspNetCoreSample.WebApi.Test --screen-root src/NuxtSample/app --e2e-root tests/AspNetCoreSample.Spa.Test
+          bash tools/docsync/run.sh check --code-root src/AspNetCoreSample.WebApi --er er.a5er --test-root tests/AspNetCoreSample.WebApi.Test --screen-root src/NuxtSample/app --openapi src/AspNetCoreSample.WebApi/OpenAPI/swagger.json --e2e-root tests/AspNetCoreSample.Spa.Test
 
       - name: DocSync schema check (ER, DDL, EF models, docs)
         run: bash tools/docsync/run.sh schema --er er.a5er --ddl .devcontainer/docker/volumes/postgresql/initdb.d/001_create_tables.sql --ddl tests/testcontainer/migrate/001_create_tables.sql --ef-models src/AspNetCoreSample.DataModel/Models --doc docs/projects/datamodel.md

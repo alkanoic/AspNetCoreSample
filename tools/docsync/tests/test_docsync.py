@@ -23,6 +23,7 @@ from docsync.identifiers import build_index, check_identifiers  # noqa: E402
 from docsync.openitems import count_open, expand_operations, parse_open_items  # noqa: E402
 from docsync.parser import ParseError, get_section, load_docs  # noqa: E402
 from docsync.schema import check_schema, parse_ddl  # noqa: E402
+from docsync.screenfields import check_screen_fields, parse_vue  # noqa: E402
 from docsync.screenitems import check_e2e  # noqa: E402
 
 DOCS_ROOT = REPO_ROOT / "docs" / "design"
@@ -782,6 +783,77 @@ class ScreenItemTest(unittest.TestCase):
                 messages = self._messages(old, new)
                 self.assertEqual(1, len(messages), messages)
                 self.assertIn(expected, messages[0])
+
+
+
+class ScreenFieldTest(unittest.TestCase):
+    """画面設計書の「画面項目」の表と、画面の実装・OpenAPI 定義の照合。"""
+
+    APP = REPO_ROOT / "src" / "NuxtSample" / "app"
+    OPENAPI = REPO_ROOT / "src" / "AspNetCoreSample.WebApi" / "OpenAPI" / "swagger.json"
+    LIST = "app/pages/work-schedules/index.vue"
+    NEW = "app/pages/work-schedules/new.vue"
+    DETAIL = "app/pages/work-schedules/[id].vue"
+    LIST_DOC = "design/screens/SCR-WRK-011_勤務予定一覧.md"
+    ENTRY_DOC = "design/screens/SCR-WRK-010_勤務予定登録.md"
+
+    def _messages(self, *edits: tuple[str, str, str]) -> list[str]:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            shutil.copytree(DOCS_ROOT, root / "design")
+            shutil.copytree(self.APP / "pages", root / "app" / "pages")
+            shutil.copytree(self.APP / "components", root / "app" / "components")
+            shutil.copy(self.OPENAPI, root / "swagger.json")
+            for name, before, after in edits:
+                text = (root / name).read_text(encoding="utf-8")
+                self.assertIn(before, text)
+                (root / name).write_text(text.replace(before, after), encoding="utf-8")
+            _, screens = load_docs(root / "design")
+            return [issue.message for issue in check_screen_fields(screens, root / "app", root / "swagger.json")]
+
+    def test_committed_screens_match(self) -> None:
+        self.assertEqual([], self._messages())
+
+    def test_differences_are_reported(self) -> None:
+        row = "| 明細件数 | 表示 | `detailCount` | |\n"
+        cases = (
+            ("列を画面から消す", (self.LIST, "<th>明細件数</th>", ""), "「明細件数」(表示)が画面の実装にありません: index.vue"),
+            ("列をコメントにする", (self.LIST, "<th>明細件数</th>", "<!-- <th>明細件数</th> -->"), "「明細件数」(表示)が画面の実装にありません"),
+            ("値だけを消す", (self.LIST, "{{ item.detailCount }}", ""), "API の項目を使っていません: detailCount"),
+            ("設計書から消す", (self.LIST_DOC, row, ""), "「明細件数」(表示か入力)が、画面設計書 SCR-WRK-011 の画面項目にありません"),
+            ("設計書に足す", (self.LIST_DOC, row, row + "| 確定者 | 表示 | - | |\n"), "「確定者」(表示)が画面の実装にありません"),
+            ("別のファイルにはある項目を消す", (self.NEW, '<label class="label" for="workDate">勤務日</label>', ""), "「勤務日」(入力)が画面の実装にありません: new.vue"),
+            ("ボタンを足す", (self.DETAIL, "    <template v-if=\"view\">", "    <button>複写</button>\n    <template v-if=\"view\">"), "「複写」(ボタン)が、画面設計書 SCR-WRK-010 の画面項目にありません"),
+            ("文言を式にする", (self.LIST, "<th>明細件数</th>", "<th>明細件数</th><th>{{ title }}</th>"), "文言が式のため"),
+            ("応答の項目名を変える", ("swagger.json", '"detailCount"', '"lineCount"'), "API の応答に項目がありません: detailCount"),
+            ("検索条件の名前を変える", ("swagger.json", '"name": "From"', '"name": "Since"'), "API の入力に項目がありません: from"),
+            ("画面にない操作", (self.LIST_DOC, "| 検索 | ボタン | OP-WRK-011 |", "| 検索 | ボタン | OP-WRK-010 |"), "画面の operations にある操作 ID"),
+            ("遷移先がない", (self.LIST_DOC, "| 新規登録 | リンク | SCR-WRK-010 |", "| 新規登録 | リンク | SCR-WRK-999 |"), "遷移先の画面設計書がありません: SCR-WRK-999"),
+            ("種類の誤り", (self.LIST_DOC, "| 明細件数 | 表示 |", "| 明細件数 | 列 |"), "画面項目を読み取れません"),
+            ("重複", (self.LIST_DOC, row, row + row), "画面項目が重複しています: 明細件数(表示)"),
+            ("ファイル名の誤り", (self.LIST_DOC, "### 一覧(`pages/work-schedules/index.vue`)", "### 一覧(`pages/work-schedules/list.vue`)"), "実装のファイルがありません: pages/work-schedules/list.vue"),
+            ("節がない", (self.LIST_DOC, "## 画面項目\n", "## 項目\n"), "画面の実装のファイルがありません: pages/work-schedules/index.vue"),
+        )
+        for name, edit, expected in cases:
+            with self.subTest(name):
+                messages = self._messages(edit)
+                self.assertTrue(any(expected in message for message in messages), messages)
+
+    def test_child_component_cannot_be_omitted(self) -> None:
+        messages = self._messages(
+            (self.ENTRY_DOC, "### 明細の行(`components/WorkScheduleDetailsEditor.vue`)", "## 明細の行"),
+            ("app/components/WorkScheduleDetailsEditor.vue", "SCR-WRK-010", ""),
+        )
+        self.assertEqual(["画面項目の節に、画面の実装のファイルがありません: components/WorkScheduleDetailsEditor.vue"], messages)
+
+    def test_vue_template_is_parsed(self) -> None:
+        template = parse_vue(
+            '<script setup>const th = "<th>x</th>"</script>\n<template>\n  <th v-if="a > b" />\n'
+            '  <p>{{ a < b ? "<dt>" : c }}</p>\n  <dt\n    :title="view.name"\n  >\n    氏名\n  </dt>\n'
+            '  <NuxtLink to="/x"><button>追加</button></NuxtLink>\n  <!-- <dt>旧</dt> -->\n</template>\n'
+        )
+        self.assertEqual([(5, "氏名"), (10, "追加"), (10, "追加")], [(e.line, e.text) for e in template.elements])
+        self.assertLessEqual({"a", "b", "c", "view", "name"}, template.bound_words)
 
 
 if __name__ == "__main__":

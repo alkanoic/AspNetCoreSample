@@ -6,7 +6,7 @@
 
 ```bash
 bash tools/docsync/run.sh expand --check
-bash tools/docsync/run.sh check --code-root src/AspNetCoreSample.WebApi --er er.a5er --test-root tests/AspNetCoreSample.WebApi.Test --screen-root src/NuxtSample/app --e2e-root tests/AspNetCoreSample.Spa.Test
+bash tools/docsync/run.sh check --code-root src/AspNetCoreSample.WebApi --er er.a5er --test-root tests/AspNetCoreSample.WebApi.Test --screen-root src/NuxtSample/app --openapi src/AspNetCoreSample.WebApi/OpenAPI/swagger.json --e2e-root tests/AspNetCoreSample.Spa.Test
 python3 -m unittest discover -s tools/docsync/tests
 ```
 
@@ -19,6 +19,7 @@ python3 -m unittest discover -s tools/docsync/tests
 | `docsync/definitions.py` | 設計書の表（エラーコード・状態）の読み取り |
 | `docsync/apilist.py` | `swagger.json` から文書の API 一覧を生成し、文書の API のパスを照合 |
 | `docsync/identifiers.py` | 文書に書かれたコードの識別子とパスが、リポジトリに実在することを検査 |
+| `docsync/screenfields.py` | 画面設計書の「画面項目」の表と、画面の文言・`swagger.json` の項目の照合 |
 | `docsync/screenitems.py` | 画面設計書の「画面固有」の振る舞いと、E2E のコメントの照合 |
 | `docsync/schema.py` | ER・DDL・EF モデル・文書の列の表を照合 |
 | `docsync/decisions.py` | 判定表（DT）の行と、テストのコメントの読み取り |
