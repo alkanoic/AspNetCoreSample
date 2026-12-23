@@ -34,6 +34,7 @@ WRITE_ACTIONS = ("INSERT", "UPDATE", "DELETE")
 ENTITY_BLOCK = re.compile(r"^\[Entity\]\s*$", re.MULTILINE)
 ER_TABLE = re.compile(r"^PName=(.+)$", re.MULTILINE)
 MERMAID_STATE_BLOCK = re.compile(r"```mermaid\s*\n\s*stateDiagram(?:-v2)?\s*\n(.*?)```", re.DOTALL)
+STATE_ASSIGNMENT = re.compile(r"状態=([^、,|\s]+)")
 MERMAID_TRANSITION = re.compile(r"^\s*(\S+)\s*-->\s*(\S+?)\s*(?::.*)?$")
 # 状態定数: 直前の <summary> に状態名(設計書の状態遷移図と同じ名前)を書く
 STATUS_CONSTANT = re.compile(
@@ -284,6 +285,48 @@ def parse_doc_states(text: str) -> set[str]:
             if match:
                 states.update(name for name in match.groups() if name != "[*]")
     return states
+
+
+def parse_doc_transitions(text: str) -> list[tuple[str, str, str]]:
+    """状態遷移図の遷移を (遷移元, 遷移先, ラベル) で返す。"""
+    return [
+        (match.group(1), match.group(2), line.partition(":")[2].strip())
+        for block in MERMAID_STATE_BLOCK.findall(text)
+        for line in block.splitlines()
+        if (match := MERMAID_TRANSITION.match(line))
+    ]
+
+
+def _check_transitions(aggregate: AggregateDoc) -> list[Issue]:
+    """状態遷移図と、操作の節(操作名・データ更新仕様)の一致を検査する。図のとおりに動くかは xunit で検査する。"""
+    transitions = parse_doc_transitions(aggregate.text)
+    if not transitions:
+        return []
+    issues: list[Issue] = []
+    seen: set[tuple[str, str]] = set()
+    in_diagram: dict[str, set[str]] = {}
+    for source, target, label in transitions:
+        operation_id = label.split(" ")[0]
+        operation = aggregate.operations.get(operation_id)
+        if operation is None or label != f"{operation.id} {operation.name}":
+            issues.append(Issue(aggregate.path, f"状態遷移図の操作が操作の見出しと一致しません: {source} --> {target}: {label}"))
+            continue
+        if (source, operation_id) in seen:
+            issues.append(Issue(aggregate.path, f"同じ状態と操作の遷移が重複しています: {source}, {operation_id}"))
+        seen.add((source, operation_id))
+        in_diagram.setdefault(operation_id, set()).add(target)
+    for operation in aggregate.operations.values():
+        update_spec = operation.sections.get("データ更新仕様")
+        if update_spec is None:
+            continue
+        if operation.id not in in_diagram:
+            issues.append(Issue(aggregate.path, f"データを更新する操作が状態遷移図にありません: {operation.id}"))
+            continue
+        for state in STATE_ASSIGNMENT.findall(update_spec):
+            if in_diagram[operation.id] != {state}:
+                targets = "、".join(sorted(in_diagram[operation.id]))
+                issues.append(Issue(aggregate.path, f"{operation.id} の遷移先が状態遷移図({targets})とデータ更新仕様({state})で異なります"))
+    return issues
 
 
 def parse_code_states(code_dir: Path) -> tuple[set[str], list[Path]]:
@@ -560,6 +603,7 @@ def _check_definitions(aggregate: AggregateDoc) -> list[Issue]:
             issues.append(Issue(aggregate.path, f"状態遷移図の状態が状態の表にありません: {name}"))
         for name in sorted(table - diagram):
             issues.append(Issue(aggregate.path, f"状態の表の状態が状態遷移図にありません: {name}"))
+    issues.extend(_check_transitions(aggregate))
     return issues
 
 

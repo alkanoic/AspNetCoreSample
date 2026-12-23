@@ -34,16 +34,19 @@ public static class AggregateDesignSpec
         return spec;
     }
 
-    private static string FindAggregateFile(string operationId)
+    private static string FindAggregateFile(string operationId) =>
+        Directory.GetFiles(FindAggregatesDirectory(), "AGG-*.md")
+            .SingleOrDefault(f => File.ReadLines(f).Any(l => l.StartsWith($"### {operationId} ", StringComparison.Ordinal)))
+            ?? throw new FileNotFoundException($"設計書に {operationId} がありません");
+
+    public static string FindAggregatesDirectory()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
             var aggregates = Path.Combine(dir.FullName, "docs", "design", "ssot", "aggregates");
             if (Directory.Exists(aggregates))
             {
-                return Directory.GetFiles(aggregates, "AGG-*.md")
-                    .SingleOrDefault(f => File.ReadLines(f).Any(l => l.StartsWith($"### {operationId} ", StringComparison.Ordinal)))
-                    ?? throw new FileNotFoundException($"設計書に {operationId} がありません");
+                return aggregates;
             }
         }
 
