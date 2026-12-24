@@ -960,7 +960,22 @@ class ScreenFieldTest(unittest.TestCase):
             (self.ENTRY_DOC, "### 明細の行(`components/WorkScheduleDetailsEditor.vue`)", "## 明細の行"),
             ("app/components/WorkScheduleDetailsEditor.vue", "SCR-WRK-010", ""),
         )
-        self.assertEqual(["画面項目の節に、画面の実装のファイルがありません: components/WorkScheduleDetailsEditor.vue"], messages)
+        # 部品を使う画面(SCR-WRK-010 と SCR-WRK-110)のそれぞれで報告する
+        self.assertEqual(["画面項目の節に、画面の実装のファイルがありません: components/WorkScheduleDetailsEditor.vue"] * 2, messages)
+
+    def test_shared_component_is_written_once(self) -> None:
+        actual_doc = "design/screens/SCR-WRK-110_勤務実績登録.md"
+        heading = "### 明細の行(`components/WorkScheduleDetailsEditor.vue`)\n"
+        table = "| 画面項目 | 種類 | 対応 | 備考 |\n|---|---|---|---|\n| 開始 | 入力 | `startTime` | |\n\n"
+        cases = (
+            ("重複", (actual_doc, "## 操作:登録ボタン", heading + table + "## 操作:登録ボタン"), "1 か所にだけ書いてください(SCR-WRK-010 にあります)"),
+            ("参照がない", (actual_doc, "行は SCR-WRK-010 の「明細の行」", ""), "備考に SCR-WRK-010 と書いてください"),
+            ("この画面の API にない項目", (actual_doc, "operations: [OP-WRK-101, OP-WRK-102, ", "operations: ["), "「開始」(入力)を、この画面で使えません"),
+        )
+        for name, edit, expected in cases:
+            with self.subTest(name):
+                messages = self._messages(edit)
+                self.assertTrue(any(expected in message for message in messages), messages)
 
     def test_vue_template_is_parsed(self) -> None:
         template = parse_vue(

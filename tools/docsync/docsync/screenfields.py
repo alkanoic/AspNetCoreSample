@@ -7,6 +7,7 @@
     |---|---|---|---|
     | 勤務日 | 入力 | `workDate` | |
     | 登録 | ボタン | OP-WRK-001 | |
+複数の画面が使う部品(components/)の表は、どれか 1 つの画面設計書にだけ書く。
 
 種類は、画面の要素と次のように対応する。
     入力   <UFormField label="...">、<label>、<legend>、class="label" の要素、<th>(行を編集する表)
@@ -134,6 +135,12 @@ def parse_vue(text: str) -> VueTemplate:
     return parser.result
 
 
+def section_text(screen: ScreenDoc) -> str:
+    """「画面項目」の節の本文。"""
+    _, _, rest = f"\n{screen.text}".partition(f"\n{SECTION}\n")
+    return re.split(r"^## ", rest, maxsplit=1, flags=re.MULTILINE)[0]
+
+
 def parse_fields(screen: ScreenDoc) -> tuple[dict[str, list[Field]], list[Issue]]:
     """「画面項目」の節を、実装のファイル → 項目で返す。"""
     files: dict[str, list[Field]] = {}
@@ -253,8 +260,17 @@ def check_screen_fields(screens: list[ScreenDoc], screen_root: Path, openapi: Pa
             components[parts[-1].lower()] = components["".join(parts).lower()] = name
     issues: list[Issue] = []
     known = {screen.meta.get("id") for screen in screens}
-    for screen in screens:
-        files, field_issues = parse_fields(screen)
+    parsed = [(screen, *parse_fields(screen)) for screen in screens]
+    # 部品 → 項目の表を書いた画面設計書と、その表
+    shared: dict[str, tuple[ScreenDoc, list[Field]]] = {}
+    for screen, files, _ in parsed:
+        for name in (name for name in files if name.startswith("components/")):
+            if name in shared:
+                owner = shared[name][0].meta.get("id")
+                issues.append(Issue(screen.path, f"部品の画面項目は 1 か所にだけ書いてください({owner} にあります): {name}"))
+            else:
+                shared[name] = (screen, files[name])
+    for screen, files, field_issues in parsed:
         issues.extend(field_issues)
         for row in (row for rows in files.values() for row in rows if row.kind == LINK):
             if SCREEN_ID.fullmatch(row.target) and row.target not in known:
@@ -270,13 +286,40 @@ def check_screen_fields(screens: list[ScreenDoc], screen_root: Path, openapi: Pa
                 issues.append(Issue(screen.path, f"画面項目の実装のファイルがありません: {name}"))
                 continue
             template = parse_vue(sources[name])
-            used |= {components[tag] for tag in template.tags if tag in components}
+            used |= _used_components(template, sources, components)
             issues.extend(_check_file(screen, screen_root / name, files[name], template, api))
         for name, text in sources.items():
             if name in files:
                 continue
-            if screen.meta.get("id") in SCREEN_ID.findall(text) or (name in used and parse_vue(text).elements):
+            if name in used and name in shared:
+                issues.extend(_check_shared(screen, name, *shared[name], parse_vue(text), api))
+            elif screen.meta.get("id") in SCREEN_ID.findall(text) or (name in used and parse_vue(text).elements):
                 issues.append(Issue(screen.path, f"画面項目の節に、画面の実装のファイルがありません: {name}"))
+    return issues
+
+
+def _used_components(template: VueTemplate, sources: dict[str, str], components: dict[str, str]) -> set[str]:
+    """テンプレートから使う部品。部品の中で使う部品も含む。"""
+    used: set[str] = set()
+    pending = [template]
+    while pending:
+        found = {components[tag] for tag in pending.pop().tags if tag in components} - used
+        used |= found
+        pending.extend(parse_vue(sources[name]) for name in found)
+    return used
+
+
+def _check_shared(
+    screen: ScreenDoc, name: str, owner: ScreenDoc, rows: list[Field], template: VueTemplate, api: dict[str, dict[str, set[str]]] | None
+) -> list[Issue]:
+    """ほかの画面設計書に表がある部品を、この画面の操作の API と照合する。文言は、表を書いた画面の検査で照合する。"""
+    owner_id = owner.meta.get("id")
+    issues: list[Issue] = []
+    if owner_id not in SCREEN_ID.findall(section_text(screen)):
+        issues.append(Issue(screen.path, f"部品の画面項目は {owner_id} にあります。画面項目の備考に {owner_id} と書いてください: {name}"))
+    for row in rows:
+        if problem := _check_target(screen, row, template.bound_words, api):
+            issues.append(Issue(screen.path, f"{owner_id} に書かれた部品の画面項目「{row.name}」({row.kind})を、この画面で使えません: {problem}"))
     return issues
 
 

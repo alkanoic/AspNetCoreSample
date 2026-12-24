@@ -46,6 +46,11 @@ pre-commit:
       glob: "{docs/**/*.md,tools/doclinks/**}"
       run: python3 -I tools/doclinks/related.py docs
 
+    - name: docs メニュー (.nav.yml の過不足)
+      # ファイルの追加・削除・改名で過不足が出るため、docs 全体を検査する（数十 ms）
+      glob: "{docs/**,tools/doclinks/**}"
+      run: python3 -I tools/doclinks/check_nav.py docs
+
     - name: markdownlint
       glob: "*.md"
       run: npx --yes markdownlint-cli2 --config .markdownlint.json {staged_files}

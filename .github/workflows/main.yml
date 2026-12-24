@@ -85,6 +85,11 @@ jobs:
       - name: Docs related-links check
         run: python3 -I tools/doclinks/related.py docs
 
+      - name: Docs navigation check
+        run: |
+          python3 -m unittest discover -s tools/doclinks/tests
+          python3 -I tools/doclinks/check_nav.py docs
+
       - name: Nuxt API client is up to date
         working-directory: src/NuxtSample
         run: pnpm run api:check
