@@ -1,6 +1,6 @@
 <template>
   <div class="p-2">
-    <table class="table-bordered table">
+    <table class="border-default border-collapse border text-left text-sm">
       <thead>
         <tr
           v-for="headerGroup in table.getHeaderGroups()"
@@ -10,6 +10,7 @@
             v-for="header in headerGroup.headers"
             :key="header.id"
             :colSpan="header.colSpan"
+            class="border-default border p-2"
           >
             <FlexRender
               v-if="!header.isPlaceholder"
@@ -21,7 +22,11 @@
       </thead>
       <tbody>
         <tr v-for="row in table.getRowModel().rows" :key="row.id">
-          <td v-for="cell in row.getVisibleCells()" :key="cell.id">
+          <td
+            v-for="cell in row.getVisibleCells()"
+            :key="cell.id"
+            class="border-default border p-2"
+          >
             <FlexRender
               :render="cell.column.columnDef.cell"
               :props="cell.getContext()"
@@ -38,6 +43,7 @@
             v-for="header in footerGroup.headers"
             :key="header.id"
             :colSpan="header.colSpan"
+            class="border-default border p-2"
           >
             <FlexRender
               v-if="!header.isPlaceholder"
@@ -49,7 +55,9 @@
       </tfoot>
     </table>
     <div class="h-4" />
-    <button class="border p-2" @click="rerender">Rerender</button>
+    <UButton color="neutral" variant="outline" @click="rerender"
+      >Rerender</UButton
+    >
   </div>
 </template>
 

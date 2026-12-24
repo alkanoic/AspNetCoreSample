@@ -12,11 +12,11 @@
     <p>details: {{ authStore.getDetails }}</p>
     <p>Expire: {{ authStore.getExpire }}</p>
     <p>Iat: {{ authStore.getIat }}</p>
-    <button class="btn btn-primary" @click="logout">logout</button>
+    <UButton @click="logout">logout</UButton>
     <hr class="my-3" />
-    <button class="btn btn-secondary" @click="fetchWebapi">webapi</button>
+    <UButton color="secondary" @click="fetchWebapi">webapi</UButton>
     <p>{{ webapi }}</p>
-    <button class="btn btn-primary" @click="refreshAccessToken">Refresh</button>
+    <UButton @click="refreshAccessToken">Refresh</UButton>
     <p>{{ refresh }}</p>
   </div>
 </template>

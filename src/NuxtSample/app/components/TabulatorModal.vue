@@ -1,23 +1,15 @@
 <template>
   <div class="border-danger mb-2 rounded border p-2">
     <div class="my-2 grid grid-cols-3 gap-x-5">
-      <button type="button" class="btn btn-success" @click="csvDownload('csv')">
+      <UButton color="success" block @click="csvDownload('csv')">
         CsvDownload
-      </button>
-      <button
-        type="button"
-        class="btn btn-success"
-        @click="csvDownload('xlsx')"
-      >
+      </UButton>
+      <UButton color="success" block @click="csvDownload('xlsx')">
         XlsxDownload
-      </button>
-      <button
-        type="button"
-        class="btn btn-success"
-        @click="csvDownload('json')"
-      >
+      </UButton>
+      <UButton color="success" block @click="csvDownload('json')">
         JsonDownload
-      </button>
+      </UButton>
     </div>
     <p>件数：{{ count }}</p>
     <div ref="tableElement" />

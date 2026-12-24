@@ -3,7 +3,7 @@
     <h1 class="text-secondary">Person Control</h1>
     <p>Name: {{ person.Name }}</p>
     <p>Age: {{ person.Age }}</p>
-    <button class="btn btn-primary btn-sm" @click="personClick()">Click</button>
+    <UButton size="sm" @click="personClick()">Click</UButton>
   </div>
 </template>
 

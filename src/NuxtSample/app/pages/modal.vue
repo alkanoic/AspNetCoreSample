@@ -1,6 +1,8 @@
 <template>
   <div>
-    <button class="btn" @click="openDialog">Open Modal</button>
+    <UButton color="neutral" variant="outline" @click="openDialog">
+      Open Modal
+    </UButton>
     <DialogModal
       :is-open="showModal"
       :title="title"

@@ -1,13 +1,9 @@
 <template>
-  <dialog class="modal" :open="isOpen">
-    <div class="modal-box">
-      <h3 class="text-lg font-bold">{{ title }}</h3>
-      <pre class="textarea textarea-info">{{ message }}</pre>
-    </div>
-    <form method="dialog" class="modal-backdrop">
-      <button @click="closeModal" />
-    </form>
-  </dialog>
+  <UModal :open="isOpen" :title="title" @update:open="closeModal">
+    <template #body>
+      <pre class="overflow-x-auto text-sm">{{ message }}</pre>
+    </template>
+  </UModal>
 </template>
 
 <script setup>
