@@ -61,6 +61,9 @@
         </UButton>
       </div>
     </template>
+    <UButton to="/work-actuals" color="neutral" variant="outline">
+      戻る
+    </UButton>
   </div>
 </template>
 

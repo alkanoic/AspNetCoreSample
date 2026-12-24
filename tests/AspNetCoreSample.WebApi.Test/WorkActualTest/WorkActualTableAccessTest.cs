@@ -21,6 +21,7 @@ public sealed class WorkActualTableAccessTest : WorkActualTestBase, IClassFixtur
     [InlineData("OP-WRK-102")]
     [InlineData("OP-WRK-103")]
     [InlineData("OP-WRK-110")]
+    [InlineData("OP-WRK-111")]
     public async Task 更新仕様の表と実際のテーブルアクセスが一致する(string operationId)
     {
         var recorder = await RunOperationAsync(operationId);
@@ -72,6 +73,16 @@ public sealed class WorkActualTableAccessTest : WorkActualTestBase, IClassFixtur
                 await using (var db = NewContext())
                 {
                     await new GetWorkActualQuery(db, new WorkActualDifferenceResolver(db)).ExecuteAsync(toGet, TestContext.Current.CancellationToken);
+                }
+
+                break;
+            case "OP-WRK-111":
+                await RegisterActualAsync(employeeId, Date, ActualMorning);
+                Recorder = recorder;
+                await using (var db = NewContext())
+                {
+                    await new ListWorkActualsQuery(db).ExecuteAsync(
+                        new WorkActualSearchCriteria(EmployeeId: employeeId), TestContext.Current.CancellationToken);
                 }
 
                 break;

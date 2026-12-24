@@ -26,9 +26,9 @@ public sealed class SpaWorkScheduleListTest
     {
         // 検索条件なしでも先頭に並ぶように、ほかのテストより後の勤務日にする
         var employeeId = await _fixture.CreateEmployeeAsync("一覧太郎");
-        await _fixture.CreateWorkSchedulesAsync(employeeId, new DateOnly(2099, 1, 1), 21);
+        await _fixture.CreateWorkSchedulesAsync(employeeId, new DateOnly(2199, 1, 1), 21);
         var otherEmployeeId = await _fixture.CreateEmployeeAsync("一覧花子");
-        await _fixture.CreateWorkSchedulesAsync(otherEmployeeId, new DateOnly(2098, 1, 1), 1);
+        await _fixture.CreateWorkSchedulesAsync(otherEmployeeId, new DateOnly(2198, 1, 1), 1);
 
         using var playwright = await Playwright.CreateAsync();
         await using var browser = await playwright.Chromium.LaunchAsync(PlaywrightSettings.DefaultBrowserTypeLaunchOptions());
@@ -47,7 +47,7 @@ public sealed class SpaWorkScheduleListTest
 
         // SCR-WRK-011-02: 初期表示では、検索条件なしで1ページ目を表示する
         await Expect(pageNumber).ToHaveTextAsync(new Regex(@"^1 / \d+$"));
-        await Expect(rows.First).ToContainTextAsync("2099-01-21");
+        await Expect(rows.First).ToContainTextAsync("2199-01-21");
         await Expect(rows.First).ToContainTextAsync("一覧太郎");
         await Expect(page.GetByLabel("勤務日(から)")).ToHaveValueAsync("");
         await Expect(page.GetByLabel("勤務日(まで)")).ToHaveValueAsync("");
@@ -81,7 +81,7 @@ public sealed class SpaWorkScheduleListTest
         await Expect(pageNumber).ToHaveTextAsync("2 / 2");
         await Expect(totalCount).ToHaveTextAsync("21件");
         await Expect(rows).ToHaveCountAsync(1);
-        await Expect(rows.First).ToContainTextAsync("2099-01-01");
+        await Expect(rows.First).ToContainTextAsync("2199-01-01");
         await Expect(rows.First).ToContainTextAsync("下書き");
 
         // SCR-WRK-011-06: 先頭のページでは「前へ」、最後のページでは「次へ」を非活性にする
@@ -92,21 +92,21 @@ public sealed class SpaWorkScheduleListTest
         await search.ClickAsync();
         await Expect(pageNumber).ToHaveTextAsync("1 / 1");
         await Expect(totalCount).ToHaveTextAsync("1件");
-        await Expect(rows.First).ToContainTextAsync("2099-01-21");
+        await Expect(rows.First).ToContainTextAsync("2199-01-21");
         await Expect(rows.First).ToContainTextAsync("確定");
 
         // 期間は両端の日を含む
         await SelectStatusAsync(page, "すべて");
-        await page.GetByLabel("勤務日(から)").FillAsync("2099-01-05");
-        await page.GetByLabel("勤務日(まで)").FillAsync("2099-01-07");
+        await page.GetByLabel("勤務日(から)").FillAsync("2199-01-05");
+        await page.GetByLabel("勤務日(まで)").FillAsync("2199-01-07");
         await search.ClickAsync();
         await Expect(totalCount).ToHaveTextAsync("3件");
-        await Expect(rows.First).ToContainTextAsync("2099-01-07");
-        await Expect(rows.Last).ToContainTextAsync("2099-01-05");
+        await Expect(rows.First).ToContainTextAsync("2199-01-07");
+        await Expect(rows.Last).ToContainTextAsync("2199-01-05");
 
         // SCR-WRK-011-03: 該当する予定がないときは、その旨を表示する
-        await page.GetByLabel("勤務日(から)").FillAsync("2099-02-01");
-        await page.GetByLabel("勤務日(まで)").FillAsync("2099-02-28");
+        await page.GetByLabel("勤務日(から)").FillAsync("2199-02-01");
+        await page.GetByLabel("勤務日(まで)").FillAsync("2199-02-28");
         await search.ClickAsync();
         await Expect(page.GetByText("該当する勤務予定はありません")).ToBeVisibleAsync();
         await Expect(rows).ToHaveCountAsync(0);
@@ -143,6 +143,7 @@ public sealed class SpaWorkScheduleListTest
         await page.WaitForURLAsync("**/work-schedules/new");
         await Expect(page.GetByLabel("従業員ID")).ToHaveValueAsync("");
         await back.ClickAsync();
+        await SearchByEmployeeAsync(page, employeeId);
         await schedule.ClickAsync();
 
         // SCR-WRK-011-09: 勤務日のリンクから、その予定の詳細モードへ遷移する
@@ -155,6 +156,7 @@ public sealed class SpaWorkScheduleListTest
         await Expect(page.GetByText("明細はありません")).ToHaveCountAsync(0);
         await back.ClickAsync();
         await page.WaitForURLAsync("**/work-schedules");
+        await SearchByEmployeeAsync(page, employeeId);
         await schedule.ClickAsync();
         await Expect(page.GetByText("明細はありません")).ToBeVisibleAsync();
     }
@@ -191,6 +193,16 @@ public sealed class SpaWorkScheduleListTest
         await page.GetByLabel("状態").ClickAsync();
         await page.GetByRole(AriaRole.Option, new() { Name = status, Exact = true }).ClickAsync();
         await Expect(page.GetByLabel("状態")).ToHaveTextAsync(status);
+    }
+
+    // ほかのテストのデータが先頭のページに並んでいても、対象の行を表示する
+    private static async Task SearchByEmployeeAsync(IPage page, int employeeId)
+    {
+        // 登録画面にも従業員ID の欄があるため、一覧に切り替わるのを待つ
+        await Expect(page.GetByTestId("total-count")).ToBeVisibleAsync();
+        await page.GetByLabel("従業員ID").FillAsync(employeeId.ToString(CultureInfo.InvariantCulture));
+        await page.GetByRole(AriaRole.Button, new() { Name = "検索" }).ClickAsync();
+        await Expect(page.GetByTestId("total-count")).ToHaveTextAsync("2件");
     }
 
     private static async Task OpenListAsync(IPage page)

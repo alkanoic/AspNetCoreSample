@@ -15,6 +15,9 @@
       </fieldset>
       <div class="flex gap-2">
         <UButton type="submit" :disabled="submitting">登録</UButton>
+        <UButton to="/work-actuals" color="neutral" variant="outline">
+          戻る
+        </UButton>
       </div>
     </form>
   </div>

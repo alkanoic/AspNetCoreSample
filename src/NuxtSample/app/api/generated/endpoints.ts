@@ -12,6 +12,8 @@ import type {
   RegisterWorkScheduleRequest,
   WorkActualCreated,
   WorkActualDetailView,
+  WorkActualListResult,
+  WorkActualsListParams,
   WorkScheduleCreated,
   WorkScheduleDetailView,
   WorkScheduleListResult,
@@ -210,6 +212,37 @@ export const workActualsRegister = async (registerWorkActualRequest: RegisterWor
   {
     ...options,
     ...jsonRequestOptions('POST', registerWorkActualRequest, options?.headers)
+  }
+);}
+
+
+
+export const getWorkActualsListUrl = (params?: WorkActualsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/work-actuals?${stringifiedParams}` : `/api/work-actuals`
+}
+
+/**
+ * @summary OP-WRK-111 一覧取得
+ */
+export const workActualsList = async (params?: WorkActualsListParams, options?: Parameters<typeof webApiFetch>[1]): Promise<WorkActualListResult> => {
+
+  return webApiFetch<WorkActualListResult>(getWorkActualsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

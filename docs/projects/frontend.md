@@ -51,7 +51,7 @@ app/
 │   ├── keycloakAuth.ts     # Keycloak JS 認証チェック
 │   └── keycloakRole.ts     # Keycloak ロールチェック
 ├── composables/            # WebApi 呼び出し（useWorkScheduleApi）
-├── pages/                  # 27 ページ（勤務予定は work-schedules/、勤務実績は work-actuals/）
+├── pages/                  # 28 ページ（勤務予定は work-schedules/、勤務実績は work-actuals/）
 ├── plugins/fontawesome.ts  # FontAwesome プラグイン
 └── store/                  # Pinia ストア
     ├── authStore.ts        # JWT ベース認証

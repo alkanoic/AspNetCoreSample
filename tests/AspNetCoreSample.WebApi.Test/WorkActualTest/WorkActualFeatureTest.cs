@@ -375,4 +375,51 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         Assert.Equal(WorkActualDifferenceType.Insufficient, (await query.ExecuteAsync(inProgress, ct)).DifferenceType);
         Assert.Equal(WorkActualDifferenceType.Unscheduled, (await query.ExecuteAsync(confirmed, ct)).DifferenceType);
     }
+
+    [Fact]
+    public async Task OP_WRK_111_一覧取得は条件で絞り込み勤務日降順でページングする()
+    {
+        var employeeId = await CreateEmployeeAsync("一覧三郎");
+        foreach (var day in new[] { 1, 2, 3 })
+        {
+            await RegisterActualAsync(employeeId, new DateOnly(2026, 5, day), ActualMorning, ActualAfternoon);
+        }
+
+        var page1 = await ListAsync(new WorkActualSearchCriteria(EmployeeId: employeeId, PageSize: 2));
+        Assert.Equal(3, page1.TotalCount);
+        Assert.Equal([new DateOnly(2026, 5, 3), new DateOnly(2026, 5, 2)], page1.Items.Select(i => i.WorkDate));
+        Assert.All(page1.Items, i => Assert.Equal((2, "一覧三郎"), (i.DetailCount, i.EmployeeName)));
+
+        var page2 = await ListAsync(new WorkActualSearchCriteria(EmployeeId: employeeId, Page: 2, PageSize: 2));
+        Assert.Equal([new DateOnly(2026, 5, 1)], page2.Items.Select(i => i.WorkDate));
+
+        var day2 = new DateOnly(2026, 5, 2);
+        Assert.Equal(1, (await ListAsync(new WorkActualSearchCriteria(day2, day2, employeeId, WorkActualStatus.InProgress))).TotalCount);
+        Assert.Equal(0, (await ListAsync(new WorkActualSearchCriteria(day2, day2, employeeId, WorkActualStatus.Confirmed))).TotalCount);
+    }
+
+    [Fact]
+    public async Task OP_WRK_111_差異区分は確定した実績だけを対象にする()
+    {
+        var employeeId = await CreateEmployeeAsync();
+        await RegisterActualAsync(employeeId, Date, ActualMorning);
+        var confirmed = await RegisterActualAsync(employeeId, Date.AddDays(1), ActualMorning);
+        await ConfirmActualAsync(confirmed, 1, "急な出勤");
+
+        // どちらも保存されている差異区分は「予定外」だが、入力中の方は確定時に変わりうるため返さない
+        var all = await ListAsync(new WorkActualSearchCriteria(EmployeeId: employeeId));
+        Assert.Equal([WorkActualDifferenceType.Unscheduled, null], all.Items.Select(i => i.DifferenceType));
+
+        var unscheduled = await ListAsync(
+            new WorkActualSearchCriteria(EmployeeId: employeeId, DifferenceType: WorkActualDifferenceType.Unscheduled));
+        Assert.Equal([confirmed], unscheduled.Items.Select(i => i.Id));
+        Assert.Equal(
+            0, (await ListAsync(new WorkActualSearchCriteria(EmployeeId: employeeId, DifferenceType: WorkActualDifferenceType.Over))).TotalCount);
+    }
+
+    private async Task<WorkActualListResult> ListAsync(WorkActualSearchCriteria criteria)
+    {
+        await using var db = NewContext();
+        return await new ListWorkActualsQuery(db).ExecuteAsync(criteria, TestContext.Current.CancellationToken);
+    }
 }

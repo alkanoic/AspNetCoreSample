@@ -27,6 +27,7 @@ public static class WorkActualsEndpoints
         group.MapPut("/{id:int}", Change).WithName("WorkActuals_Change");
         group.MapPost("/{id:int}/confirm", Confirm).WithName("WorkActuals_Confirm");
         group.MapGet("/{id:int}", Get).WithName("WorkActuals_Get");
+        group.MapGet("/", List).WithName("WorkActuals_List");
 
         return app;
     }
@@ -88,6 +89,15 @@ public static class WorkActualsEndpoints
         GetWorkActualQuery query,
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await query.ExecuteAsync(id, cancellationToken));
+
+    /// <summary>OP-WRK-111 一覧取得</summary>
+    /// <param name="criteria">検索条件（期間・従業員・状態・差異区分・ページ）</param>
+    /// <returns>勤務実績の一覧。入力中の実績の差異区分は null</returns>
+    internal static async Task<Ok<WorkActualListResult>> List(
+        [AsParameters] WorkActualSearchCriteria criteria,
+        ListWorkActualsQuery query,
+        CancellationToken cancellationToken) =>
+        TypedResults.Ok(await query.ExecuteAsync(criteria, cancellationToken));
 }
 
 public sealed record RegisterWorkActualRequest(
