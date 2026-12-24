@@ -9,6 +9,8 @@ related:
     note: "ID 規約・マーカー書式・未確定事項の一覧"
   - path: AGG-WRK-001_勤務予定.md
     note: "業務ルール・更新仕様の正"
+  - path: ../../screens/SCR-WRK-110_勤務実績登録.md
+    note: "操作の仕様を展開した画面設計"
   - path: ../../../architecture/webapi.md
     note: "Minimal API の実装規則"
 ---
@@ -165,7 +167,7 @@ stateDiagram-v2
 #### 取得内容
 | テーブル | 取得内容 |
 |---|---|
-| WORK_ACTUAL | 全項目 |
+| WORK_ACTUAL | 全項目。差異区分は、入力中なら現在の予定から判定し直した結果(DT-WRK-101)、確定なら保存済みの値 |
 | WORK_ACTUAL_DETAIL | 全項目 |
 | WORK_SCHEDULE | 同一従業員・勤務日の確定済みの予定 |
 | WORK_SCHEDULE_DETAIL | 上記の予定の時間帯 |
@@ -179,5 +181,6 @@ stateDiagram-v2
 
 - [設計書サンプル(塊→操作→画面)](../../index.md) — ID 規約・マーカー書式・未確定事項の一覧
 - [AGG-WRK-001 勤務予定](AGG-WRK-001_勤務予定.md) — 業務ルール・更新仕様の正
+- [SCR-WRK-110 勤務実績の登録画面](../../screens/SCR-WRK-110_勤務実績登録.md) — 操作の仕様を展開した画面設計
 - [Web API 処理方式](../../../architecture/webapi.md) — Minimal API の実装規則
 <!-- related:end -->

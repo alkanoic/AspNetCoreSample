@@ -1,50 +1,48 @@
 <template>
-  <div class="p-4">
+  <div class="space-y-4 p-4">
     <h1 class="text-xl font-bold">勤務予定</h1>
     <WorkScheduleErrors :errors="errors" />
-    <div v-if="conflict" class="alert alert-warning" role="alertdialog">
-      <span>他のユーザーにより更新されています。再読込してください。</span>
-      <button type="button" class="btn btn-sm" @click="reload">再読込</button>
-    </div>
+    <UAlert v-if="conflict" role="alertdialog" color="warning" variant="subtle">
+      <template #description>
+        他のユーザーにより更新されています。再読込してください。
+      </template>
+      <template #actions>
+        <UButton color="warning" size="sm" @click="reload">再読込</UButton>
+      </template>
+    </UAlert>
     <template v-if="view">
-      <dl>
-        <dt>従業員</dt>
+      <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2">
+        <dt class="text-muted">従業員</dt>
         <dd data-testid="employee">{{ view.employeeName }}</dd>
-        <dt>勤務日</dt>
+        <dt class="text-muted">勤務日</dt>
         <dd data-testid="work-date">{{ view.workDate }}</dd>
-        <dt>状態</dt>
+        <dt class="text-muted">状態</dt>
         <dd data-testid="status">{{ statusLabel(view.status) }}</dd>
         <template v-if="view.confirmedBy">
-          <dt>確定者</dt>
+          <dt class="text-muted">確定者</dt>
           <dd data-testid="confirmed-by">{{ view.confirmedBy }}</dd>
         </template>
       </dl>
-      <div class="form-control">
-        <span class="label">明細(開始・終了)</span>
+      <fieldset>
+        <legend class="mb-1 text-sm font-medium">明細(開始・終了)</legend>
         <WorkScheduleDetailsEditor v-model="details" :readonly="!isDraft" />
-      </div>
-      <div class="mt-4 flex gap-2">
-        <button
-          type="button"
-          class="btn btn-primary"
+      </fieldset>
+      <div class="flex gap-2">
+        <UButton
+          color="neutral"
+          variant="outline"
           :disabled="!isDraft || busy"
           @click="save"
+          >保存</UButton
         >
-          保存
-        </button>
-        <button
-          type="button"
-          class="btn btn-secondary"
-          :disabled="!canConfirm || busy"
-          @click="confirm"
-        >
+        <UButton :disabled="!canConfirm || busy" @click="confirm">
           確定
-        </button>
+        </UButton>
       </div>
     </template>
-    <div class="mt-4">
-      <NuxtLink to="/work-schedules" class="btn">戻る</NuxtLink>
-    </div>
+    <UButton to="/work-schedules" color="neutral" variant="outline">
+      戻る
+    </UButton>
   </div>
 </template>
 

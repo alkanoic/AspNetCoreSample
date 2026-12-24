@@ -1,106 +1,76 @@
 <template>
-  <div class="p-4">
+  <div class="space-y-4 p-4">
     <h1 class="text-xl font-bold">勤務予定の一覧</h1>
     <WorkScheduleErrors :errors="errors" />
-    <NuxtLink to="/work-schedules/new" class="btn btn-primary">
-      新規登録
-    </NuxtLink>
-    <form class="mt-4 flex flex-wrap items-end gap-2" @submit.prevent="search">
-      <div class="form-control">
-        <label class="label" for="from">勤務日(から)</label>
-        <input
-          id="from"
-          v-model="input.from"
-          type="date"
-          class="input input-bordered"
-        />
-      </div>
-      <div class="form-control">
-        <label class="label" for="to">勤務日(まで)</label>
-        <input
-          id="to"
-          v-model="input.to"
-          type="date"
-          class="input input-bordered"
-        />
-      </div>
-      <div class="form-control">
-        <label class="label" for="employeeId">従業員ID</label>
-        <input
-          id="employeeId"
-          v-model="input.employeeId"
-          type="number"
-          min="1"
-          class="input input-bordered"
-        />
-      </div>
-      <div class="form-control">
-        <label class="label" for="status">状態</label>
-        <select
-          id="status"
-          v-model="input.status"
-          class="select select-bordered"
-        >
-          <option value="">すべて</option>
-          <option
-            v-for="status in Object.values(WorkScheduleStatus)"
-            :key="status"
-            :value="status"
-          >
-            {{ statusLabel(status) }}
-          </option>
-        </select>
-      </div>
-      <button class="btn btn-primary" :disabled="loading">検索</button>
+    <UButton to="/work-schedules/new">新規登録</UButton>
+    <form class="flex flex-wrap items-end gap-2" @submit.prevent="search">
+      <UFormField label="勤務日(から)" name="from">
+        <UInput v-model="input.from" type="date" />
+      </UFormField>
+      <UFormField label="勤務日(まで)" name="to">
+        <UInput v-model="input.to" type="date" />
+      </UFormField>
+      <UFormField label="従業員ID" name="employeeId">
+        <UInput v-model="input.employeeId" type="number" min="1" />
+      </UFormField>
+      <UFormField label="状態" name="status">
+        <USelect v-model="input.status" :items="statusItems" class="w-32" />
+      </UFormField>
+      <UButton type="submit" :disabled="loading">検索</UButton>
     </form>
     <template v-if="result">
-      <p class="mt-4" data-testid="total-count">{{ result.totalCount }}件</p>
+      <p data-testid="total-count">{{ result.totalCount }}件</p>
       <p v-if="result.totalCount === 0">該当する勤務予定はありません</p>
       <template v-else>
-        <table class="table w-full">
-          <thead>
+        <table class="w-full text-left">
+          <thead class="text-muted text-sm">
             <tr>
-              <th>勤務日</th>
-              <th>従業員</th>
-              <th>状態</th>
-              <th>明細件数</th>
+              <th class="p-2 font-medium">勤務日</th>
+              <th class="p-2 font-medium">従業員</th>
+              <th class="p-2 font-medium">状態</th>
+              <th class="p-2 font-medium">明細件数</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody class="divide-default border-default divide-y border-y">
             <tr
               v-for="item in result.items"
               :key="item.id"
               data-testid="schedule-row"
             >
-              <td>
-                <NuxtLink :to="`/work-schedules/${item.id}`" class="link">
+              <td class="p-2">
+                <NuxtLink
+                  :to="`/work-schedules/${item.id}`"
+                  class="text-primary underline"
+                >
                   {{ item.workDate }}
                 </NuxtLink>
               </td>
-              <td>{{ item.employeeName }}</td>
-              <td>{{ statusLabel(item.status) }}</td>
-              <td>{{ item.detailCount }}</td>
+              <td class="p-2">{{ item.employeeName }}</td>
+              <td class="p-2">{{ statusLabel(item.status) }}</td>
+              <td class="p-2">{{ item.detailCount }}</td>
             </tr>
           </tbody>
         </table>
-        <div class="mt-4 flex items-center gap-2">
-          <button
-            type="button"
-            class="btn btn-sm"
+        <div class="flex items-center gap-2">
+          <UButton
+            color="neutral"
+            variant="outline"
+            size="sm"
             :disabled="page <= 1 || loading"
             @click="load(page - 1)"
           >
             前へ
-          </button>
+          </UButton>
           <span data-testid="page">{{ page }} / {{ pageCount }}</span>
-          <button
-            type="button"
-            class="btn btn-sm"
+          <UButton
+            color="neutral"
+            variant="outline"
+            size="sm"
             :disabled="page >= pageCount || loading"
             @click="load(page + 1)"
           >
             次へ
-          </button>
+          </UButton>
         </div>
       </template>
     </template>
@@ -120,16 +90,25 @@
   definePageMeta({ middleware: "auth" });
 
   const PAGE_SIZE = 20;
+  // USelect は空文字の値を選択肢にできないため、「すべて」に専用の値を使う
+  const ALL_STATUSES = "all";
+  const statusItems = [
+    { label: "すべて", value: ALL_STATUSES },
+    ...Object.values(WorkScheduleStatus).map((status) => ({
+      label: statusLabel(status),
+      value: status as string,
+    })),
+  ];
 
   const api = useWorkScheduleApi();
   const input = reactive<WorkScheduleSearchCondition>({
     from: "",
     to: "",
     employeeId: "",
-    status: "",
+    status: ALL_STATUSES,
   });
   // 最後に検索した条件。ページ送りでは入力中の値ではなく、こちらを使う
-  let applied: WorkScheduleSearchCondition = { ...input };
+  let applied = toCondition();
   const page = ref(1);
   const result = ref<WorkScheduleList>();
   const errors = ref<WorkScheduleError[]>([]);
@@ -141,9 +120,16 @@
 
   onMounted(() => load(1));
 
+  function toCondition(): WorkScheduleSearchCondition {
+    return {
+      ...input,
+      status: input.status === ALL_STATUSES ? "" : input.status,
+    };
+  }
+
   // 検索ボタン: 入力した条件で 1 ページ目から表示する
   function search() {
-    applied = { ...input };
+    applied = toCondition();
     return load(1);
   }
 

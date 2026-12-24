@@ -52,7 +52,7 @@ public sealed class SpaWorkScheduleListTest
         await Expect(page.GetByLabel("勤務日(から)")).ToHaveValueAsync("");
         await Expect(page.GetByLabel("勤務日(まで)")).ToHaveValueAsync("");
         await Expect(page.GetByLabel("従業員ID")).ToHaveValueAsync("");
-        await Expect(page.GetByLabel("状態")).ToHaveValueAsync("");
+        await Expect(page.GetByLabel("状態")).ToHaveTextAsync("すべて");
 
         // 2 ページ目には別の従業員の予定もある。そこから従業員で絞り込む
         await next.ClickAsync();
@@ -74,7 +74,7 @@ public sealed class SpaWorkScheduleListTest
         await Expect(next).ToBeEnabledAsync();
 
         // 状態を選ぶだけで、検索せずに次のページへ進む
-        await page.GetByLabel("状態").SelectOptionAsync("確定");
+        await SelectStatusAsync(page, "確定");
         await next.ClickAsync();
 
         // SCR-WRK-011-07: ページ送りでは、最後に検索した条件を使う(検索していない入力の変更は反映しない)
@@ -96,7 +96,7 @@ public sealed class SpaWorkScheduleListTest
         await Expect(rows.First).ToContainTextAsync("確定");
 
         // 期間は両端の日を含む
-        await page.GetByLabel("状態").SelectOptionAsync("すべて");
+        await SelectStatusAsync(page, "すべて");
         await page.GetByLabel("勤務日(から)").FillAsync("2099-01-05");
         await page.GetByLabel("勤務日(まで)").FillAsync("2099-01-07");
         await search.ClickAsync();
@@ -184,6 +184,13 @@ public sealed class SpaWorkScheduleListTest
         await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("サーバーに接続できません");
         await Expect(page.GetByTestId("schedule-row")).ToHaveCountAsync(0);
         await Expect(page.GetByTestId("total-count")).ToHaveCountAsync(0);
+    }
+
+    private static async Task SelectStatusAsync(IPage page, string status)
+    {
+        await page.GetByLabel("状態").ClickAsync();
+        await page.GetByRole(AriaRole.Option, new() { Name = status, Exact = true }).ClickAsync();
+        await Expect(page.GetByLabel("状態")).ToHaveTextAsync(status);
     }
 
     private static async Task OpenListAsync(IPage page)

@@ -5,8 +5,17 @@
  * OpenAPI spec version: 1.0.0
  */
 
+export * from './changeWorkActualRequest.ts';
 export * from './changeWorkScheduleRequest.ts';
+export * from './confirmWorkActualRequest.ts';
+export * from './registerWorkActualRequest.ts';
 export * from './registerWorkScheduleRequest.ts';
+export * from './workActualCreated.ts';
+export * from './workActualDetailInput.ts';
+export * from './workActualDetailLine.ts';
+export * from './workActualDetailView.ts';
+export * from './workActualErrorItem.ts';
+export * from './workActualErrorResponse.ts';
 export * from './workScheduleCreated.ts';
 export * from './workScheduleDetailInput.ts';
 export * from './workScheduleDetailLine.ts';

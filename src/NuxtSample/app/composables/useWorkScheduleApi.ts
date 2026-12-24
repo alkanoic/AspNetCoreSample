@@ -8,11 +8,10 @@ import {
 import type {
   ChangeWorkScheduleRequest,
   RegisterWorkScheduleRequest,
-  WorkScheduleErrorItem,
   WorkSchedulesListParams,
   WorkScheduleVersionRequest,
 } from "~/api/generated/model";
-import { WebApiError } from "~/api/webApiFetch";
+import { toResult, type ApiErrorItem } from "~/api/apiResult";
 import { WorkScheduleStatusLabels } from "~/constants/generated/WorkSchedule";
 
 /**
@@ -27,7 +26,7 @@ export type {
 } from "~/api/generated/model";
 
 /** WebApi の業務エラー。文言は WebApi の応答をそのまま表示する */
-export type WorkScheduleError = WorkScheduleErrorItem;
+export type WorkScheduleError = ApiErrorItem;
 
 /** 一覧画面の検索条件(入力欄の値)。空の項目は条件にしない */
 export interface WorkScheduleSearchCondition {
@@ -36,10 +35,6 @@ export interface WorkScheduleSearchCondition {
   employeeId: string | number;
   status: string;
 }
-
-export type WorkScheduleResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; status: number; errors: WorkScheduleError[] };
 
 /** 状態の表示名。設計書にない値は、そのまま表示する */
 export function statusLabel(status: string): string {
@@ -50,18 +45,6 @@ export function statusLabel(status: string): string {
 /** 時刻を入力欄用の HH:mm にそろえる */
 export function toInputTime(time: string): string {
   return time.slice(0, 5);
-}
-
-/** 失敗を例外ではなく値で返す */
-async function toResult<T>(call: Promise<T>): Promise<WorkScheduleResult<T>> {
-  try {
-    return { ok: true, data: await call };
-  } catch (error) {
-    if (error instanceof WebApiError) {
-      return { ok: false, status: error.status, errors: error.errors };
-    }
-    throw error;
-  }
 }
 
 export function useWorkScheduleApi() {

@@ -71,7 +71,7 @@ public sealed class WorkActualTableAccessTest : WorkActualTestBase, IClassFixtur
                 Recorder = recorder;
                 await using (var db = NewContext())
                 {
-                    await new GetWorkActualQuery(db).ExecuteAsync(toGet, TestContext.Current.CancellationToken);
+                    await new GetWorkActualQuery(db, new WorkActualDifferenceResolver(db)).ExecuteAsync(toGet, TestContext.Current.CancellationToken);
                 }
 
                 break;

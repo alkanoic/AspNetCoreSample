@@ -1,36 +1,23 @@
 <template>
-  <div class="p-4">
+  <div class="space-y-4 p-4">
     <h1 class="text-xl font-bold">勤務予定の登録</h1>
     <WorkScheduleErrors :errors="errors" />
-    <form @submit.prevent="submit">
-      <div class="form-control">
-        <label class="label" for="employeeId">従業員ID</label>
-        <input
-          id="employeeId"
-          v-model="employeeId"
-          type="number"
-          min="1"
-          class="input input-bordered"
-          required
-        />
-      </div>
-      <div class="form-control">
-        <label class="label" for="workDate">勤務日</label>
-        <input
-          id="workDate"
-          v-model="workDate"
-          type="date"
-          class="input input-bordered"
-          required
-        />
-      </div>
-      <div class="form-control">
-        <span class="label">明細(開始・終了)</span>
+    <form class="space-y-4" @submit.prevent="submit">
+      <UFormField label="従業員ID" name="employeeId" required>
+        <UInput v-model="employeeId" type="number" min="1" required />
+      </UFormField>
+      <UFormField label="勤務日" name="workDate" required>
+        <UInput v-model="workDate" type="date" required />
+      </UFormField>
+      <fieldset>
+        <legend class="mb-1 text-sm font-medium">明細(開始・終了)</legend>
         <WorkScheduleDetailsEditor v-model="details" />
-      </div>
-      <div class="mt-4 flex gap-2">
-        <button class="btn btn-primary" :disabled="submitting">登録</button>
-        <NuxtLink to="/work-schedules" class="btn">戻る</NuxtLink>
+      </fieldset>
+      <div class="flex gap-2">
+        <UButton type="submit" :disabled="submitting">登録</UButton>
+        <UButton to="/work-schedules" color="neutral" variant="outline">
+          戻る
+        </UButton>
       </div>
     </form>
   </div>

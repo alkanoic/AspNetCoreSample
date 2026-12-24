@@ -3,7 +3,7 @@ import { defineConfig } from "orval";
 export const GENERATED_DIR = "app/api/generated";
 
 // 画面から使う API のタグ。別の API を使うときは、ここに足して生成し直す
-const TAGS = ["WorkSchedules"];
+const TAGS = ["WorkSchedules", "WorkActuals"];
 
 /**
  * OpenAPI 定義のうち、画面の実態に合わないところを生成の前に直す。

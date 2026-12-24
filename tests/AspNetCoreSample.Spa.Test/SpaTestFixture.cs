@@ -61,13 +61,29 @@ public sealed class SpaTestFixture : IAsyncLifetime
         Assert.Equal(count, await command.ExecuteNonQueryAsync());
     }
 
+    /// <summary>確定済みの勤務予定(9:00-12:00)を作る。</summary>
+    public Task CreateConfirmedWorkScheduleAsync(int employeeId, DateOnly workDate) => ExecuteForEmployeeAsync(
+        "WITH s AS (INSERT INTO work_schedule (employee_id, work_date, status, confirmed_at, confirmed_by, row_version, create_at, create_user, update_at, update_user) "
+        + $"VALUES (@employeeId, '{workDate:yyyy-MM-dd}', 'Confirmed', now(), 'spa-test', 1, now(), 'spa-test', now(), 'spa-test') RETURNING id) "
+        + "INSERT INTO work_schedule_detail (work_schedule_id, start_time, end_time, create_at, create_user, update_at, update_user) "
+        + "SELECT id, '09:00', '12:00', now(), 'spa-test', now(), 'spa-test' FROM s",
+        employeeId);
+
     /// <summary>別のユーザーが先に更新した状態を作る。従業員の勤務予定の row_version を進める。</summary>
-    public async Task AdvanceWorkScheduleRowVersionAsync(int employeeId)
+    public Task AdvanceWorkScheduleRowVersionAsync(int employeeId) => ExecuteForEmployeeAsync(
+        "UPDATE work_schedule SET row_version = row_version + 1 WHERE employee_id = @employeeId", employeeId);
+
+    /// <summary>別のユーザーが先に更新した状態を作る。従業員の勤務実績の row_version を進める。</summary>
+    public Task AdvanceWorkActualRowVersionAsync(int employeeId) => ExecuteForEmployeeAsync(
+        "UPDATE work_actual SET row_version = row_version + 1 WHERE employee_id = @employeeId", employeeId);
+
+    /// <summary>1 行だけを更新する SQL を実行する。</summary>
+    private async Task ExecuteForEmployeeAsync(string sql, int employeeId)
     {
         await using var connection = _webFactory.DbConnection;
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
-        command.CommandText = "UPDATE work_schedule SET row_version = row_version + 1 WHERE employee_id = @employeeId";
+        command.CommandText = sql;
         var parameter = command.CreateParameter();
         parameter.ParameterName = "employeeId";
         parameter.Value = employeeId;

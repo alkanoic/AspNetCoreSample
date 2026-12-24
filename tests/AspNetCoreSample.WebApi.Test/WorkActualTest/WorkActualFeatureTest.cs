@@ -342,7 +342,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         var withoutSchedule = await RegisterActualAsync(employeeId, Date.AddDays(1), ActualMorning);
 
         await using var db = NewContext();
-        var query = new GetWorkActualQuery(db);
+        var query = new GetWorkActualQuery(db, new WorkActualDifferenceResolver(db));
 
         var view = await query.ExecuteAsync(withSchedule, TestContext.Current.CancellationToken);
         Assert.Equal("対比花子", view.EmployeeName);
@@ -355,5 +355,24 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
 
         await Assert.ThrowsAsync<WorkActualNotFoundException>(
             () => query.ExecuteAsync(int.MaxValue, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task OP_WRK_110_入力中の差異区分は現在の予定から判定し_確定後は保存済みの値を返す()
+    {
+        var employeeId = await CreateEmployeeAsync();
+        var inProgress = await RegisterActualAsync(employeeId, Date, ActualMorning);
+        var confirmed = await RegisterActualAsync(employeeId, Date.AddDays(1), ActualMorning);
+        await ConfirmActualAsync(confirmed, 1, "急な出勤");
+
+        // どちらも、実績の登録より後に予定が確定される
+        await CreateConfirmedScheduleAsync(employeeId, Date);
+        await CreateConfirmedScheduleAsync(employeeId, Date.AddDays(1));
+
+        await using var db = NewContext();
+        var query = new GetWorkActualQuery(db, new WorkActualDifferenceResolver(db));
+        var ct = TestContext.Current.CancellationToken;
+        Assert.Equal(WorkActualDifferenceType.Insufficient, (await query.ExecuteAsync(inProgress, ct)).DifferenceType);
+        Assert.Equal(WorkActualDifferenceType.Unscheduled, (await query.ExecuteAsync(confirmed, ct)).DifferenceType);
     }
 }

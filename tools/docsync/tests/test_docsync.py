@@ -34,7 +34,7 @@ class DocSyncTest(unittest.TestCase):
     def test_sample_docs_are_valid(self) -> None:
         aggregates, screens = load_docs(DOCS_ROOT)
         self.assertEqual(2, len(aggregates))
-        self.assertEqual(2, len(screens))
+        self.assertGreater(len(screens), 0)
         self.assertEqual([], [str(issue) for issue in check_docs(aggregates, screens)])
 
     def test_expand_is_idempotent(self) -> None:
@@ -444,7 +444,11 @@ class GenerateTest(unittest.TestCase):
         aggregates, screens = load_docs(DOCS_ROOT)
         files, _ = generated_files(aggregates, self.CODE_ROOT, self.ROOT_NAMESPACE, None, ts_dir, screens)
         generated = {path.name: content for path, content in files.items() if path.suffix == ".ts"}
-        self.assertEqual(["WorkSchedule.ts"], list(generated))  # 勤務実績は画面設計書がない
+        self.assertEqual({"WorkSchedule.ts", "WorkActual.ts"}, set(generated))
+        # 画面設計書のない塊の定数は生成しない
+        schedule_only = [s for s in screens if s.meta["id"].startswith("SCR-WRK-01")]
+        files, _ = generated_files(aggregates, self.CODE_ROOT, self.ROOT_NAMESPACE, None, ts_dir, schedule_only)
+        self.assertEqual(["WorkSchedule.ts"], [path.name for path in files if path.suffix == ".ts"])
         content = generated["WorkSchedule.ts"]
         self.assertEqual(content, (ts_dir / "WorkSchedule.ts").read_text(encoding="utf-8"))
         self.assertIn('  Draft: "Draft",', content)
@@ -813,15 +817,15 @@ class ScreenImplTest(unittest.TestCase):
         _, screens = load_docs(DOCS_ROOT)
         with tempfile.TemporaryDirectory() as temp_dir:
             messages = [i.message for i in check_screens_impl(screens, Path(temp_dir))]
-        self.assertEqual(2, len(messages))
-        self.assertIn("画面の実装がありません: SCR-WRK-010", messages[0])
-        self.assertIn("画面の実装がありません: SCR-WRK-011", messages[1])
+        self.assertEqual(len(screens), len(messages))
+        for screen, message in zip(screens, messages):
+            self.assertIn(f"画面の実装がありません: {screen.meta['id']}", message)
 
     def test_unknown_screen_id_in_code_is_reported(self) -> None:
         _, screens = load_docs(DOCS_ROOT)
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            (root / "a.vue").write_text("<!-- SCR-WRK-010 SCR-WRK-011 -->", encoding="utf-8")
+            (root / "a.vue").write_text(" ".join(s.meta["id"] for s in screens), encoding="utf-8")
             (root / "b.ts").write_text("// SCR-WRK-999", encoding="utf-8")
             (root / "node_modules").mkdir()
             (root / "node_modules" / "c.ts").write_text("// SCR-WRK-888", encoding="utf-8")  # 除外される
@@ -929,14 +933,14 @@ class ScreenFieldTest(unittest.TestCase):
     def test_differences_are_reported(self) -> None:
         row = "| 明細件数 | 表示 | `detailCount` | |\n"
         cases = (
-            ("列を画面から消す", (self.LIST, "<th>明細件数</th>", ""), "「明細件数」(表示)が画面の実装にありません: index.vue"),
-            ("列をコメントにする", (self.LIST, "<th>明細件数</th>", "<!-- <th>明細件数</th> -->"), "「明細件数」(表示)が画面の実装にありません"),
+            ("列を画面から消す", (self.LIST, '<th class="p-2 font-medium">明細件数</th>', ""), "「明細件数」(表示)が画面の実装にありません: index.vue"),
+            ("列をコメントにする", (self.LIST, '<th class="p-2 font-medium">明細件数</th>', "<!-- <th>明細件数</th> -->"), "「明細件数」(表示)が画面の実装にありません"),
             ("値だけを消す", (self.LIST, "{{ item.detailCount }}", ""), "API の項目を使っていません: detailCount"),
             ("設計書から消す", (self.LIST_DOC, row, ""), "「明細件数」(表示か入力)が、画面設計書 SCR-WRK-011 の画面項目にありません"),
             ("設計書に足す", (self.LIST_DOC, row, row + "| 確定者 | 表示 | - | |\n"), "「確定者」(表示)が画面の実装にありません"),
-            ("別のファイルにはある項目を消す", (self.NEW, '<label class="label" for="workDate">勤務日</label>', ""), "「勤務日」(入力)が画面の実装にありません: new.vue"),
+            ("別のファイルにはある項目を消す", (self.NEW, 'label="勤務日"', ""), "「勤務日」(入力)が画面の実装にありません: new.vue"),
             ("ボタンを足す", (self.DETAIL, "    <template v-if=\"view\">", "    <button>複写</button>\n    <template v-if=\"view\">"), "「複写」(ボタン)が、画面設計書 SCR-WRK-010 の画面項目にありません"),
-            ("文言を式にする", (self.LIST, "<th>明細件数</th>", "<th>明細件数</th><th>{{ title }}</th>"), "文言が式のため"),
+            ("文言を式にする", (self.LIST, "明細件数</th>", "明細件数</th><th>{{ title }}</th>"), "文言が式のため"),
             ("応答の項目名を変える", ("swagger.json", '"detailCount"', '"lineCount"'), "API の応答に項目がありません: detailCount"),
             ("検索条件の名前を変える", ("swagger.json", '"name": "From"', '"name": "Since"'), "API の入力に項目がありません: from"),
             ("画面にない操作", (self.LIST_DOC, "| 検索 | ボタン | OP-WRK-011 |", "| 検索 | ボタン | OP-WRK-010 |"), "画面の operations にある操作 ID"),
@@ -966,6 +970,16 @@ class ScreenFieldTest(unittest.TestCase):
         )
         self.assertEqual([(5, "氏名"), (10, "追加"), (10, "追加")], [(e.line, e.text) for e in template.elements])
         self.assertLessEqual({"a", "b", "c", "view", "name"}, template.bound_words)
+
+    def test_nuxt_ui_components_are_parsed(self) -> None:
+        template = parse_vue(
+            '<template>\n  <UFormField label="氏名"><UInput /></UFormField>\n  <UButton to="/x">戻る</UButton>\n'
+            '  <UButton @click="save">保存</UButton>\n  <UButton label="削除" />\n  <UFormField :label="title" />\n</template>\n'
+        )
+        self.assertEqual(
+            [("氏名", ("入力",)), ("戻る", ("リンク",)), ("保存", ("ボタン",)), ("削除", ("ボタン",)), ("{{}}", ("入力",))],
+            [(e.text, e.kinds) for e in template.elements],
+        )
 
 
 if __name__ == "__main__":
