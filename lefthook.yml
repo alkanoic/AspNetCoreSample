@@ -24,9 +24,14 @@ pre-commit:
       glob: "{docs/design/**/*.md,tools/docsync/**/*.py,src/AspNetCoreSample.WebApi/Features/**/*.cs,src/NuxtSample/app/**/*.{vue,ts},src/AspNetCoreSample.WebApi/OpenAPI/swagger.json,tests/AspNetCoreSample.WebApi.Test/**/*.cs,tests/AspNetCoreSample.Spa.Test/**/*.cs,er.a5er}"
       run: bash tools/docsync/run.sh check --code-root src/AspNetCoreSample.WebApi --er er.a5er --test-root tests/AspNetCoreSample.WebApi.Test --screen-root src/NuxtSample/app --openapi src/AspNetCoreSample.WebApi/OpenAPI/swagger.json --e2e-root tests/AspNetCoreSample.Spa.Test
 
-    - name: docsync schema (ER・DDL・EF モデル・文書の列)
-      glob: "{er.a5er,.devcontainer/docker/volumes/postgresql/initdb.d/*.sql,tests/testcontainer/migrate/*.sql,src/AspNetCoreSample.DataModel/Models/*.cs,docs/projects/datamodel.md,tools/docsync/**/*.py}"
-      run: bash tools/docsync/run.sh schema --er er.a5er --ddl .devcontainer/docker/volumes/postgresql/initdb.d/001_create_tables.sql --ddl tests/testcontainer/migrate/001_create_tables.sql --ef-models src/AspNetCoreSample.DataModel/Models --doc docs/projects/datamodel.md
+    - name: docsync ddl (ER から生成する DDL)
+      glob: "{er.a5er,.devcontainer/docker/volumes/postgresql/initdb.d/*.sql,tests/testcontainer/migrate/*.sql,tools/docsync/**/*.py}"
+      run: bash tools/docsync/run.sh ddl --check --er er.a5er .devcontainer/docker/volumes/postgresql/initdb.d/001_create_tables.sql tests/testcontainer/migrate/001_create_tables.sql
+
+    - name: docsync schema (DDL・EF モデル・文書の列)
+      # EF モデルを作り直して比べる検査(check-models.sh)は、DB の起動が必要なため CI だけで行う
+      glob: "{.devcontainer/docker/volumes/postgresql/initdb.d/*.sql,src/AspNetCoreSample.DataModel/Models/*.cs,docs/projects/datamodel.md,tools/docsync/**/*.py}"
+      run: bash tools/docsync/run.sh schema --ddl .devcontainer/docker/volumes/postgresql/initdb.d/001_create_tables.sql --ef-models src/AspNetCoreSample.DataModel/Models --doc docs/projects/datamodel.md
 
     - name: docsync api-list (OpenAPI 定義から生成する API 一覧)
       # 一覧の更新漏れと、docs に書かれた API のパスの誤りを検出する（swagger.json は Debug ビルドで更新される）

@@ -19,6 +19,7 @@ from docsync.checks import (  # noqa: E402
 )
 from docsync.apilist import check_api_paths, expand_api_lists, load_operations  # noqa: E402
 from docsync.cli import main as docsync_main  # noqa: E402
+from docsync.ddl import render_ddl, split_header  # noqa: E402
 from docsync.generate import generated_files, render_typescript  # noqa: E402
 from docsync.identifiers import build_index, check_identifiers  # noqa: E402
 from docsync.openitems import count_open, expand_operations, parse_open_items  # noqa: E402
@@ -747,12 +748,10 @@ class IdentifierTest(unittest.TestCase):
 
 
 class SchemaTest(unittest.TestCase):
-    """ER・DDL・EF モデル・文書の列の照合。実物を一時フォルダに写し、1 か所だけ壊す。"""
+    """DDL・EF モデル・文書の列の照合。実物を一時フォルダに写し、1 か所だけ壊す。"""
 
     SOURCES = {
-        "er": REPO_ROOT / "er.a5er",
         "ddl": REPO_ROOT / ".devcontainer/docker/volumes/postgresql/initdb.d/001_create_tables.sql",
-        "test_ddl": REPO_ROOT / "tests/testcontainer/migrate/001_create_tables.sql",
         "models": REPO_ROOT / "src/AspNetCoreSample.DataModel/Models",
         "doc": REPO_ROOT / "docs/projects/datamodel.md",
     }
@@ -767,7 +766,7 @@ class SchemaTest(unittest.TestCase):
                 text = target.read_text(encoding="utf-8")
                 self.assertIn(old, text)
                 target.write_text(text.replace(old, new, 1), encoding="utf-8")
-            issues, tables = check_schema(paths["er"], [paths["ddl"], paths["test_ddl"]], paths["models"], paths["doc"])
+            issues, tables = check_schema(paths["ddl"], paths["models"], paths["doc"])
             self.assertGreater(tables, 0)
             return [issue.message for issue in issues]
 
@@ -777,12 +776,10 @@ class SchemaTest(unittest.TestCase):
     def test_differences_are_reported(self) -> None:
         context = "SampleContext.cs"
         cases = (
-            ("er", '"reason","varchar(200)"', '"reason","varchar(100)"', "", "work_actual.reason が"),
-            ("er", '"confirmed_by","varchar(255)",,', '"confirmed_by","varchar(255)","NOT NULL",', "", "work_schedule.confirmed_by が"),
-            ("er", "work_schedule_uk1=1,", "work_schedule_uk1=0,", "", "索引 work_schedule.work_schedule_uk1 が"),
-            ("er", '"マルチStringId","charid","varchar(10)","NOT NULL",1', '"マルチStringId","charid","varchar(10)","NOT NULL",', "", "multi_table の主キー が"),
-            ("ddl", "  , reason varchar(200)\n", "", "", "列が DDL にありません: work_actual.reason"),
-            ("test_ddl", "CREATE TABLE employee (", "CREATE TABLE staff (", "", "テーブルが DDL にありません: employee"),
+            ("ddl", "  , reason varchar(200)\n", "", "", "EF モデルの列がDDL にありません: work_actual.reason"),
+            ("ddl", "work_actual_uk1\n  ON work_actual(employee_id, work_date)", "work_actual_uk1\n  ON work_actual(work_date)", "", "索引 work_actual.work_actual_uk1 が"),
+            ("ddl", "PRIMARY KEY (id,charid)", "PRIMARY KEY (id)", "", "multi_table の主キー が"),
+            ("ddl", "CREATE TABLE employee (", "CREATE TABLE staff (", "", "EF モデルのテーブルがDDL にありません: employee"),
             ("ddl", "COLUMN work_actual.reason IS '理由'", "COLUMN work_actual.reason IS '備考'", "", "work_actual.reason が"),
             ("models", "public string? Reason", "public string Reason", "WorkActual.cs", "work_actual.reason が"),
             ("models", ".HasMaxLength(200)", ".HasMaxLength(100)", context, "work_actual.reason が"),
@@ -802,6 +799,73 @@ class SchemaTest(unittest.TestCase):
             path.write_text("CREATE TABLE a (\n  id int NOT NULL DEFAULT 0\n) ;\n", encoding="utf-8")
             with self.assertRaises(ParseError):
                 parse_ddl(path)
+
+
+class DdlTest(unittest.TestCase):
+    """ER からの DDL の生成。"""
+
+    ER = REPO_ROOT / "er.a5er"
+    FIXTURES = Path(__file__).parent / "fixtures"
+
+    def _render(self, old: str = "", new: str = "") -> str:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "er.a5er"
+            text = self.ER.read_text(encoding="utf-8")
+            self.assertIn(old, text)
+            path.write_text(text.replace(old, new, 1), encoding="utf-8")
+            return render_ddl(path)[0]
+
+    def test_same_as_a5sql_output(self) -> None:
+        # A5:SQL Mk-2 2.20.2 が実際に出力した DDL と、そのときの ER
+        expected = (self.FIXTURES / "a5sql-2.20.2.sql").read_text(encoding="utf-8")
+        self.assertEqual(split_header(expected)[1], render_ddl(self.FIXTURES / "a5sql-2.20.2.a5er")[0])
+
+    def test_er_changes_are_reflected(self) -> None:
+        cases = (
+            ('"reason","varchar(200)",,', '"reason","varchar(100)","NOT NULL",', "  , reason varchar(100) NOT NULL\n"),
+            ("Index=work_schedule_uk1=1,", "Index=work_schedule_uk1=0,", "CREATE INDEX work_schedule_uk1\n"),
+            ("Fields2=policy_name", "Fields2=role_name", "FOREIGN KEY (role_name) REFERENCES policies(policy_name);"),
+            ("DefaultFkName=%0:s_FK%1:d", "DefaultFkName=FK_%0:s_%1:d", "ADD CONSTRAINT FK_work_actual_2 FOREIGN KEY (work_schedule_id)"),
+        )
+        for old, new, expected in cases:
+            with self.subTest(new):
+                self.assertNotIn(expected, self._render())
+                self.assertIn(expected, self._render(old, new))
+
+    def test_unsupported_settings_are_errors(self) -> None:
+        cases = (
+            ('"reason","varchar(200)",,,""', '"reason","varchar(200)",,,"\'\'"'),  # 既定値
+            ('"reason","varchar(200)",,,"",""', '"reason","varchar(200)",,,"","補足"'),  # コメント
+            ('"reason","varchar(200)"', '"reason","@REASON"'),  # ドメイン
+            ("=1,employee_id,work_date", "=1,employee_id,work_date DESC"),
+            ("Fields2=employee_id", "Fields2=employee_id,id"),  # 複数列の外部キー
+            ("RelationType2=3", "RelationType2=4"),
+            ("Dependence=0", "OnDelete=CASCADE"),
+            ("TableOption=", "TableOption=TABLESPACE x"),
+            ("CreateFk=1", "CreateFk=0"),
+            ("[Relation]", "[View]"),
+        )
+        for old, new in cases:
+            with self.subTest(new), self.assertRaises(ParseError):
+                self._render(old, new)
+
+    def test_command_checks_and_updates_files(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "a.sql"
+            content = render_ddl(self.ER)[0]
+            command = ["ddl", "--er", str(self.ER), str(path)]
+            header = "-- Date/Time    : 2026/01/01 00:00:00\n\n/*\n  説明\n*/\n\n"
+            path.write_bytes((header + content).replace("\n", "\r\n").encode("utf-8-sig"))
+            self.assertEqual(0, docsync_main([*command, "--check"]))  # 説明文・改行コード・BOM の違いは無視する
+            for old, new in (("REFERENCES employee(id)", "REFERENCES employee(no)"), ("IS '理由';", "IS '備考';")):
+                path.write_text(header + content.replace(old, new, 1), encoding="utf-8")
+                self.assertEqual(1, docsync_main([*command, "--check"]))
+                self.assertEqual(0, docsync_main(command))
+                self.assertEqual(header + content, path.read_text(encoding="utf-8"))  # 説明文は残す
+            path.unlink()
+            self.assertEqual(1, docsync_main([*command, "--check"]))
+            self.assertEqual(0, docsync_main(command))
+            self.assertEqual(0, docsync_main([*command, "--check"]))
 
 
 class ScreenImplTest(unittest.TestCase):

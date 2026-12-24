@@ -1,12 +1,11 @@
-"""ER(A5:ER)・DDL(PostgreSQL)・EF モデル・文書の列の表を、同じ形に読み取って照合する。
+"""DDL(PostgreSQL)・EF モデル・文書の列の表を、同じ形に読み取って照合する。
 
-ER → DDL → EF モデルの順に作られるため、それぞれ手前のものを正として比べる。
-外部キーは照合しない。
+DDL → EF モデルの順に作られるため、手前のものを正として比べる。
+DDL は ER から生成した内容との一致を ddl.py で検査する。外部キーは、CI で EF モデルを作り直して比べる(check-models.sh)。
 """
 
 from __future__ import annotations
 
-import csv
 from dataclasses import dataclass, field
 from pathlib import Path
 import re
@@ -46,33 +45,6 @@ def _type(value: str) -> str:
 
 def _names(value: str) -> tuple[str, ...]:
     return tuple(name.strip().lower() for name in value.split(","))
-
-
-def parse_er(path: Path) -> Schema:
-    schema: Schema = {}
-    for block in re.split(r"^\[", path.read_text(encoding="utf-8-sig"), flags=re.M):
-        if not block.startswith("Entity]"):
-            continue
-        table = Table()
-        name = ""
-        keys: list[tuple[int, str]] = []
-        for line in block.splitlines():
-            key, _, value = line.partition("=")
-            if key == "PName":
-                name = value.strip().lower()
-            elif key == "Field":
-                logical, column, type_, not_null, order = next(csv.reader([value]))[:5]
-                table.columns[column.lower()] = Column(_type(type_), not_null.upper() == "NOT NULL", logical)
-                if order:
-                    keys.append((int(order), column.lower()))
-            elif key == "Index":
-                index, _, definition = value.partition("=")
-                unique, *columns = definition.split(",")
-                table.indexes[index.lower()] = (unique == "1", tuple(c.strip().lower() for c in columns))
-        table.primary_key = tuple(column for _, column in sorted(keys))
-        if name:
-            schema[name] = table
-    return schema
 
 
 CREATE_TABLE = re.compile(r"CREATE TABLE (\w+) \(\n(.*?)\n\)", re.S | re.I)
@@ -223,13 +195,11 @@ def check_entity_doc(path: Path, text: str, entities: dict[str, Entity]) -> list
     return sorted(issues, key=str)
 
 
-def check_schema(er_path: Path, ddl_paths: list[Path], models: Path, doc_path: Path) -> tuple[list[Issue], int]:
-    er = parse_er(er_path)
-    ddls = [parse_ddl(path) for path in ddl_paths]
+def check_schema(ddl_path: Path, models: Path, doc_path: Path) -> tuple[list[Issue], int]:
+    ddl = parse_ddl(ddl_path)
     ef, entities = parse_ef(models)
-    if not er or not ef or not all(ddls):
-        raise ParseError("ER・DDL・EF モデルのいずれかから、テーブルを 1 つも読み取れません")
-    issues = [issue for path, ddl in zip(ddl_paths, ddls) for issue in compare(er, "ER ", ddl, " DDL ", path)]
-    issues += compare(ddls[0], "DDL ", ef, " EF モデル", models)
+    if not ddl or not ef:
+        raise ParseError("DDL か EF モデルから、テーブルを 1 つも読み取れません")
+    issues = compare(ddl, "DDL ", ef, " EF モデル", models)
     issues += check_entity_doc(doc_path, doc_path.read_text(encoding="utf-8"), entities)
-    return issues, len(er)
+    return issues, len(ddl)
