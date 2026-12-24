@@ -61,6 +61,8 @@ try
             options.Authority = keycloakOptions.Authority;
             options.Audience = keycloakOptions.Audience;
             options.RequireHttpsMetadata = false;
+            // Keycloak のユーザー名は preferred_username に入る。指定しないと Identity.Name が null になる
+            options.TokenValidationParameters.NameClaimType = "preferred_username";
         });
     builder.Services.AddAuthorization();
 

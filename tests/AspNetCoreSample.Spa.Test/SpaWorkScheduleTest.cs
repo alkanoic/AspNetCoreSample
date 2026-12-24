@@ -68,7 +68,7 @@ public sealed class SpaWorkScheduleTest
         await page.GetByRole(AriaRole.Button, new() { Name = "確定", Exact = true }).ClickAsync();
         await Expect(page.GetByTestId("status")).ToHaveTextAsync("確定");
         await Expect(page.GetByLabel("開始時刻 2")).ToHaveValueAsync("13:00");
-        await Expect(page.GetByTestId("confirmed-by")).ToBeVisibleAsync();
+        await Expect(page.GetByTestId("confirmed-by")).ToHaveTextAsync("admin");
 
         // SCR-WRK-010-10: 確定後は全項目を読み取り専用で表示する
         foreach (var label in new[] { "開始時刻 1", "終了時刻 1", "開始時刻 2", "終了時刻 2" })

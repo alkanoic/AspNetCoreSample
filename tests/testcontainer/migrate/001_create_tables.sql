@@ -138,12 +138,12 @@ CREATE TABLE work_schedule (
   , work_date date NOT NULL
   , status varchar(20) NOT NULL
   , confirmed_at timestamp
-  , confirmed_by varchar(20)
+  , confirmed_by varchar(255)
   , row_version int NOT NULL
   , create_at timestamp NOT NULL
-  , create_user varchar(20) NOT NULL
+  , create_user varchar(255) NOT NULL
   , update_at timestamp NOT NULL
-  , update_user varchar(20) NOT NULL
+  , update_user varchar(255) NOT NULL
   , CONSTRAINT work_schedule_PKC PRIMARY KEY (id)
 ) ;
 
@@ -161,9 +161,9 @@ CREATE TABLE work_schedule_detail (
   , start_time time NOT NULL
   , end_time time NOT NULL
   , create_at timestamp NOT NULL
-  , create_user varchar(20) NOT NULL
+  , create_user varchar(255) NOT NULL
   , update_at timestamp NOT NULL
-  , update_user varchar(20) NOT NULL
+  , update_user varchar(255) NOT NULL
   , CONSTRAINT work_schedule_detail_PKC PRIMARY KEY (id)
 ) ;
 
@@ -181,12 +181,12 @@ CREATE TABLE work_actual (
   , difference_type varchar(20) NOT NULL
   , reason varchar(200)
   , confirmed_at timestamp
-  , confirmed_by varchar(20)
+  , confirmed_by varchar(255)
   , row_version int NOT NULL
   , create_at timestamp NOT NULL
-  , create_user varchar(20) NOT NULL
+  , create_user varchar(255) NOT NULL
   , update_at timestamp NOT NULL
-  , update_user varchar(20) NOT NULL
+  , update_user varchar(255) NOT NULL
   , CONSTRAINT work_actual_PKC PRIMARY KEY (id)
 ) ;
 
@@ -207,9 +207,9 @@ CREATE TABLE work_actual_detail (
   , start_time time NOT NULL
   , end_time time NOT NULL
   , create_at timestamp NOT NULL
-  , create_user varchar(20) NOT NULL
+  , create_user varchar(255) NOT NULL
   , update_at timestamp NOT NULL
-  , update_user varchar(20) NOT NULL
+  , update_user varchar(255) NOT NULL
   , CONSTRAINT work_actual_detail_PKC PRIMARY KEY (id)
 ) ;
 

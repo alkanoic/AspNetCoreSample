@@ -256,12 +256,12 @@ Field="従業員Id","employee_id","int","NOT NULL",,"","",$FFFFFFFF,""
 Field="勤務日","work_date","date","NOT NULL",,"","",$FFFFFFFF,""
 Field="状態","status","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
 Field="確定日時","confirmed_at","timestamp",,,"","",$FFFFFFFF,""
-Field="確定者","confirmed_by","varchar(20)",,,"","",$FFFFFFFF,""
+Field="確定者","confirmed_by","varchar(255)",,,"","",$FFFFFFFF,""
 Field="バージョン","row_version","int","NOT NULL",,"","",$FFFFFFFF,""
 Field="作成日時","create_at","timestamp","NOT NULL",,"","",$FFFFFFFF,""
-Field="作成ユーザー","create_user","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Field="作成ユーザー","create_user","varchar(255)","NOT NULL",,"","",$FFFFFFFF,""
 Field="更新日時","update_at","timestamp","NOT NULL",,"","",$FFFFFFFF,""
-Field="更新ユーザー","update_user","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Field="更新ユーザー","update_user","varchar(255)","NOT NULL",,"","",$FFFFFFFF,""
 Index=work_schedule_uk1=1,employee_id,work_date
 Index=work_schedule_fk=0,employee_id
 EffectMode=None
@@ -285,9 +285,9 @@ Field="勤務予定Id","work_schedule_id","int","NOT NULL",,"","",$FFFFFFFF,""
 Field="開始時刻","start_time","time","NOT NULL",,"","",$FFFFFFFF,""
 Field="終了時刻","end_time","time","NOT NULL",,"","",$FFFFFFFF,""
 Field="作成日時","create_at","timestamp","NOT NULL",,"","",$FFFFFFFF,""
-Field="作成ユーザー","create_user","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Field="作成ユーザー","create_user","varchar(255)","NOT NULL",,"","",$FFFFFFFF,""
 Field="更新日時","update_at","timestamp","NOT NULL",,"","",$FFFFFFFF,""
-Field="更新ユーザー","update_user","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Field="更新ユーザー","update_user","varchar(255)","NOT NULL",,"","",$FFFFFFFF,""
 Index=work_schedule_detail_fk=0,work_schedule_id
 EffectMode=None
 Color=$000000
@@ -313,12 +313,12 @@ Field="状態","status","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
 Field="差異区分","difference_type","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
 Field="理由","reason","varchar(200)",,,"","",$FFFFFFFF,""
 Field="確定日時","confirmed_at","timestamp",,,"","",$FFFFFFFF,""
-Field="確定者","confirmed_by","varchar(20)",,,"","",$FFFFFFFF,""
+Field="確定者","confirmed_by","varchar(255)",,,"","",$FFFFFFFF,""
 Field="バージョン","row_version","int","NOT NULL",,"","",$FFFFFFFF,""
 Field="作成日時","create_at","timestamp","NOT NULL",,"","",$FFFFFFFF,""
-Field="作成ユーザー","create_user","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Field="作成ユーザー","create_user","varchar(255)","NOT NULL",,"","",$FFFFFFFF,""
 Field="更新日時","update_at","timestamp","NOT NULL",,"","",$FFFFFFFF,""
-Field="更新ユーザー","update_user","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Field="更新ユーザー","update_user","varchar(255)","NOT NULL",,"","",$FFFFFFFF,""
 Index=work_actual_uk1=1,employee_id,work_date
 Index=work_actual_fk1=0,employee_id
 Index=work_actual_fk2=0,work_schedule_id
@@ -343,9 +343,9 @@ Field="勤務実績Id","work_actual_id","int","NOT NULL",,"","",$FFFFFFFF,""
 Field="開始時刻","start_time","time","NOT NULL",,"","",$FFFFFFFF,""
 Field="終了時刻","end_time","time","NOT NULL",,"","",$FFFFFFFF,""
 Field="作成日時","create_at","timestamp","NOT NULL",,"","",$FFFFFFFF,""
-Field="作成ユーザー","create_user","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Field="作成ユーザー","create_user","varchar(255)","NOT NULL",,"","",$FFFFFFFF,""
 Field="更新日時","update_at","timestamp","NOT NULL",,"","",$FFFFFFFF,""
-Field="更新ユーザー","update_user","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Field="更新ユーザー","update_user","varchar(255)","NOT NULL",,"","",$FFFFFFFF,""
 Index=work_actual_detail_fk=0,work_actual_id
 EffectMode=None
 Color=$000000
