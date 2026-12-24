@@ -61,6 +61,7 @@ dotnet format                # フォーマットチェック・適用（editorc
 | `tools/docsync/run.sh identifiers` | 常に。`docs/**` と `AGENTS.md`・`README.md` にバッククォートで書いたコードの識別子とパスが、リポジトリに実在することを検証（改名・削除で文書が古くなるのを防ぐ） | リポジトリにない名前は、文書に `<!-- identifiers:ignore 名前 -->` を書いて除外する |
 | `tools/doclinks/related.py` | `docs/**` の変更時、frontmatter の `related:`（正）と本文の「関連文書」箇条書き（生成物）の一致を検査。直すときは `--write` | CI の lint ジョブでも実行。本文のマーカー内は手編集しない |
 | `tools/doclinks/check_links.py` | `docs/**` の変更時、`docs/` 全体の相対リンク切れを検査 | 標準ライブラリのみ・高速。CI は `zensical build --strict` で検出（アンカー切れも対象） |
+| `tools/doclinks/check_nav.py` | `docs/**` の変更時、文書サイトのメニュー（`.nav.yml`）への追加漏れと、実在しない項目を検査 | 標準ライブラリのみ・高速。CI の lint ジョブでも実行 |
 | `actionlint` | `.github/workflows/*.yml` の変更時 | GitHub Actions の構文検証 |
 | `pnpm run api:check`（NuxtSample） | `OpenAPI/swagger.json` か生成したコードの変更時、orval で生成した `app/api/generated/` が `swagger.json` から生成した内容と一致することを検証 | 直すときは `pnpm run api:generate`（手で編集しない） |
 | `pnpm run typecheck`（NuxtSample） | CI のみ。`vue-tsc` で型を検査する | デモの画面も含めて全体を検査する。除外するファイルはない |
