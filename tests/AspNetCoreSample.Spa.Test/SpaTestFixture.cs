@@ -42,24 +42,22 @@ public sealed class SpaTestFixture : IAsyncLifetime
     }
 
     /// <summary>firstDate から 1 日ずつ count 件の勤務予定(明細なし)を作る。最後の 1 件は確定、ほかは下書きにする。</summary>
-    public async Task CreateWorkSchedulesAsync(int employeeId, DateOnly firstDate, int count)
-    {
-        await using var connection = _webFactory.DbConnection;
-        await connection.OpenAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = "INSERT INTO work_schedule (employee_id, work_date, status, row_version, create_at, create_user, update_at, update_user) "
-            + "SELECT @employeeId, @firstDate + n, CASE WHEN n = @count - 1 THEN 'Confirmed' ELSE 'Draft' END, 1, now(), 'spa-test', now(), 'spa-test' "
-            + "FROM generate_series(0, @count - 1) AS n";
-        foreach (var (name, value) in new (string, object)[] { ("employeeId", employeeId), ("firstDate", firstDate), ("count", count) })
-        {
-            var parameter = command.CreateParameter();
-            parameter.ParameterName = name;
-            parameter.Value = value;
-            command.Parameters.Add(parameter);
-        }
+    public Task CreateWorkSchedulesAsync(int employeeId, DateOnly firstDate, int count) => ExecuteForEmployeeAsync(
+        "INSERT INTO work_schedule (employee_id, work_date, status, row_version, create_at, create_user, update_at, update_user) "
+        + $"SELECT @employeeId, DATE '{firstDate:yyyy-MM-dd}' + n, CASE WHEN n = {count - 1} THEN 'Confirmed' ELSE 'Draft' END, 1, now(), 'spa-test', now(), 'spa-test' "
+        + $"FROM generate_series(0, {count - 1}) AS n",
+        employeeId,
+        count);
 
-        Assert.Equal(count, await command.ExecuteNonQueryAsync());
-    }
+    /// <summary>
+    /// firstDate から 1 日ずつ count 件の勤務実績(明細なし、差異区分は予定外)を作る。最後の 1 件は確定、ほかは入力中にする。
+    /// </summary>
+    public Task CreateWorkActualsAsync(int employeeId, DateOnly firstDate, int count) => ExecuteForEmployeeAsync(
+        "INSERT INTO work_actual (employee_id, work_date, status, difference_type, row_version, create_at, create_user, update_at, update_user) "
+        + $"SELECT @employeeId, DATE '{firstDate:yyyy-MM-dd}' + n, CASE WHEN n = {count - 1} THEN 'Confirmed' ELSE 'InProgress' END, 'Unscheduled', 1, now(), 'spa-test', now(), 'spa-test' "
+        + $"FROM generate_series(0, {count - 1}) AS n",
+        employeeId,
+        count);
 
     /// <summary>確定済みの勤務予定(9:00-12:00)を作る。</summary>
     public Task CreateConfirmedWorkScheduleAsync(int employeeId, DateOnly workDate) => ExecuteForEmployeeAsync(
@@ -77,8 +75,8 @@ public sealed class SpaTestFixture : IAsyncLifetime
     public Task AdvanceWorkActualRowVersionAsync(int employeeId) => ExecuteForEmployeeAsync(
         "UPDATE work_actual SET row_version = row_version + 1 WHERE employee_id = @employeeId", employeeId);
 
-    /// <summary>1 行だけを更新する SQL を実行する。</summary>
-    private async Task ExecuteForEmployeeAsync(string sql, int employeeId)
+    /// <summary>SQL を実行し、影響した行数を確かめる。</summary>
+    private async Task ExecuteForEmployeeAsync(string sql, int employeeId, int expectedRows = 1)
     {
         await using var connection = _webFactory.DbConnection;
         await connection.OpenAsync();
@@ -88,7 +86,7 @@ public sealed class SpaTestFixture : IAsyncLifetime
         parameter.ParameterName = "employeeId";
         parameter.Value = employeeId;
         command.Parameters.Add(parameter);
-        Assert.Equal(1, await command.ExecuteNonQueryAsync());
+        Assert.Equal(expectedRows, await command.ExecuteNonQueryAsync());
     }
 
     public async ValueTask InitializeAsync()

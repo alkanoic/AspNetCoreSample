@@ -134,6 +134,7 @@ Authorization: Bearer <token>
 
 | メソッド | パス | 概要 | 認証 |
 | -------- | ---- | ---- | ---- |
+| GET | `/api/work-actuals` | OP-WRK-111 一覧取得 | 要 |
 | POST | `/api/work-actuals` | OP-WRK-101 登録 | 要 |
 | GET | `/api/work-actuals/{id}` | OP-WRK-110 詳細取得（予定との対比） | 要 |
 | PUT | `/api/work-actuals/{id}` | OP-WRK-102 変更 | 要 |

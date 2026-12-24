@@ -170,7 +170,10 @@
     {
       label: "勤務実績",
       defaultOpen: true,
-      links: [{ label: "勤務実績の登録", to: "/work-actuals/new" }],
+      links: [
+        { label: "勤務実績の一覧", to: "/work-actuals" },
+        { label: "勤務実績の登録", to: "/work-actuals/new" },
+      ],
     },
     {
       label: "Others",
