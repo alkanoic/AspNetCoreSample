@@ -1,8 +1,8 @@
 <template>
   <div>
-    <div>
-      <button class="btn btn-primary" @click="increment()">increment</button>
-      <button class="btn btn-secondary" @click="reset()">reset</button>
+    <div class="flex gap-2">
+      <UButton @click="increment()">increment</UButton>
+      <UButton color="secondary" @click="reset()">reset</UButton>
     </div>
     <div>count: {{ counter }}</div>
     <div>double: {{ double }}</div>

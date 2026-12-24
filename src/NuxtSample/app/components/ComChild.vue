@@ -1,7 +1,7 @@
 <template>
   <div>
     <h1>Child</h1>
-    <button class="btn btn-primary" @click="handleClick">Click me!</button>
+    <UButton @click="handleClick">Click me!</UButton>
     <h1>parent: {{ parentData }}</h1>
   </div>
 </template>

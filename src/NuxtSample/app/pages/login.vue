@@ -1,40 +1,31 @@
 <template>
-  <div class="bg-base-200 flex min-h-screen items-center justify-center">
-    <div class="card bg-base-100 w-96 shadow-xl">
-      <div class="card-body">
-        <h2 class="card-title">Login</h2>
-        <p class="text text-error">{{ error }}</p>
-        <form @submit.prevent="login">
-          <div class="form-control">
-            <label class="label">
-              <span class="label-text">Username</span>
-            </label>
-            <input
-              v-model="username"
-              type="text"
-              placeholder="username"
-              class="input input-bordered"
-              required
-            />
-          </div>
-          <div class="form-control">
-            <label class="label">
-              <span class="label-text">Password</span>
-            </label>
-            <input
-              v-model="password"
-              type="password"
-              placeholder="password"
-              class="input input-bordered"
-              required
-            />
-          </div>
-          <div class="form-control mt-6">
-            <button class="btn btn-primary">Login</button>
-          </div>
-        </form>
-      </div>
-    </div>
+  <div class="flex min-h-full items-center justify-center">
+    <UCard class="w-96">
+      <template #header>
+        <h2 class="text-lg font-semibold">Login</h2>
+      </template>
+      <form class="space-y-4" @submit.prevent="login">
+        <p v-if="error" class="text-error">{{ error }}</p>
+        <UFormField label="Username" name="username">
+          <UInput
+            v-model="username"
+            placeholder="username"
+            class="w-full"
+            required
+          />
+        </UFormField>
+        <UFormField label="Password" name="password">
+          <UInput
+            v-model="password"
+            type="password"
+            placeholder="password"
+            class="w-full"
+            required
+          />
+        </UFormField>
+        <UButton type="submit" block>Login</UButton>
+      </form>
+    </UCard>
   </div>
 </template>
 

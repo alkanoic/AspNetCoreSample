@@ -1,26 +1,12 @@
 <template>
-  <div>
-    <div
-      v-for="(item, index) in items"
-      :key="index"
-      class="collapse-arrow bg-base-200 collapse"
-      :class="{ 'mt-2': index >= 1 }"
-    >
-      <input type="checkbox" />
-      <div class="collapse-title text-xl font-medium">
-        Click to open this one and close others
-      </div>
-      <div class="collapse-content">
-        <p>{{ item.content }}</p>
-      </div>
-    </div>
-  </div>
+  <UAccordion type="multiple" :items="items" />
 </template>
 
 <script setup lang="ts">
+  const label = "Click to open or close this one";
   const items = ref([
-    { content: "hello1" },
-    { content: "hello2" },
-    { content: "hello3" },
+    { label, content: "hello1" },
+    { label, content: "hello2" },
+    { label, content: "hello3" },
   ]);
 </script>
