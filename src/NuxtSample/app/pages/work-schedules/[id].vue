@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-4 p-4">
     <h1 class="text-xl font-bold">勤務予定</h1>
-    <WorkScheduleErrors :errors="errors" />
+    <ApiErrors :errors="errors" />
     <UAlert v-if="conflict" role="alertdialog" color="warning" variant="subtle">
       <template #description>
         他のユーザーにより更新されています。再読込してください。
@@ -37,6 +37,15 @@
         >
         <UButton :disabled="!canConfirm || busy" @click="confirm">
           確定
+        </UButton>
+        <UButton
+          v-if="view.status === WorkScheduleStatus.Confirmed"
+          color="warning"
+          variant="outline"
+          :disabled="busy"
+          @click="unconfirm"
+        >
+          確定解除
         </UButton>
       </div>
     </template>
@@ -138,4 +147,8 @@
   // 確定ボタン(OP-WRK-003)
   const confirm = () =>
     run(() => api.confirm(id, { rowVersion: view.value!.rowVersion }));
+
+  // 確定解除ボタン(OP-WRK-004)。実績の有無は WebApi が判定する
+  const unconfirm = () =>
+    run(() => api.unconfirm(id, { rowVersion: view.value!.rowVersion }));
 </script>

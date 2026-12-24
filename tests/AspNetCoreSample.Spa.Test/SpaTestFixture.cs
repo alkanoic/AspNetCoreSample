@@ -59,6 +59,12 @@ public sealed class SpaTestFixture : IAsyncLifetime
         employeeId,
         count);
 
+    /// <summary>従業員の勤務予定を参照する勤務実績(入力中)を作る。勤務予定が 1 件だけあること。</summary>
+    public Task CreateWorkActualForScheduleAsync(int employeeId) => ExecuteForEmployeeAsync(
+        "INSERT INTO work_actual (employee_id, work_date, work_schedule_id, status, difference_type, row_version, create_at, create_user, update_at, update_user) "
+        + "SELECT employee_id, work_date, id, 'InProgress', 'Insufficient', 1, now(), 'spa-test', now(), 'spa-test' FROM work_schedule WHERE employee_id = @employeeId",
+        employeeId);
+
     /// <summary>確定済みの勤務予定(9:00-12:00)を作る。</summary>
     public Task CreateConfirmedWorkScheduleAsync(int employeeId, DateOnly workDate) => ExecuteForEmployeeAsync(
         "WITH s AS (INSERT INTO work_schedule (employee_id, work_date, status, confirmed_at, confirmed_by, row_version, create_at, create_user, update_at, update_user) "

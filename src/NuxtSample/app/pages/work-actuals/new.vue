@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-4 p-4">
     <h1 class="text-xl font-bold">勤務実績の登録</h1>
-    <WorkScheduleErrors :errors="errors" />
+    <ApiErrors :errors="errors" />
     <form class="space-y-4" @submit.prevent="submit">
       <UFormField label="従業員ID" name="employeeId" required>
         <UInput v-model="employeeId" type="number" min="1" required />

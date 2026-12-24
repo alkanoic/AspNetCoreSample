@@ -11,7 +11,10 @@
 </template>
 
 <script setup lang="ts">
-  import type { WorkScheduleError } from "~/composables/useWorkScheduleApi";
+  import type { ApiErrorItem } from "~/api/apiResult";
 
-  defineProps<{ errors: WorkScheduleError[] }>();
+  // WebApi の業務エラーの表示。名前を生成した定数(WorkScheduleErrors など)と同じにしない。
+  // 同じ名前を画面で import すると、部品ではなく定数が使われて何も表示されない
+
+  defineProps<{ errors: ApiErrorItem[] }>();
 </script>

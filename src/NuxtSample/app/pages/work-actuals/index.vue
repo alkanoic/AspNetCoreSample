@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-4 p-4">
     <h1 class="text-xl font-bold">勤務実績の一覧</h1>
-    <WorkScheduleErrors :errors="errors" />
+    <ApiErrors :errors="errors" />
     <UButton to="/work-actuals/new">新規登録</UButton>
     <form class="flex flex-wrap items-end gap-2" @submit.prevent="search">
       <UFormField label="勤務日(から)" name="from">

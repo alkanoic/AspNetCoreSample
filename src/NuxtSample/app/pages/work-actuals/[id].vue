@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-4 p-4">
     <h1 class="text-xl font-bold">勤務実績</h1>
-    <WorkScheduleErrors :errors="errors" />
+    <ApiErrors :errors="errors" />
     <UAlert v-if="conflict" role="alertdialog" color="warning" variant="subtle">
       <template #description>
         他のユーザーにより更新されています。再読込してください。

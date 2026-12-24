@@ -88,6 +88,47 @@ public sealed class SpaWorkScheduleTest
 
     [Fact(Timeout = 240_000)]
     [Trait("Category", nameof(SpaWorkScheduleTest))]
+    public async ValueTask 確定を解除でき_実績が登録済みなら解除できない()
+    {
+        var employeeId = await _fixture.CreateEmployeeAsync("解除太郎");
+        await _fixture.CreateConfirmedWorkScheduleAsync(employeeId, new DateOnly(2026, 7, 1));
+
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(PlaywrightSettings.DefaultBrowserTypeLaunchOptions());
+        await using var context = await browser.NewContextAsync(PlaywrightSettings.DefaultBrowserNewContextOptions());
+        PlaywrightSettings.SetDefaultBrowserContext(context);
+        var page = await context.NewPageAsync();
+        var confirm = page.GetByRole(AriaRole.Button, new() { Name = "確定", Exact = true });
+        var unconfirm = page.GetByRole(AriaRole.Button, new() { Name = "確定解除" });
+
+        await LoginAsync(page, _fixture.SpaUrl, "admin", "admin");
+        await page.GetByRole(AriaRole.Link, new() { Name = "勤務予定の一覧" }).ClickAsync();
+        await Expect(page.GetByTestId("total-count")).ToBeVisibleAsync();
+        await page.GetByLabel("従業員ID").FillAsync(employeeId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        await page.GetByRole(AriaRole.Button, new() { Name = "検索" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "2026-07-01" }).ClickAsync();
+        await Expect(page.GetByTestId("status")).ToHaveTextAsync("確定");
+        await unconfirm.ClickAsync();
+
+        // SCR-WRK-010-13: 解除後は下書きに戻り、明細を編集できる
+        await Expect(page.GetByTestId("status")).ToHaveTextAsync("下書き");
+        await Expect(page.GetByLabel("開始時刻 1")).ToBeEnabledAsync();
+        await Expect(page.GetByTestId("confirmed-by")).ToHaveCountAsync(0);
+
+        // SCR-WRK-010-12: 状態=確定のときのみ表示する
+        await Expect(unconfirm).ToHaveCountAsync(0);
+        await confirm.ClickAsync();
+        await Expect(unconfirm).ToBeVisibleAsync();
+
+        // SCR-WRK-010-14: 実績が登録済みかどうかは画面で判定せず、WRK-E014 を表示する
+        await _fixture.CreateWorkActualForScheduleAsync(employeeId);
+        await unconfirm.ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("WRK-E014");
+        await Expect(page.GetByTestId("status")).ToHaveTextAsync("確定");
+    }
+
+    [Fact(Timeout = 240_000)]
+    [Trait("Category", nameof(SpaWorkScheduleTest))]
     public async ValueTask 明細なしで登録でき_排他エラーでは再読込を促す()
     {
         var employeeId = await _fixture.CreateEmployeeAsync("画面花子");

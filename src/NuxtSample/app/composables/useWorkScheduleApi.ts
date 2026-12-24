@@ -4,6 +4,7 @@ import {
   workSchedulesGet,
   workSchedulesList,
   workSchedulesRegister,
+  workSchedulesUnconfirm,
 } from "~/api/generated/endpoints";
 import type {
   ChangeWorkScheduleRequest,
@@ -58,6 +59,9 @@ export function useWorkScheduleApi() {
     /** OP-WRK-003 確定 */
     confirm: (id: number, body: WorkScheduleVersionRequest) =>
       toResult(workSchedulesConfirm(id, body)),
+    /** OP-WRK-004 確定解除 */
+    unconfirm: (id: number, body: WorkScheduleVersionRequest) =>
+      toResult(workSchedulesUnconfirm(id, body)),
     /** OP-WRK-010 詳細取得 */
     get: (id: number) => toResult(workSchedulesGet(id)),
     /** OP-WRK-011 一覧取得 */
