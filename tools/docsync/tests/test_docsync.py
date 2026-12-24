@@ -778,7 +778,7 @@ class SchemaTest(unittest.TestCase):
         context = "SampleContext.cs"
         cases = (
             ("er", '"reason","varchar(200)"', '"reason","varchar(100)"', "", "work_actual.reason が"),
-            ("er", '"confirmed_by","varchar(20)",,', '"confirmed_by","varchar(20)","NOT NULL",', "", "work_schedule.confirmed_by が"),
+            ("er", '"confirmed_by","varchar(255)",,', '"confirmed_by","varchar(255)","NOT NULL",', "", "work_schedule.confirmed_by が"),
             ("er", "work_schedule_uk1=1,", "work_schedule_uk1=0,", "", "索引 work_schedule.work_schedule_uk1 が"),
             ("er", '"マルチStringId","charid","varchar(10)","NOT NULL",1', '"マルチStringId","charid","varchar(10)","NOT NULL",', "", "multi_table の主キー が"),
             ("ddl", "  , reason varchar(200)\n", "", "", "列が DDL にありません: work_actual.reason"),

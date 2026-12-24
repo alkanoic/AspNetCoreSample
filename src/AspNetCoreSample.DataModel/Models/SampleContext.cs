@@ -347,7 +347,7 @@ public partial class SampleContext : DbContext
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("confirmed_at");
             entity.Property(e => e.ConfirmedBy)
-                .HasMaxLength(20)
+                .HasMaxLength(255)
                 .HasComment("確定者")
                 .HasColumnName("confirmed_by");
             entity.Property(e => e.CreateAt)
@@ -355,7 +355,7 @@ public partial class SampleContext : DbContext
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("create_at");
             entity.Property(e => e.CreateUser)
-                .HasMaxLength(20)
+                .HasMaxLength(255)
                 .HasComment("作成ユーザー")
                 .HasColumnName("create_user");
             entity.Property(e => e.DifferenceType)
@@ -381,7 +381,7 @@ public partial class SampleContext : DbContext
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("update_at");
             entity.Property(e => e.UpdateUser)
-                .HasMaxLength(20)
+                .HasMaxLength(255)
                 .HasComment("更新ユーザー")
                 .HasColumnName("update_user");
             entity.Property(e => e.WorkDate)
@@ -417,7 +417,7 @@ public partial class SampleContext : DbContext
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("create_at");
             entity.Property(e => e.CreateUser)
-                .HasMaxLength(20)
+                .HasMaxLength(255)
                 .HasComment("作成ユーザー")
                 .HasColumnName("create_user");
             entity.Property(e => e.EndTime)
@@ -431,7 +431,7 @@ public partial class SampleContext : DbContext
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("update_at");
             entity.Property(e => e.UpdateUser)
-                .HasMaxLength(20)
+                .HasMaxLength(255)
                 .HasComment("更新ユーザー")
                 .HasColumnName("update_user");
             entity.Property(e => e.WorkActualId)
@@ -462,7 +462,7 @@ public partial class SampleContext : DbContext
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("confirmed_at");
             entity.Property(e => e.ConfirmedBy)
-                .HasMaxLength(20)
+                .HasMaxLength(255)
                 .HasComment("確定者")
                 .HasColumnName("confirmed_by");
             entity.Property(e => e.CreateAt)
@@ -470,7 +470,7 @@ public partial class SampleContext : DbContext
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("create_at");
             entity.Property(e => e.CreateUser)
-                .HasMaxLength(20)
+                .HasMaxLength(255)
                 .HasComment("作成ユーザー")
                 .HasColumnName("create_user");
             entity.Property(e => e.EmployeeId)
@@ -488,7 +488,7 @@ public partial class SampleContext : DbContext
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("update_at");
             entity.Property(e => e.UpdateUser)
-                .HasMaxLength(20)
+                .HasMaxLength(255)
                 .HasComment("更新ユーザー")
                 .HasColumnName("update_user");
             entity.Property(e => e.WorkDate)
@@ -517,7 +517,7 @@ public partial class SampleContext : DbContext
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("create_at");
             entity.Property(e => e.CreateUser)
-                .HasMaxLength(20)
+                .HasMaxLength(255)
                 .HasComment("作成ユーザー")
                 .HasColumnName("create_user");
             entity.Property(e => e.EndTime)
@@ -531,7 +531,7 @@ public partial class SampleContext : DbContext
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("update_at");
             entity.Property(e => e.UpdateUser)
-                .HasMaxLength(20)
+                .HasMaxLength(255)
                 .HasComment("更新ユーザー")
                 .HasColumnName("update_user");
             entity.Property(e => e.WorkScheduleId)

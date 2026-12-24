@@ -112,6 +112,8 @@ internal static async Task<Results<Ok<TokenResponse>, BadRequest<WebApiFailRespo
 - 例外的に匿名にする操作は `.AllowAnonymous()` を付ける。
 - ロールごとの制御は `.RequireAuthorization("<ポリシー名>")` とする。ポリシーは `CustomAuthorizationPolicyProvider` が DB から動的に解決する。
 - `[Authorize]` 属性は使わない。
+- 操作した人のユーザー名は `ClaimsPrincipal` の `Identity.Name` から取得する。`Program.cs` の `NameClaimType` で、Keycloak のトークンの `preferred_username` を割り当てている。
+- ユーザー名を保存する列は、Keycloak の上限に合わせて `varchar(255)` にする。
 - アクセストークンを Keycloak API に引き回す場合は `Authorization` ヘッダーから取得する。
 
 ## 8. XML コメント
