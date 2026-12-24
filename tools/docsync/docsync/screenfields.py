@@ -9,10 +9,10 @@
     | 登録 | ボタン | OP-WRK-001 | |
 
 種類は、画面の要素と次のように対応する。
-    入力   <label>、class="label" の要素、<th>(行を編集する表)
+    入力   <UFormField label="...">、<label>、<legend>、class="label" の要素、<th>(行を編集する表)
     表示   <th>、<dt>
-    ボタン <button>
-    リンク <NuxtLink>、<a>(文言が固定のものだけ)
+    ボタン <UButton>、<button>
+    リンク <UButton to="...">、<NuxtLink>、<a>(文言が固定のものだけ)
 """
 
 from __future__ import annotations
@@ -33,6 +33,7 @@ HEADERS = ["画面項目", "種類", "対応", "備考"]
 INPUT, DISPLAY, BUTTON, LINK = KINDS = ("入力", "表示", "ボタン", "リンク")
 TAG_KINDS = {
     "label": (INPUT,),
+    "legend": (INPUT,),
     "th": (DISPLAY, INPUT),
     "dt": (DISPLAY,),
     "button": (BUTTON,),
@@ -87,7 +88,14 @@ class _TemplateParser(HTMLParser):
                 self._bind(value)
         if "label" in (dict(attrs).get("class") or "").split():
             return (INPUT,)
-        return TAG_KINDS.get(tag.replace("-", ""))
+        name = tag.replace("-", "")
+        attributes = dict(attrs)
+        kinds = (LINK,) if name == "ubutton" and ("to" in attributes or ":to" in attributes) else TAG_KINDS.get(name)
+        # Nuxt UI の部品は、文言を label 属性でも書ける
+        if name in ("uformfield", "ubutton") and (label := attributes.get("label") or ("{{}}" if ":label" in attributes else "")):
+            line = self._first_line + self.getpos()[0] - 1
+            self.result.elements.append(Element(line, tag, label, kinds or (INPUT,)))
+        return kinds
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if kinds := self._visit(tag, attrs):
