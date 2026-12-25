@@ -68,8 +68,11 @@ jobs:
           bash tools/docsync/run.sh generate --check --code-root src/AspNetCoreSample.WebApi --root-namespace AspNetCoreSample.WebApi --seed-dir .devcontainer/docker/volumes/postgresql/initdb.d --seed-dir tests/testcontainer/migrate --ts-dir src/NuxtSample/app/constants/generated
           bash tools/docsync/run.sh check --code-root src/AspNetCoreSample.WebApi --er er.a5er --test-root tests/AspNetCoreSample.WebApi.Test --screen-root src/NuxtSample/app --openapi src/AspNetCoreSample.WebApi/OpenAPI/swagger.json --e2e-root tests/AspNetCoreSample.Spa.Test
 
-      - name: DocSync schema check (ER, DDL, EF models, docs)
-        run: bash tools/docsync/run.sh schema --er er.a5er --ddl .devcontainer/docker/volumes/postgresql/initdb.d/001_create_tables.sql --ddl tests/testcontainer/migrate/001_create_tables.sql --ef-models src/AspNetCoreSample.DataModel/Models --doc docs/projects/datamodel.md
+      - name: DocSync DDL is up to date with ER
+        run: bash tools/docsync/run.sh ddl --check --er er.a5er .devcontainer/docker/volumes/postgresql/initdb.d/001_create_tables.sql tests/testcontainer/migrate/001_create_tables.sql
+
+      - name: DocSync schema check (DDL, EF models, docs)
+        run: bash tools/docsync/run.sh schema --ddl .devcontainer/docker/volumes/postgresql/initdb.d/001_create_tables.sql --ef-models src/AspNetCoreSample.DataModel/Models --doc docs/projects/datamodel.md
 
       - name: OpenAPI document is up to date
         run: |
@@ -402,6 +405,11 @@ jobs:
       - name: DataModel Run tests with coverage
         run: dotnet test --no-build --configuration Release
         working-directory: ${{ env.TESTS_DATAMODEL_LOCATION }}
+
+      - name: EF models are up to date with DDL
+        run: |
+          dotnet tool restore
+          bash src/AspNetCoreSample.DataModel/check-models.sh
 
       - name: Upload coverage artifact
         uses: actions/upload-artifact@v6

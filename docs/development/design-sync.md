@@ -47,13 +47,19 @@ bash tools/docsync/run.sh api-list --openapi src/AspNetCoreSample.WebApi/OpenAPI
 # 文書に書いたコードの識別子とパスが実在するかを検査する
 bash tools/docsync/run.sh identifiers docs AGENTS.md README.md
 
-# ER・DDL・EF モデル・文書の列を照合する
+# ER から DDL を生成する（--check を付けると確認だけ）
+bash tools/docsync/run.sh ddl --er er.a5er \
+  .devcontainer/docker/volumes/postgresql/initdb.d/001_create_tables.sql \
+  tests/testcontainer/migrate/001_create_tables.sql
+
+# DDL・EF モデル・文書の列を照合する
 bash tools/docsync/run.sh schema \
-  --er er.a5er \
   --ddl .devcontainer/docker/volumes/postgresql/initdb.d/001_create_tables.sql \
-  --ddl tests/testcontainer/migrate/001_create_tables.sql \
   --ef-models src/AspNetCoreSample.DataModel/Models \
   --doc docs/projects/datamodel.md
+
+# 使い捨ての DB から EF モデルを作り直して照合する（--write を付けると書き換える）
+bash src/AspNetCoreSample.DataModel/check-models.sh
 
 # 設計書の整合性を検査する（設計書だけ）
 bash tools/docsync/run.sh check
@@ -267,15 +273,28 @@ await Expect(confirmButton).ToBeDisabledAsync();
 
 ### ER・DDL・EF モデルの照合
 
-`schema` は、同じテーブルの定義が書かれた 4 か所を照合します。
+テーブルの定義は `er.a5er` が正で、DDL と EF モデルは生成物です。元から作り直し、コミット済みのファイルと一致することを検査します。外部キーを含む全体が対象です。
+
+| 正 | 生成するもの | コマンド | 実行する場所 |
+| -- | ------------ | -------- | ------------ |
+| `er.a5er` | PostgreSQL の DDL（開発用とテスト用） | `docsync ddl` | コミット時と CI |
+| 開発用の DDL | EF モデル（`SampleContext` とエンティティ） | `check-models.sh` | CI（使い捨ての DB を起動するため） |
+
+`docsync ddl` は、A5:SQL Mk-2 の出力と同じ書式で DDL を作ります。どちらから出力しても検査に通ります。
+
+- 出力日時などが入る先頭の説明文と、改行コードの違いは無視する。
+- 書式は、A5:SQL Mk-2 の実際の出力（`tools/docsync/tests/fixtures/`）に合わせている。
+- `DEFAULT`、複数列の外部キー、`ON DELETE` など、出力の見本がない設定は、推測で生成せずエラーにする。
+- テーブルの並び順、ユニーク索引、1 つのテーブルに複数ある外部キーの番号は、見本では確かめられていない。
+
+`schema` は、コミット時にもすぐ気づけるよう、DB を使わずに次の内容を照合します。
 
 | 正 | 比べる相手 | 照合する内容 |
 | -- | ---------- | ------------ |
-| `er.a5er` | PostgreSQL の DDL（開発用とテスト用） | テーブル・列・型・NULL 可否・論理名・主キー・索引 |
-| 開発用の DDL | EF モデル（`SampleContext` とエンティティ） | 同上 |
+| 開発用の DDL | EF モデル | テーブル・列・型・NULL 可否・論理名・主キー・索引 |
 | EF モデル | `docs/projects/datamodel.md` の「カラム \| 型」の表 | 表に書いたエンティティの、プロパティ名と C# の型 |
 
-外部キー、MySQL と SQL Server の DDL は照合しません。DDL の `DEFAULT` など、未対応の書き方は読み飛ばさず、エラーとします。
+MySQL と SQL Server の DDL は、ER と内容が違うため対象にしません。
 
 ### 文書の識別子とパスの検査
 
@@ -338,7 +357,9 @@ DocSync 以外のテストは xunit で、設計書を実際に読み取って�
 | `不変条件に対応するテストがありません` | その条件を確かめるテストを追加し、メッセージに出たコメントを直前に書く |
 | `テストに書かれた不変条件が設計書にありません` | 設計書の文が変わった。テストの内容を見直し、コメントを設計書に合わせる |
 | `テストが判定表の結果を確かめていません` | テストの期待値のエラーコードを、判定表に合わせる |
-| `が ER と DDL で異なります` / `が DDL と EF モデルで異なります` | スキーマの変更が途中で止まっている。[データモデル](../projects/datamodel.md) の「スキーマの変更」の順に反映する |
+| `ER から生成した DDL と異なります` | ER を直した後に DDL を生成していないか、DDL を手で編集している。`docsync ddl` を実行する |
+| `DDL の生成が未対応です` | 出力の見本がない設定を ER で使っている。A5:SQL Mk-2 で DDL を出力し、その書式を `tools/docsync/docsync/ddl.py` とテストに追加する |
+| `が DDL と EF モデルで異なります` / `EF モデルが DDL から生成した内容と異なります` | スキーマの変更が途中で止まっている。[データモデル](../projects/datamodel.md) の「スキーマの変更」の順に反映する |
 | `ER に存在しないテーブルです` | 設計書のテーブル名が `er.a5er` にない。ER を更新する（`sqldef.sh` の運用に従う） |
 | `解決済みの未確定事項は表から削除してください` | 未確定事項を確定したら、状態を変えず、表の行ごと削除して、本文とコードの参照も外す |
 | `メニューにありません` | 文書を追加したら、メッセージに出た `.nav.yml` にも書く（書かないと文書サイトのメニューに出ない） |

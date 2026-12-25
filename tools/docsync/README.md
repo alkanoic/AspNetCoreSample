@@ -14,14 +14,15 @@ python3 -m unittest discover -s tools/docsync/tests
 
 | ファイル | 役割 |
 | -------- | ---- |
-| `docsync/cli.py` | サブコマンド（`expand` / `generate` / `api-list` / `identifiers` / `schema` / `check`）とオプション |
+| `docsync/cli.py` | サブコマンド（`expand` / `generate` / `api-list` / `identifiers` / `ddl` / `schema` / `check`）とオプション |
 | `docsync/parser.py` | 設計書（塊・画面）の読み取り。ID の正規表現、Markdown 表、front matter |
 | `docsync/definitions.py` | 設計書の表（エラーコード・状態）の読み取り |
 | `docsync/apilist.py` | `swagger.json` から文書の API 一覧を生成し、文書の API のパスを照合 |
 | `docsync/identifiers.py` | 文書に書かれたコードの識別子とパスが、リポジトリに実在することを検査 |
 | `docsync/screenfields.py` | 画面設計書の「画面項目」の表と、画面の文言・`swagger.json` の項目の照合 |
 | `docsync/screenitems.py` | 画面設計書の「画面固有」の振る舞いと、E2E のコメントの照合 |
-| `docsync/schema.py` | ER・DDL・EF モデル・文書の列の表を照合 |
+| `docsync/ddl.py` | ER（`er.a5er`）から、A5:SQL Mk-2 と同じ書式の DDL を生成 |
+| `docsync/schema.py` | DDL・EF モデル・文書の列の表を照合 |
 | `docsync/decisions.py` | 判定表（DT）の行・不変条件（INV）と、テストのコメントの読み取り |
 | `docsync/coverage.py` | 判定表（DT）の条件の組の漏れと重複の検査 |
 | `docsync/generate.py` | 設計書の表から `*Errors.cs` / `*Status.cs` / `*Policies.cs`、画面用の TypeScript の定数、権限の初期データの SQL を生成 |

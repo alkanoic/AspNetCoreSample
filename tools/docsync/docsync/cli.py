@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+from itertools import zip_longest
 from pathlib import Path
 import sys
 
 from .apilist import check_api_paths, expand_api_lists, load_operations
+from .ddl import DEFAULT_HEADER, render_ddl, split_header
 from .generate import generated_files
 from .identifiers import check_identifiers, load_index
 from .checks import Issue, check_code_root, check_docs, check_er, check_screens_impl, check_tests, expand_screen
@@ -58,9 +60,13 @@ def _build_parser() -> argparse.ArgumentParser:
     identifiers.add_argument("--root", type=Path, default=REPO_ROOT, help="リポジトリのルート")
     identifiers.add_argument("targets", type=Path, nargs="+", help="検査する文書かフォルダ (例: docs AGENTS.md)")
 
-    schema = subparsers.add_parser("schema", help="ER・DDL・EF モデル・文書の列の表を照合します")
-    schema.add_argument("--er", type=Path, required=True, help="A5M2 ER ファイル (例: er.a5er)")
-    schema.add_argument("--ddl", type=Path, action="append", required=True, help="PostgreSQL の DDL (複数指定できる)")
+    ddl = subparsers.add_parser("ddl", help="ER から PostgreSQL の DDL を生成します(A5:SQL Mk-2 の出力と同じ書式)")
+    ddl.add_argument("--er", type=Path, required=True, help="A5M2 ER ファイル (例: er.a5er)")
+    ddl.add_argument("--check", action="store_true", help="書き換えずに DDL が最新かだけを確認します")
+    ddl.add_argument("targets", type=Path, nargs="+", help="生成する DDL のファイル (複数指定できる)")
+
+    schema = subparsers.add_parser("schema", help="DDL・EF モデル・文書の列の表を照合します")
+    schema.add_argument("--ddl", type=Path, required=True, help="PostgreSQL の DDL")
     schema.add_argument("--ef-models", type=Path, required=True, help="EF モデルのフォルダ (例: src/AspNetCoreSample.DataModel/Models)")
     schema.add_argument("--doc", type=Path, required=True, help="エンティティの列の表がある文書 (例: docs/projects/datamodel.md)")
 
@@ -174,13 +180,39 @@ def _run_identifiers(args: argparse.Namespace) -> int:
     return 0
 
 
-def _run_schema(args: argparse.Namespace) -> int:
-    issues, tables = check_schema(args.er, args.ddl, args.ef_models, args.doc)
+def _run_ddl(args: argparse.Namespace) -> int:
+    content, tables = render_ddl(args.er)
+    issues: list[Issue] = []
+    changed = 0
+    for path in args.targets:
+        header, body = split_header(path.read_text(encoding="utf-8")) if path.is_file() else ("", "")
+        if body == content:
+            continue
+        changed += 1
+        if args.check:
+            issues.append(Issue(path, f"ER から生成した DDL と異なります (docsync ddl を実行してください): {_first_difference(body, content)}"))
+        else:
+            path.write_text((header or DEFAULT_HEADER) + content, encoding="utf-8")
     for issue in issues:
         print(issue, file=sys.stderr)
     if issues:
         return 1
-    print(f"ER, DDL, EF models and docs have the same columns ({tables} table(s))")
+    print(f"DDL is up to date with ER ({tables} table(s))" if args.check else f"generated {changed} file(s) of {len(args.targets)}")
+    return 0
+
+
+def _first_difference(current: str, expected: str) -> str:
+    lines = zip_longest(current.splitlines(), expected.splitlines(), fillvalue="(行なし)")
+    return next((f"{actual.strip()} → {generated.strip()}" for actual, generated in lines if actual != generated), "末尾の改行")
+
+
+def _run_schema(args: argparse.Namespace) -> int:
+    issues, tables = check_schema(args.ddl, args.ef_models, args.doc)
+    for issue in issues:
+        print(issue, file=sys.stderr)
+    if issues:
+        return 1
+    print(f"DDL, EF models and docs have the same columns ({tables} table(s))")
     return 0
 
 
@@ -226,6 +258,8 @@ def main(argv: list[str] | None = None) -> int:
             return _run_api_list(args)
         if args.command == "identifiers":
             return _run_identifiers(args)
+        if args.command == "ddl":
+            return _run_ddl(args)
         if args.command == "schema":
             return _run_schema(args)
         return _run_check(args)
