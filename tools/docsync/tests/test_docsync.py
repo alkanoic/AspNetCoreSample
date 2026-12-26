@@ -1,3 +1,4 @@
+import re
 import shutil
 import sys
 import tempfile
@@ -17,6 +18,7 @@ from docsync.checks import (  # noqa: E402
     parse_code_states,
     parse_doc_states,
 )
+from docsync.agreement import agreement_files  # noqa: E402
 from docsync.apilist import check_api_paths, expand_api_lists, load_operations  # noqa: E402
 from docsync.cli import main as docsync_main  # noqa: E402
 from docsync.ddl import render_ddl, split_header  # noqa: E402
@@ -55,7 +57,7 @@ class DocSyncTest(unittest.TestCase):
     def test_last_section_excludes_related_block(self) -> None:
         aggregates, _ = load_docs(DOCS_ROOT)
         self.assertEqual(
-            "- 検索条件: 期間、従業員、状態。勤務日降順、ページング",
+            "- 検索条件: 期間、従業員、状態。同じ勤務日は ID 順。ページング",
             get_section(aggregates, "OP-WRK-011", "事後条件・排他"),
         )
 
@@ -150,9 +152,11 @@ ITEM_SECTION = "## 未確定事項\n| ID | 内容 | 影響する操作 | 状態 
 
 
 def with_open_item(text: str) -> str:
-    """実データには未確定事項がないため、検査の対象となる未確定事項を 1 件足した設計書本文を返す。"""
+    """実データの未確定事項を除き、検査の対象となる未確定事項を 1 件だけにした設計書本文を返す。"""
+    text = re.sub(r"^## 未確定事項\n.*?(?=^## )", "", text, flags=re.M | re.S)
+    text = re.sub(r"\(OPEN-WRK-\d+\)", "", text)
     text = text.replace("## 操作\n", ITEM_SECTION + "## 操作\n", 1)
-    return text.replace("- 事前条件: ログインユーザーが", "- 事前条件(判定方式は未確定: OPEN-WRK-002): ログインユーザーが", 1)
+    return text.replace("#### 業務ルール\n", "#### 業務ルール\n- 登録の権限(判定方式は未確定: OPEN-WRK-002)\n", 1)
 
 
 class OpenItemTest(unittest.TestCase):
@@ -171,7 +175,7 @@ class OpenItemTest(unittest.TestCase):
 
     def test_sample_has_open_items(self) -> None:
         aggregates, _ = load_docs(DOCS_ROOT)
-        self.assertEqual(0, count_open(aggregates))  # 実データの未確定事項は 0 件
+        self.assertEqual(sum(len(parse_open_items(a.text)[0]) for a in aggregates), count_open(aggregates))
         items, errors = parse_open_items(with_open_item(aggregates[0].text))
         self.assertEqual([], errors)
         self.assertEqual(["OPEN-WRK-002"], [item.id for item in items])
@@ -214,7 +218,7 @@ class OpenItemTest(unittest.TestCase):
             docs_root = Path(temp_dir) / "design"
             shutil.copytree(DOCS_ROOT, docs_root)
             index = docs_root / "index.md"
-            index.write_text(index.read_text(encoding="utf-8").replace("未確定事項はありません。", "古い内容", 1), encoding="utf-8")
+            index.write_text(index.read_text(encoding="utf-8").replace("<!-- docsync:open-items:end -->", "古い内容\n<!-- docsync:open-items:end -->", 1), encoding="utf-8")
             self.assertEqual(1, docsync_main(["check", "--docs", str(docs_root)]))
             self.assertEqual(0, docsync_main(["expand", "--docs", str(docs_root)]))
             self.assertEqual(0, docsync_main(["check", "--docs", str(docs_root)]))
@@ -332,9 +336,9 @@ class DecisionCoverageTest(unittest.TestCase):
     def test_gap_and_overlap_are_reported(self) -> None:
         schedule, actual = "AGG-WRK-001", "AGG-WRK-002"
         cases = [
-            (schedule, "| 下書き | N | 不可 | WRK-E012 |\n", "", "当てはまる行がない条件があります: DT-WRK-002 状態=下書き、明細件数>=1=N"),
+            (schedule, "| 下書き | N | 不可 | WRK-E012 |\n", "", "当てはまる行がない条件があります: DT-WRK-002 状態=下書き、明細が1件以上ある=N"),
             # 片方の値がすべて消えても、Y / N と あり / なし は組とみなす
-            (schedule, "| N | - | - | - | 不可 | WRK-E001 |\n", "", "DT-WRK-001 開始<終了=N、"),
+            (schedule, "| N | - | - | - | 不可 | WRK-E001 |\n", "", "DT-WRK-001 開始が終了より前=N、"),
             (actual, "| 予定外・超過 | あり | 可 |", "| 予定外 | あり | 可 |", "差異区分=超過、理由=あり"),
             (actual, "なし・不足・時間帯差異 | -", "なし・不足 | -", "差異区分=時間帯差異"),
             (schedule, "| 確定 | Y | 不可 | WRK-E014 |", "| 確定 | - | 不可 | WRK-E014 |", "結果の異なる行が当てはまります: DT-WRK-003 「確定 | N | 可 | -」"),
@@ -580,7 +584,7 @@ class PolicyTest(unittest.TestCase):
             self.ROW.replace("admin", "ad'min"): "ロール名に使えない文字があります",
             self.ROW.replace("admin, user", ""): "ポリシーのロールが空です",
             self.ROW.replace("OP-WRK-001", "OP-WRK-999"): "対象操作がこの塊にありません",
-            self.ROW.replace("OP-WRK-001", "OP-WRK-002"): "OP-WRK-002 の業務ルールに事前条件のポリシー",
+            self.ROW.replace("OP-WRK-001", "OP-WRK-002"): "OP-WRK-002 の業務ルールか実装への注記に、事前条件のポリシー",
             self.ROW.replace("| Register |", "| register |"): "PascalCase ではありません",
             self.ROW + "\n" + self.ROW: "ポリシーの定義が重複しています",
         }
@@ -799,6 +803,56 @@ class SchemaTest(unittest.TestCase):
             path.write_text("CREATE TABLE a (\n  id int NOT NULL DEFAULT 0\n) ;\n", encoding="utf-8")
             with self.assertRaises(ParseError):
                 parse_ddl(path)
+
+
+class AgreementTest(unittest.TestCase):
+    """塊の設計書から作る、顧客との合意用の文書。"""
+
+    def _generate(self, old: str = "", new: str = "") -> tuple[str, list[str]]:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            docs_root = Path(temp_dir) / "design"
+            shutil.copytree(DOCS_ROOT, docs_root)
+            path = docs_root / "ssot" / "aggregates" / AGG1
+            text = path.read_text(encoding="utf-8")
+            self.assertIn(old, text)
+            path.write_text(text.replace(old, new, 1), encoding="utf-8")
+            files, issues = agreement_files(load_docs(docs_root)[0], docs_root)
+            return "\n".join(files.values()), [message for _, message in issues]
+
+    def test_technical_parts_are_removed(self) -> None:
+        content, issues = self._generate()
+        self.assertEqual([], issues)
+        self.assertIsNone(re.search(r"WRK-E\d|OP-WRK|HTTP|WORK_SCHEDULE|ROW_VERSION|`WorkSchedule|Draft|\.md", content))
+        self.assertIn("| いいえ | 問わない | 問わない | 問わない | 不可 | 開始時刻は終了時刻より前にしてください |", content)
+        self.assertIn("    下書き --> 確定: 確定\n", content)
+        self.assertIn("確定した予定は変更できない。「確定済みの予定は変更できません」と表示する", content)
+        self.assertIn("| OPEN-WRK-003 |", content)
+
+    def test_problems_are_reported(self) -> None:
+        cases = (
+            ("- 判定: DT-WRK-001\n", "- 判定: DT-WRK-001。満たさない場合は HTTP 422\n", "技術の用語があります。「実装への注記」に移してください: OP-WRK-001 HTTP"),
+            ("- 判定: DT-WRK-001\n", "- work_schedule に保存する\n", "技術の用語があります。「実装への注記」に移してください: OP-WRK-001 work_schedule"),
+            ("確定した予定は変更できない → WRK-E010", "確定した予定は変更できない", "エラーになる条件が業務ルールに書かれていません: OP-WRK-002 WRK-E010"),
+            ("## 用語\n", "## 言葉\n", "必要な節がありません: ## 用語"),
+            ("### OP-WRK-010 詳細取得\n#### 業務ルール", "### OP-WRK-010 詳細取得\n#### 規則", "必要な節がありません: OP-WRK-010 #### 業務ルール"),
+            ("agreement: draft", "agreement: done", "front matter の agreement は"),
+            ("agreement: draft\n", "", "元の設計書がありません"),
+        )
+        for old, new, expected in cases:
+            with self.subTest(expected):
+                messages = self._generate(old, new)[1]
+                self.assertTrue(any(expected in message for message in messages), messages)
+
+    def test_stale_document_is_detected_and_fixed(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            docs_root = Path(temp_dir) / "design"
+            shutil.copytree(DOCS_ROOT, docs_root)
+            path = next((docs_root / "agreements").glob("*.md"))
+            original = path.read_text(encoding="utf-8")
+            path.write_text(original.replace("登録できる", "登録できます"), encoding="utf-8")
+            self.assertEqual(1, docsync_main(["expand", "--check", "--docs", str(docs_root)]))
+            self.assertEqual(0, docsync_main(["expand", "--docs", str(docs_root)]))
+            self.assertEqual(original, path.read_text(encoding="utf-8"))
 
 
 class DdlTest(unittest.TestCase):
