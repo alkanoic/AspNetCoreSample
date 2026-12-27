@@ -706,8 +706,8 @@ def check_policies(aggregates: list[AggregateDoc]) -> list[Issue]:
                 operation = aggregate.operations.get(operation_id)
                 if operation is None:
                     issues.append(Issue(aggregate.path, f"ポリシーの対象操作がこの塊にありません: {policy.name} = {operation_id}"))
-                elif f"`{policy.name}`" not in operation.sections.get("業務ルール", ""):
-                    issues.append(Issue(aggregate.path, f"{operation_id} の業務ルールに事前条件のポリシー `{policy.name}` が書かれていません"))
+                elif not any(f"`{policy.name}`" in operation.sections.get(name, "") for name in ("業務ルール", "実装への注記")):
+                    issues.append(Issue(aggregate.path, f"{operation_id} の業務ルールか実装への注記に、事前条件のポリシー `{policy.name}` が書かれていません"))
     return issues
 
 

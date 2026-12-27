@@ -7,6 +7,7 @@ from itertools import zip_longest
 from pathlib import Path
 import sys
 
+from .agreement import agreement_files
 from .apilist import check_api_paths, expand_api_lists, load_operations
 from .ddl import DEFAULT_HEADER, render_ddl, split_header
 from .generate import generated_files
@@ -29,7 +30,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    expand = subparsers.add_parser("expand", help="画面設計書の ssot マーカーを展開します")
+    expand = subparsers.add_parser("expand", help="画面設計書の ssot マーカーを展開し、合意用の文書を生成します")
     expand.add_argument("--docs", type=Path, default=DEFAULT_DOCS, help="設計書ルート")
     expand.add_argument(
         "--check",
@@ -104,6 +105,16 @@ def _run_expand(args: argparse.Namespace) -> int:
                 issues.append(Issue(index_path, "未確定事項の一覧が最新ではありません"))
             else:
                 index_path.write_text(expanded_index, encoding="utf-8")
+    agreements, agreement_issues = agreement_files(aggregates, args.docs)
+    issues.extend(Issue(path, message) for path, message in agreement_issues)
+    for path, content in agreements.items():
+        if not path.is_file() or path.read_text(encoding="utf-8") != content:
+            changed += 1
+            if args.check:
+                issues.append(Issue(path, "合意用の文書が最新ではありません (docsync expand を実行してください)"))
+            else:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding="utf-8")
     for issue in issues:
         print(issue, file=sys.stderr)
     if issues:

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using AspNetCoreSample.DataModel.Models;
 using AspNetCoreSample.WebApi.Features.WorkActuals;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
@@ -69,6 +71,32 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         else
         {
             await AssertSingleErrorAsync(expectedCode, Act);
+        }
+    }
+
+    // 設計書(OP-WRK-001)の「具体例」の表と同じ例。表を直したら、ここも直す
+    [Theory]
+    [InlineData("9:00-12:00 12:00-15:00", null)]
+    [InlineData("9:00-12:00 11:00-15:00", "WRK-E003")]
+    [InlineData("9:00-9:00", "WRK-E001")]
+    [InlineData("22:00-6:00", "WRK-E001")]
+    [InlineData("", null)]
+    public async Task OP_WRK_001_具体例(string input, string? expectedCode)
+    {
+        var employeeId = await CreateEmployeeAsync();
+        var details = input.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(range => range.Split('-'))
+            .Select(times => new WorkScheduleDetailInput(
+                TimeOnly.Parse(times[0], CultureInfo.InvariantCulture), TimeOnly.Parse(times[1], CultureInfo.InvariantCulture)))
+            .ToArray();
+
+        if (expectedCode is null)
+        {
+            Assert.True(await RegisterAsync(employeeId, Date, details) > 0);
+        }
+        else
+        {
+            await AssertSingleErrorAsync(expectedCode, () => RegisterAsync(employeeId, Date, details));
         }
     }
 
