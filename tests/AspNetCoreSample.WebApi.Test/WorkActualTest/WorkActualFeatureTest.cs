@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using AspNetCoreSample.DataModel.Models;
 using AspNetCoreSample.WebApi.Features.WorkActuals;
 
@@ -25,14 +27,19 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         Assert.Equal(expectedCode, error.ErrorCode);
     }
 
-    // 登録時の検証。DT の優先順(E101 → E104 → E102 → E103)を、他の条件も不成立側にして確かめる
+    // DT-WRK-103 登録可否。優先順(E101 → E104 → E102 → E103)を、他の条件も不成立側にして確かめる
     [Theory]
+    // DT-WRK-103: N | - | - | - | 不可 | WRK-E101
     [InlineData(false, true, true, true, "WRK-E101")]
+    // DT-WRK-103: Y | N | - | - | 不可 | WRK-E104
     [InlineData(true, false, false, true, "WRK-E104")]
+    // DT-WRK-103: Y | Y | Y | - | 不可 | WRK-E102
     [InlineData(true, true, true, true, "WRK-E102")]
+    // DT-WRK-103: Y | Y | N | Y | 不可 | WRK-E103
     [InlineData(true, true, false, true, "WRK-E103")]
+    // DT-WRK-103: Y | Y | N | N | 可 | -
     [InlineData(true, true, false, false, null)]
-    public async Task OP_WRK_101_登録の検証(
+    public async Task DT_WRK_103_登録可否(
         bool startBeforeEnd, bool employeeExists, bool sameDayExists, bool overlapped, string? expectedCode)
     {
         var employeeId = employeeExists ? await CreateEmployeeAsync() : int.MaxValue;
@@ -137,6 +144,36 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         var saved = await LoadActualAsync(id);
         Assert.Equal(expected, saved.DifferenceType);
         Assert.Equal(scheduleId, saved.WorkScheduleId);
+    }
+
+    // 設計書(OP-WRK-101)の「具体例」の表と同じ例。表を直したら、ここも直す
+    [Theory]
+    [InlineData("9:00-12:00 13:00-18:00", WorkActualDifferenceType.None, false)]
+    [InlineData("9:00-12:00 13:00-18:01", WorkActualDifferenceType.Over, true)]
+    [InlineData("9:00-12:00 13:00-17:59", WorkActualDifferenceType.Insufficient, false)]
+    [InlineData("10:00-12:00 13:00-19:00", WorkActualDifferenceType.TimeSlotShift, false)]
+    [InlineData("9:00-10:00 10:00-12:00 13:00-18:00", WorkActualDifferenceType.TimeSlotShift, false)]
+    public async Task OP_WRK_101_具体例(string input, string differenceType, bool requiresReason)
+    {
+        var employeeId = await CreateEmployeeAsync();
+        await CreateConfirmedScheduleAsync(employeeId, Date);
+        var details = input.Split(' ')
+            .Select(range => range.Split('-'))
+            .Select(times => new WorkActualDetailInput(
+                TimeOnly.Parse(times[0], CultureInfo.InvariantCulture), TimeOnly.Parse(times[1], CultureInfo.InvariantCulture)))
+            .ToArray();
+
+        var id = await RegisterActualAsync(employeeId, Date, details);
+
+        Assert.Equal(differenceType, (await LoadActualAsync(id)).DifferenceType);
+        if (requiresReason)
+        {
+            await AssertSingleErrorAsync("WRK-E113", () => ConfirmActualAsync(id, 1));
+        }
+        else
+        {
+            await ConfirmActualAsync(id, 1);
+        }
     }
 
     [Fact]

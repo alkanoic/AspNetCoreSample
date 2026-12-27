@@ -835,6 +835,8 @@ class AgreementTest(unittest.TestCase):
             ("確定した予定は変更できない → WRK-E010", "確定した予定は変更できない", "エラーになる条件が業務ルールに書かれていません: OP-WRK-002 WRK-E010"),
             ("## 用語\n", "## 言葉\n", "必要な節がありません: ## 用語"),
             ("### OP-WRK-010 詳細取得\n#### 業務ルール", "### OP-WRK-010 詳細取得\n#### 規則", "必要な節がありません: OP-WRK-010 #### 業務ルール"),
+            ("## 権限\n", "## 権限について\n", "必要な節がありません: ## 権限"),
+            ("## 権限\n", "## 権限について\n", "合意用の文書に出すかどうかが決まっていない節です: ## 権限について"),
             ("agreement: draft", "agreement: done", "front matter の agreement は"),
             ("agreement: draft\n", "", "元の設計書がありません"),
         )
@@ -842,6 +844,18 @@ class AgreementTest(unittest.TestCase):
             with self.subTest(expected):
                 messages = self._generate(old, new)[1]
                 self.assertTrue(any(expected in message for message in messages), messages)
+
+    def test_other_aggregates_are_referenced(self) -> None:
+        files, issues = agreement_files(load_docs(DOCS_ROOT)[0], DOCS_ROOT)
+        self.assertEqual([], issues)
+        schedule, actual = (next(text for path, text in files.items() if path.name.startswith(prefix)) for prefix in ("AGR-WRK-001", "AGR-WRK-002"))
+        self.assertIsNone(re.search(r"WRK-E\d|OP-WRK|HTTP|WORK_ACTUAL|`WorkActual|\.md", actual))
+        # ほかの塊の未確定事項も、本文で触れていれば載せる。触れていなければ載せない
+        row = next(line for line in actual.splitlines() if line.startswith("| OPEN-WRK-003 |"))
+        self.assertTrue(row.endswith("| 勤務予定の登録・勤務予定の変更・登録・変更 |"), row)
+        self.assertNotIn("| OPEN-WRK-004 |", actual)
+        self.assertNotIn("| OPEN-WRK-005 |", schedule)
+        self.assertIn("## 関係する業務\n", actual)
 
     def test_stale_document_is_detected_and_fixed(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:

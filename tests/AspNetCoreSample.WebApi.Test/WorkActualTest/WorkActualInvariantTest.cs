@@ -44,7 +44,7 @@ public sealed class WorkActualInvariantTest : WorkActualTestBase, IClassFixture<
     }
 
     // INV-WRK-001: 実績が参照する予定は、確定している
-    // INV-WRK-002: 実績を確定した時点で、差異区分と勤務予定 ID は、その時点の確定済みの予定と明細から判定した結果に一致する
+    // INV-WRK-002: 実績を確定した時点で、差異区分と比べた予定は、その時点の確定済みの予定と明細から判定した結果に一致する
     [Fact]
     public async Task 操作をどの順に実行しても不変条件を満たす()
     {

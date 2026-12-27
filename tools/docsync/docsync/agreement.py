@@ -11,14 +11,16 @@ from pathlib import Path
 import re
 
 from .definitions import ERROR_HEADERS, POLICY_HEADERS, STATE_HEADERS, parse_error_definitions
-from .openitems import STATUS_OPEN, expand_operations, parse_open_items
+from .openitems import OPEN_ID, STATUS_OPEN, expand_operations, parse_open_items
 from .parser import DT_DEFINITION, ERROR_CODE, OPERATION_ID, AggregateDoc, parse_markdown_table
 
 STATUSES = {"draft": "確認前（まだ合意していません）"}
 RULE_SECTION = "業務ルール"
-# 顧客に見せる節。ここにない節(構成一覧・データ更新仕様・実装への注記など)は出力しない
-SECTIONS = ("目的", "用語", "状態遷移", "権限", "不変条件")
-SECTION_TITLES = {"目的": "目的", "用語": "用語", "状態遷移": "状態の流れ", "権限": "操作できる人", "不変条件": "常に守る条件"}
+# 顧客に見せる節と、確認用の文書での見出し
+SECTIONS = {"目的": "目的", "用語": "用語", "関係する業務": "関係する業務", "状態遷移": "状態の流れ", "権限": "操作できる人", "不変条件": "常に守る条件"}
+REQUIRED_SECTIONS = ("目的", "用語", "状態遷移", "権限")
+# 確認用の文書に出さない節。どちらにもない節は、見せ忘れに気づけるようエラーにする
+HIDDEN_SECTIONS = ("構成一覧", "値の集合", "実装への注記", "未確定事項", "操作", "関連文書")
 HIDDEN_COLUMNS = {"識別子", "DB 保存値", "ポリシー"}
 RESULT_HEADER = "結果"
 CODE_HEADER = "エラーコード"
@@ -111,14 +113,15 @@ class _Renderer:
 
 def render_agreement(aggregate: AggregateDoc, aggregates: list[AggregateDoc]) -> tuple[str, list[str]]:
     """合意用の文書と、問題のメッセージを返す。"""
-    names = {op.id: op.name for a in aggregates for op in a.operations.values()}
+    # ほかの塊の操作は、同じ名前の操作と区別できるように塊の名前を付ける
+    names = {op.id: op.name if a.id == aggregate.id else f"{a.meta.get('name', a.id)}の{op.name}" for a in aggregates for op in a.operations.values()}
     messages = {e.code: e.message for a in aggregates for e in parse_error_definitions(a.text)}
     renderer = _Renderer(aggregate, names, messages)
     status = STATUSES.get(aggregate.meta["agreement"])
     if status is None:
         renderer.issues.append(f"front matter の agreement は {'/'.join(STATUSES)} のどれかです: {aggregate.meta['agreement']}")
     name = aggregate.meta.get("name", aggregate.id)
-    output = [
+    header = [
         f"# {name}の業務ルール（確認用）",
         "",
         "<!-- docsync expand が設計書から生成した文書です。直接編集しないでください -->",
@@ -128,15 +131,15 @@ def render_agreement(aggregate: AggregateDoc, aggregates: list[AggregateDoc]) ->
         f"- 状態: {status}",
         f"- 元の設計書: {aggregate.id}",
     ]
-    items = [item for item in parse_open_items(aggregate.text)[0] if item.status == STATUS_OPEN]
-    if items:
-        rows = [[i.id, i.content, "・".join(names.get(op, op) for op in sorted(set(expand_operations(i.operations))))] for i in items]
-        output += ["", "## 決めていただきたいこと", "", *_table(["番号", "内容", "関係する操作"], rows)]
+    output: list[str] = []
     sections = _top_sections(aggregate.text)
-    for title in SECTIONS:
+    for title in sections:
+        if title not in SECTIONS and title not in HIDDEN_SECTIONS:
+            renderer.issues.append(f"合意用の文書に出すかどうかが決まっていない節です: ## {title}")
+    for title, heading in SECTIONS.items():
         if title in sections:
-            output += ["", f"## {SECTION_TITLES[title]}", "", renderer.render(title, sections[title])]
-        elif title in ("目的", "用語"):
+            output += ["", f"## {heading}", "", renderer.render(title, sections[title])]
+        elif title in REQUIRED_SECTIONS:
             renderer.issues.append(f"合意用の文書に必要な節がありません: ## {title}")
     output += ["", "## 操作ごとの決まり"]
     for operation in aggregate.operations.values():
@@ -150,7 +153,18 @@ def render_agreement(aggregate: AggregateDoc, aggregates: list[AggregateDoc]) ->
         for error in parse_error_definitions(rule):
             if error.message not in shown:
                 renderer.issues.append(f"エラーになる条件が業務ルールに書かれていません: {operation.id} {error.code}")
-    return _space_lists("\n".join(output)) + "\n", renderer.issues
+    # ほかの塊の未確定事項でも、本文で触れていれば載せる
+    referenced = set(OPEN_ID.findall("\n".join(output)))
+    items = [
+        item
+        for a in aggregates
+        for item in parse_open_items(a.text)[0]
+        if item.status == STATUS_OPEN and (a.id == aggregate.id or item.id in referenced)
+    ]
+    if items:
+        rows = [[i.id, i.content, "・".join(names.get(op, op) for op in sorted(set(expand_operations(i.operations))))] for i in items]
+        header += ["", "## 決めていただきたいこと", "", *_table(["番号", "内容", "関係する操作"], rows)]
+    return _space_lists("\n".join(header + output)) + "\n", renderer.issues
 
 
 def _space_lists(text: str) -> str:
