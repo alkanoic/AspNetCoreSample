@@ -11,7 +11,8 @@ ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 
 # ステージ済みファイルの一覧（追加/変更/リネーム）
-STAGED=$(git diff --cached --name-only --diff-filter=ACM)
+# 日本語のファイル名が引用符付きで出力され、拡張子の判定から漏れるのを防ぐ
+STAGED=$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACM)
 
 if [ -z "$STAGED" ]; then
   exit 0

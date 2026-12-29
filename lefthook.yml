@@ -60,6 +60,11 @@ pre-commit:
       glob: "*.md"
       run: npx --yes markdownlint-cli2 --config .markdownlint.json {staged_files}
 
+    - name: textlint (設計書の用語)
+      # 辞書を変えると変更していない設計書にも影響するため、docs/design 全体を検査する（1〜2 秒）
+      glob: "{docs/design/**/*.md,tools/textlint/*.yml,.textlintrc.design.json}"
+      run: npx --yes -p textlint@14 -p textlint-rule-prh@6 textlint --config .textlintrc.design.json docs/design
+
     - name: shell 構文 (bash -n)
       glob: "*.sh"
       run: for f in {staged_files}; do bash -n "$f" || exit 1; done

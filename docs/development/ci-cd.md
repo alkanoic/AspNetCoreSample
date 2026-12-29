@@ -43,6 +43,7 @@ graph LR
 | `actionlint` | `.github/workflows/main.yml` |
 | `markdownlint-cli2` | 変更された `*.md` |
 | `textlint` | 変更された日本語 `*.md` |
+| `textlint`（設計書の用語） | `docs/design/` 全体 |
 
 ## テストジョブ
 

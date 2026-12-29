@@ -125,7 +125,7 @@ jobs:
           if [[ "$BASE" =~ ^0+$ || -z "$BASE" ]]; then
             BASE="$(git rev-parse HEAD~1 2>/dev/null || echo HEAD)"
           fi
-          CHANGED="$(git diff --name-only "${BASE:-HEAD~1}" HEAD 2>/dev/null | grep '\.md$' || true)"
+          CHANGED="$(git -c core.quotePath=false diff --name-only "${BASE:-HEAD~1}" HEAD 2>/dev/null | grep '\.md$' || true)"
           if [ -n "$CHANGED" ]; then
             readarray -t MD_LIST <<<"$CHANGED"
             npx --yes markdownlint-cli2 --config .markdownlint.json "${MD_LIST[@]}"
@@ -144,7 +144,7 @@ jobs:
           if [[ "$BASE" =~ ^0+$ || -z "$BASE" ]]; then
             BASE="$(git rev-parse HEAD~1 2>/dev/null || echo HEAD)"
           fi
-          CHANGED="$(git diff --name-only "${BASE:-HEAD~1}" HEAD 2>/dev/null | grep '\.md$' || true)"
+          CHANGED="$(git -c core.quotePath=false diff --name-only "${BASE:-HEAD~1}" HEAD 2>/dev/null | grep '\.md$' || true)"
           if [ -n "$CHANGED" ]; then
             JA_MD="$(printf '%s\n' "$CHANGED" | while IFS= read -r f; do
               if LC_ALL=C.UTF-8 grep -qP '[\x{3041}-\x{30FF}\x{4E00}-\x{9FFF}]' "$f" 2>/dev/null; then
@@ -160,6 +160,10 @@ jobs:
           else
             echo "no changed markdown files"
           fi
+
+      # 辞書を変えると変更していない設計書にも影響するため、常に全体を検査する
+      - name: textlint check (design terms)
+        run: npx --yes -p textlint@14 -p textlint-rule-prh@6 textlint --config .textlintrc.design.json docs/design
 
   dbcontainer_test:
     runs-on: ubuntu-latest
