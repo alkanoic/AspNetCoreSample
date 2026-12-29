@@ -1,0 +1,7 @@
+{
+  "rules": {
+    "prh": {
+      "rulePaths": ["tools/textlint/design-terms.yml"]
+    }
+  }
+}
