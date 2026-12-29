@@ -70,7 +70,7 @@ dotnet format                # フォーマットチェック・適用（editorc
 | `prettier --check`（NuxtSample） | `src/NuxtSample/` 配下の変更時、`app/**` を検証 | フロント相当 |
 | `markdownlint-cli2` | 変更された `*.md` | 設定は `.markdownlint.json` |
 | `textlint` | 変更された日本語を含む `*.md` | 設定は `.textlintrc.json`（preset-ja-technical-writing） |
-| `textlint`（設計書の用語） | `docs/design/**`・`tools/textlint/design-terms.yml` の変更時（CI は常に）、`docs/design/` 全体に、使わない言い方（「社員」→「従業員」など）とあいまいな語（「適切に」「速やかに」など）がないことを検査 | 設定は `.textlintrc.design.json`。語の追加は辞書 `tools/textlint/design-terms.yml` に書く |
+| `textlint`（設計書の用語） | `docs/design/**`・`tools/textlint/design-terms.yml` の変更時（CI は常に）、`docs/design/` 全体に、使わない言い方（「社員」→「従業員」など）とあいまいな語（「適切に」「速やかに」など）、範囲が決まらない並べ方（「など」「等」「その他」）がないことを検査 | 設定は `.textlintrc.design.json`。語の追加は辞書 `tools/textlint/design-terms.yml` に書く |
 | `bash -n` | 変更された `*.sh` | シェル構文 |
 
 - ツールが未インストールの場合はスキップされる（コミットは阻害しない）。正規のゲートは CI（`main.yml` の `lint` ジョブ）+ 必要なら `git commit --no-verify` も可能。ただし CI で必ずチェックされる。
