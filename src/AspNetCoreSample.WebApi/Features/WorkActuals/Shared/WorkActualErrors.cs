@@ -35,4 +35,7 @@ public static class WorkActualErrors
 
     public const string AlreadyConfirmed = "WRK-E114";
     public const string AlreadyConfirmedMessage = "既に確定済みです";
+
+    public const string ReasonTooLong = "WRK-E115";
+    public const string ReasonTooLongMessage = "理由は200文字以内で入力してください";
 }

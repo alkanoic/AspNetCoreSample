@@ -76,6 +76,12 @@ public sealed class SpaWorkActualTest
         await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("WRK-E113");
         await Expect(page.GetByTestId("status")).ToHaveTextAsync("入力中");
 
+        // 長すぎる理由は、サーバーエラーではなく直し方を表示する
+        await page.GetByLabel("理由").FillAsync(new string('あ', 201));
+        await confirm.ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("理由は200文字以内で入力してください");
+        await Expect(page.GetByTestId("status")).ToHaveTextAsync("入力中");
+
         await page.GetByLabel("理由").FillAsync("残業");
         await confirm.ClickAsync();
         await Expect(page.GetByTestId("status")).ToHaveTextAsync("確定");
