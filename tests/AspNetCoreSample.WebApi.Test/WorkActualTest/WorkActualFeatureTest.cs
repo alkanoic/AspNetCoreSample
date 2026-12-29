@@ -233,7 +233,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         await Assert.ThrowsAsync<WorkActualNotFoundException>(() => ChangeActualAsync(int.MaxValue, 1, ActualMorning));
     }
 
-    // DT-WRK-102: 入力中 | Y | 予定外・超過 | あり | 可 | -
+    // DT-WRK-102: 入力中 | Y | 予定外・超過 | 200文字以内 | 可 | -
     [Fact]
     public async Task DT_WRK_102_予定外は理由があれば確定できる()
     {
@@ -261,6 +261,30 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         await AssertSingleErrorAsync("WRK-E113", () => ConfirmActualAsync(id, 1, reason));
     }
 
+    // DT-WRK-102: 入力中 | Y | - | 201文字以上 | 不可 | WRK-E115
+    // 境界値。前後の空白は保存しないため数えない。DB と同じ数え方で、絵文字も 1 文字と数える
+    [Theory]
+    [InlineData("あ", 200, "", true)]
+    [InlineData("あ", 200, "  ", true)]
+    [InlineData("😀", 200, "", true)]
+    [InlineData("あ", 201, "", false)]
+    [InlineData("😀", 201, "", false)]
+    public async Task DT_WRK_102_理由は200文字まで(string character, int length, string padding, bool accepted)
+    {
+        var id = await RegisterActualAsync(await CreateEmployeeAsync(), Date, ActualMorning);
+        var reason = string.Concat(Enumerable.Repeat(character, length));
+
+        if (accepted)
+        {
+            await ConfirmActualAsync(id, 1, padding + reason + padding);
+            Assert.Equal(reason, (await LoadActualAsync(id)).Reason);
+        }
+        else
+        {
+            await AssertSingleErrorAsync("WRK-E115", () => ConfirmActualAsync(id, 1, padding + reason + padding));
+        }
+    }
+
     // DT-WRK-102: 入力中 | Y | 予定外・超過 | なし | 不可 | WRK-E113
     [Fact]
     public async Task DT_WRK_102_超過は理由なしだとWRK_E113()
@@ -272,7 +296,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         await AssertSingleErrorAsync("WRK-E113", () => ConfirmActualAsync(id, 1));
     }
 
-    // DT-WRK-102: 入力中 | Y | 予定外・超過 | あり | 可 | -
+    // DT-WRK-102: 入力中 | Y | 予定外・超過 | 200文字以内 | 可 | -
     [Fact]
     public async Task DT_WRK_102_超過は理由があれば確定できる()
     {
@@ -288,7 +312,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         Assert.Equal("残業", saved.Reason);
     }
 
-    // DT-WRK-102: 入力中 | Y | なし・不足・時間帯差異 | - | 可 | -
+    // DT-WRK-102: 入力中 | Y | なし・不足・時間帯差異 | なし・200文字以内 | 可 | -
     [Theory]
     [InlineData(9, 12, 13, 18)] // なし
     [InlineData(9, 12, 13, 17)] // 不足
@@ -310,7 +334,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         Assert.Null(saved.Reason);
     }
 
-    // DT-WRK-102: 入力中 | Y | なし・不足・時間帯差異 | - | 可 | -
+    // DT-WRK-102: 入力中 | Y | なし・不足・時間帯差異 | なし・200文字以内 | 可 | -
     [Fact]
     public async Task OP_WRK_103_登録後に予定が確定されたら差異区分を再判定して確定する()
     {
