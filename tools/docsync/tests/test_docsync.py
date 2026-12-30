@@ -856,6 +856,7 @@ class AgreementTest(unittest.TestCase):
         self.assertNotIn("| OPEN-WRK-004 |", actual)
         self.assertNotIn("| OPEN-WRK-005 |", schedule)
         self.assertIn("## 関係する業務\n", actual)
+        self.assertIn("## 操作ごとの決まり\n\n名前が「DT-」で始まる表は、", actual)
 
     def test_stale_document_is_detected_and_fixed(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
