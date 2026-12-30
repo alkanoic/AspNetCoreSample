@@ -20,7 +20,4 @@ public static class WorkActualDifferenceType
 
     /// <summary>不足</summary>
     public const string Insufficient = "Insufficient";
-
-    /// <summary>時間帯差異</summary>
-    public const string TimeSlotShift = "TimeSlotShift";
 }

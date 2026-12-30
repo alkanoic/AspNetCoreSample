@@ -340,7 +340,7 @@ class DecisionCoverageTest(unittest.TestCase):
             # 片方の値がすべて消えても、Y / N と あり / なし は組とみなす
             (schedule, "| N | - | - | - | 不可 | WRK-E001 |\n", "", "DT-WRK-001 開始が終了より前=N、"),
             (actual, "| 予定外・超過 | 200文字以内 | 可 |", "| 予定外 | 200文字以内 | 可 |", "差異区分=超過、理由=200文字以内"),
-            (actual, "なし・不足・時間帯差異 | なし・200文字以内", "なし・不足 | なし・200文字以内", "差異区分=時間帯差異"),
+            (actual, "なし・不足 | なし・200文字以内", "なし | なし・200文字以内", "差異区分=不足"),
             (schedule, "| 確定 | Y | 不可 | WRK-E014 |", "| 確定 | - | 不可 | WRK-E014 |", "結果の異なる行が当てはまります: DT-WRK-003 「確定 | N | 可 | -」"),
             (schedule, "| 下書き | - | 不可 | WRK-E015 |\n", "| 下書き | - | 不可 | WRK-E015 |\n| 下書き | Y | 不可 | WRK-E015 |\n", "同じ条件に複数の行が当てはまります: DT-WRK-003"),
             (schedule, "| 下書き | - | 不可 | WRK-E015 |", "| 取消 | - | 不可 | WRK-E015 |", "状態 の定義にありません: DT-WRK-003 取消"),
@@ -629,7 +629,7 @@ class ValueSetTest(unittest.TestCase):
     def test_generated_content(self) -> None:
         files, _ = generated_files(load_docs(DOCS_ROOT)[0], Path("code"), "X")
         content = next(c for p, c in files.items() if p.name == "WorkActualDifferenceType.cs")
-        self.assertIn("/// <summary>時間帯差異</summary>\n    public const string TimeSlotShift = \"TimeSlotShift\";", content)
+        self.assertIn("/// <summary>不足</summary>\n    public const string Insufficient = \"Insufficient\";", content)
 
     def test_mismatch_is_reported(self) -> None:
         row = "| 超過 | Over | Over |\n"
