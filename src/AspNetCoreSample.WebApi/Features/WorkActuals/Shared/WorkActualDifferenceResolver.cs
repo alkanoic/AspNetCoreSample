@@ -56,32 +56,35 @@ public sealed class WorkActualDifferenceResolver
         return await ResolveAsync(actual.EmployeeId, actual.WorkDate, actual.Details, cancellationToken);
     }
 
-    /// <summary>予定がある場合の差異区分(DT-WRK-101 の「予定あり=Y」の行)。</summary>
+    /// <summary>予定がある場合の差異区分(DT-WRK-101 の「確定した予定がある=Y」の行)。どちらの時間帯も、それぞれの中では重ならないこと。</summary>
     public static string Classify(
         IReadOnlyList<WorkActualDetailInput> actual, IReadOnlyList<WorkActualDetailInput> scheduled)
     {
-        var actualTotal = Total(actual);
-        var scheduledTotal = Total(scheduled);
-        if (actualTotal > scheduledTotal)
+        var workedAsScheduled = Overlap(actual, scheduled);
+        if (Total(actual) > workedAsScheduled)
         {
-            return WorkActualDifferenceType.Over;
+            return WorkActualDifferenceType.Over; // 予定の時間外に働いた分がある
         }
 
-        if (actualTotal < scheduledTotal)
-        {
-            return WorkActualDifferenceType.Insufficient;
-        }
-
-        return Normalize(actual).SequenceEqual(Normalize(scheduled))
-            ? WorkActualDifferenceType.None
-            : WorkActualDifferenceType.TimeSlotShift;
+        return Total(scheduled) > workedAsScheduled
+            ? WorkActualDifferenceType.Insufficient
+            : WorkActualDifferenceType.None;
     }
 
     private static TimeSpan Total(IReadOnlyList<WorkActualDetailInput> details) =>
         details.Aggregate(TimeSpan.Zero, (sum, d) => sum + (d.EndTime - d.StartTime));
 
-    private static IEnumerable<WorkActualDetailInput> Normalize(IReadOnlyList<WorkActualDetailInput> details) =>
-        details.OrderBy(d => d.StartTime).ThenBy(d => d.EndTime);
+    /// <summary>予定の時間の中で働いた時間の合計。</summary>
+    private static TimeSpan Overlap(
+        IReadOnlyList<WorkActualDetailInput> actual, IReadOnlyList<WorkActualDetailInput> scheduled) =>
+        actual
+            .SelectMany(_ => scheduled, (a, s) => (Start: Later(a.StartTime, s.StartTime), End: Earlier(a.EndTime, s.EndTime)))
+            .Where(common => common.Start < common.End)
+            .Aggregate(TimeSpan.Zero, (sum, common) => sum + (common.End - common.Start));
+
+    private static TimeOnly Later(TimeOnly x, TimeOnly y) => x > y ? x : y;
+
+    private static TimeOnly Earlier(TimeOnly x, TimeOnly y) => x < y ? x : y;
 }
 
 /// <summary>差異区分と、判定に使った確定済みの予定の ID(予定がなければ null)。</summary>

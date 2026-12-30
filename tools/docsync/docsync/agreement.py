@@ -14,6 +14,8 @@ from .definitions import ERROR_HEADERS, POLICY_HEADERS, STATE_HEADERS, parse_err
 from .openitems import OPEN_ID, STATUS_OPEN, expand_operations, parse_open_items
 from .parser import DT_DEFINITION, ERROR_CODE, OPERATION_ID, AggregateDoc, parse_markdown_table
 
+# 判定表の読み方。1 行だけが当てはまることは、check が条件の漏れと重複の検査で保証する
+TABLE_GUIDE = "名前が「DT-」で始まる表は、条件と結果の対応を表す判定表です。1 行が 1 つの決まりで、どの場合も当てはまる行は 1 つだけです。「問わない」は、その条件が結果に影響しないことを表します。"
 STATUSES = {"draft": "確認前（まだ合意していません）"}
 RULE_SECTION = "業務ルール"
 # 顧客に見せる節と、確認用の文書での見出し
@@ -141,7 +143,7 @@ def render_agreement(aggregate: AggregateDoc, aggregates: list[AggregateDoc]) ->
             output += ["", f"## {heading}", "", renderer.render(title, sections[title])]
         elif title in REQUIRED_SECTIONS:
             renderer.issues.append(f"合意用の文書に必要な節がありません: ## {title}")
-    output += ["", "## 操作ごとの決まり"]
+    output += ["", "## 操作ごとの決まり", "", TABLE_GUIDE]
     for operation in aggregate.operations.values():
         rule = operation.sections.get(RULE_SECTION)
         if not rule:

@@ -1,5 +1,3 @@
-using System.Globalization;
-
 using AspNetCoreSample.WebApi.Features.WorkActuals;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
 using AspNetCoreSample.WebApi.Test.WorkScheduleTest;
@@ -220,24 +218,21 @@ public sealed class WorkActualInvariantTest : WorkActualTestBase, IClassFixture<
         var schedule = await db.WorkSchedules.Include(s => s.WorkScheduleDetails)
             .SingleOrDefaultAsync(s => s.EmployeeId == employeeId && s.Status == WorkScheduleStatus.Confirmed, ct);
 
-        // 実装の判定を使うと同じ誤りを見逃すため、DT-WRK-101 をここで書き直して比べる
-        var worked = actual.WorkActualDetails.Select(d => Format(d.StartTime, d.EndTime)).Order(StringComparer.Ordinal);
-        var planned = schedule?.WorkScheduleDetails.Select(d => Format(d.StartTime, d.EndTime)).Order(StringComparer.Ordinal);
-        var hours = actual.WorkActualDetails.Sum(d => (d.EndTime - d.StartTime).TotalHours)
-            - schedule?.WorkScheduleDetails.Sum(d => (d.EndTime - d.StartTime).TotalHours);
-        var expected = hours switch
+        // 実装の判定を使うと同じ誤りを見逃すため、DT-WRK-101 をここで書き直して比べる(候補の時刻は 1 時間単位)
+        var worked = actual.WorkActualDetails.SelectMany(d => Hours(d.StartTime, d.EndTime)).ToHashSet();
+        var planned = schedule?.WorkScheduleDetails.SelectMany(d => Hours(d.StartTime, d.EndTime)).ToHashSet();
+        var expected = planned switch
         {
             null => WorkActualDifferenceType.Unscheduled,
-            > 0 => WorkActualDifferenceType.Over,
-            < 0 => WorkActualDifferenceType.Insufficient,
-            _ when worked.SequenceEqual(planned!) => WorkActualDifferenceType.None,
-            _ => WorkActualDifferenceType.TimeSlotShift,
+            _ when !worked.IsSubsetOf(planned) => WorkActualDifferenceType.Over,
+            _ when !planned.IsSubsetOf(worked) => WorkActualDifferenceType.Insufficient,
+            _ => WorkActualDifferenceType.None,
         };
         Assert.True(
             (expected, schedule?.Id) == (actual.DifferenceType, actual.WorkScheduleId),
             $"INV-WRK-002: 期待 {expected}/{schedule?.Id}、実際 {actual.DifferenceType}/{actual.WorkScheduleId}\n{context}");
     }
 
-    private static string Format(TimeOnly start, TimeOnly end) =>
-        string.Create(CultureInfo.InvariantCulture, $"{start:HH:mm}-{end:HH:mm}");
+    private static IEnumerable<int> Hours(TimeOnly start, TimeOnly end) =>
+        Enumerable.Range(start.Hour, end.Hour - start.Hour);
 }

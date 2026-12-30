@@ -22,7 +22,6 @@ export const WorkActualDifferenceType = {
   Unscheduled: "Unscheduled",
   Over: "Over",
   Insufficient: "Insufficient",
-  TimeSlotShift: "TimeSlotShift",
 } as const;
 
 export type WorkActualDifferenceType = (typeof WorkActualDifferenceType)[keyof typeof WorkActualDifferenceType];
@@ -33,7 +32,6 @@ export const WorkActualDifferenceTypeLabels: Record<WorkActualDifferenceType, st
   [WorkActualDifferenceType.Unscheduled]: "予定外",
   [WorkActualDifferenceType.Over]: "超過",
   [WorkActualDifferenceType.Insufficient]: "不足",
-  [WorkActualDifferenceType.TimeSlotShift]: "時間帯差異",
 };
 
 /** AGG-WRK-002 のエラーコード */

@@ -97,7 +97,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
     }
 
     // DT-WRK-101 差異区分の判定(予定は 9-12 / 13-18 の計 8 時間)
-    // DT-WRK-101: N | - | 予定外
+    // DT-WRK-101: N | - | - | 予定外
     [Fact]
     public async Task DT_WRK_101_予定なしは予定外()
     {
@@ -108,7 +108,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         Assert.Null(saved.WorkScheduleId);
     }
 
-    // DT-WRK-101: N | - | 予定外
+    // DT-WRK-101: N | - | - | 予定外
     [Fact]
     public async Task DT_WRK_101_下書きの予定は対象にならず予定外()
     {
@@ -122,14 +122,14 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
     }
 
     [Theory]
-    // DT-WRK-101: Y | 一致 | なし
+    // DT-WRK-101: Y | N | N | なし
     [InlineData(9, 12, 13, 18, WorkActualDifferenceType.None)]
-    // DT-WRK-101: Y | 実績が長い | 超過
+    // DT-WRK-101: Y | Y | - | 超過
     [InlineData(9, 12, 13, 19, WorkActualDifferenceType.Over)]
-    // DT-WRK-101: Y | 実績が短い | 不足
+    [InlineData(10, 13, 14, 19, WorkActualDifferenceType.Over)]
+    [InlineData(11, 12, 17, 19, WorkActualDifferenceType.Over)]
+    // DT-WRK-101: Y | N | Y | 不足
     [InlineData(9, 12, 13, 17, WorkActualDifferenceType.Insufficient)]
-    // DT-WRK-101: Y | 時間帯のずれのみ(総時間同じ) | 時間帯差異
-    [InlineData(10, 13, 14, 19, WorkActualDifferenceType.TimeSlotShift)]
     public async Task DT_WRK_101_予定ありの差異区分(int s1, int e1, int s2, int e2, string expected)
     {
         var employeeId = await CreateEmployeeAsync();
@@ -151,8 +151,10 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
     [InlineData("9:00-12:00 13:00-18:00", WorkActualDifferenceType.None, false)]
     [InlineData("9:00-12:00 13:00-18:01", WorkActualDifferenceType.Over, true)]
     [InlineData("9:00-12:00 13:00-17:59", WorkActualDifferenceType.Insufficient, false)]
-    [InlineData("10:00-12:00 13:00-19:00", WorkActualDifferenceType.TimeSlotShift, false)]
-    [InlineData("9:00-10:00 10:00-12:00 13:00-18:00", WorkActualDifferenceType.TimeSlotShift, false)]
+    [InlineData("10:00-12:00 13:00-19:00", WorkActualDifferenceType.Over, true)]
+    [InlineData("8:00-12:00 13:00-17:00", WorkActualDifferenceType.Over, true)]
+    [InlineData("9:00-18:00", WorkActualDifferenceType.Over, true)]
+    [InlineData("9:00-10:00 10:00-12:00 13:00-18:00", WorkActualDifferenceType.None, false)]
     public async Task OP_WRK_101_具体例(string input, string differenceType, bool requiresReason)
     {
         var employeeId = await CreateEmployeeAsync();
@@ -312,11 +314,10 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         Assert.Equal("残業", saved.Reason);
     }
 
-    // DT-WRK-102: 入力中 | Y | なし・不足・時間帯差異 | なし・200文字以内 | 可 | -
+    // DT-WRK-102: 入力中 | Y | なし・不足 | なし・200文字以内 | 可 | -
     [Theory]
     [InlineData(9, 12, 13, 18)] // なし
     [InlineData(9, 12, 13, 17)] // 不足
-    [InlineData(10, 13, 14, 19)] // 時間帯差異
     public async Task DT_WRK_102_予定外と超過以外は理由なしで確定できる(int s1, int e1, int s2, int e2)
     {
         var employeeId = await CreateEmployeeAsync();
@@ -334,7 +335,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         Assert.Null(saved.Reason);
     }
 
-    // DT-WRK-102: 入力中 | Y | なし・不足・時間帯差異 | なし・200文字以内 | 可 | -
+    // DT-WRK-102: 入力中 | Y | なし・不足 | なし・200文字以内 | 可 | -
     [Fact]
     public async Task OP_WRK_103_登録後に予定が確定されたら差異区分を再判定して確定する()
     {
