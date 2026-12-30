@@ -218,7 +218,7 @@ public sealed class WorkActualInvariantTest : WorkActualTestBase, IClassFixture<
         var schedule = await db.WorkSchedules.Include(s => s.WorkScheduleDetails)
             .SingleOrDefaultAsync(s => s.EmployeeId == employeeId && s.Status == WorkScheduleStatus.Confirmed, ct);
 
-        // 実装の判定を使うと同じ誤りを見逃すため、DT-WRK-101 をここで書き直して比べる(候補の時刻は 1 時間単位)
+        // 実装の判定を使うと同じ誤りを見逃すため、DT-WRK-101 をここで書き直して比べる(候補の時刻は 1 時間単位のため、5 分までの許容は結果に影響しない)
         var worked = actual.WorkActualDetails.SelectMany(d => Hours(d.StartTime, d.EndTime)).ToHashSet();
         var planned = schedule?.WorkScheduleDetails.SelectMany(d => Hours(d.StartTime, d.EndTime)).ToHashSet();
         var expected = planned switch

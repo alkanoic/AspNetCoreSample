@@ -11,6 +11,9 @@ namespace AspNetCoreSample.WebApi.Features.WorkActuals;
 /// </summary>
 public sealed class WorkActualDifferenceResolver
 {
+    /// <summary>予定との差を差異とみなさない時間。値は仮のもの(OPEN-WRK-006)。</summary>
+    private static readonly TimeSpan Tolerance = TimeSpan.FromMinutes(5);
+
     private readonly SampleContext _db;
 
     public WorkActualDifferenceResolver(SampleContext db)
@@ -61,12 +64,12 @@ public sealed class WorkActualDifferenceResolver
         IReadOnlyList<WorkActualDetailInput> actual, IReadOnlyList<WorkActualDetailInput> scheduled)
     {
         var workedAsScheduled = Overlap(actual, scheduled);
-        if (Total(actual) > workedAsScheduled)
+        if (Total(actual) - workedAsScheduled > Tolerance)
         {
-            return WorkActualDifferenceType.Over; // 予定の時間外に働いた分がある
+            return WorkActualDifferenceType.Over; // 予定の時間外に働いた分
         }
 
-        return Total(scheduled) > workedAsScheduled
+        return Total(scheduled) - workedAsScheduled > Tolerance
             ? WorkActualDifferenceType.Insufficient
             : WorkActualDifferenceType.None;
     }
