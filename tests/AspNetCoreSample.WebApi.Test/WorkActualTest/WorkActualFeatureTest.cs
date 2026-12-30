@@ -399,6 +399,57 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         Assert.Equal("WRK-E014", Assert.Single(ex.Errors).ErrorCode); // DT-WRK-003
     }
 
+    // DT-WRK-104: 確定 | 可 | -
+    [Fact]
+    public async Task DT_WRK_104_確定は解除でき_直してもう一度確定できる()
+    {
+        var id = await RegisterActualAsync(await CreateEmployeeAsync(), Date, ActualMorning);
+        await ConfirmActualAsync(id, 1, "急な出勤");
+
+        await UnconfirmActualAsync(id, 2);
+
+        var unconfirmed = await LoadActualAsync(id);
+        Assert.Equal(WorkActualStatus.InProgress, unconfirmed.Status);
+        Assert.Null(unconfirmed.ConfirmedAt);
+        Assert.Null(unconfirmed.ConfirmedBy);
+        Assert.Equal("急な出勤", unconfirmed.Reason);
+        Assert.Single(unconfirmed.WorkActualDetails);
+        Assert.Equal(3, unconfirmed.RowVersion);
+
+        await ChangeActualAsync(id, 3, ActualAfternoon);
+        await ConfirmActualAsync(id, 4, "急な出勤(午後)");
+
+        var confirmed = await LoadActualAsync(id);
+        Assert.Equal(WorkActualStatus.Confirmed, confirmed.Status);
+        Assert.Equal("急な出勤(午後)", confirmed.Reason);
+        Assert.Equal(ActualAfternoon.StartTime, Assert.Single(confirmed.WorkActualDetails).StartTime);
+    }
+
+    // DT-WRK-104: 入力中 | 不可 | WRK-E116
+    [Fact]
+    public async Task DT_WRK_104_入力中はWRK_E116()
+    {
+        var id = await RegisterActualAsync(await CreateEmployeeAsync(), Date, ActualMorning);
+
+        await AssertSingleErrorAsync("WRK-E116", () => UnconfirmActualAsync(id, 1));
+    }
+
+    [Fact]
+    public async Task OP_WRK_104_RowVersion不一致はWRK_E111で確定のまま()
+    {
+        var id = await RegisterActualAsync(await CreateEmployeeAsync(), Date, ActualMorning);
+        await ConfirmActualAsync(id, 1, "急な出勤");
+
+        var ex = await Assert.ThrowsAsync<WorkActualRuleException>(() => UnconfirmActualAsync(id, 1));
+
+        Assert.Equal("WRK-E111", ex.ErrorCode);
+        Assert.Equal(WorkActualStatus.Confirmed, (await LoadActualAsync(id)).Status);
+    }
+
+    [Fact]
+    public async Task OP_WRK_104_存在しない実績はNotFound() =>
+        await Assert.ThrowsAsync<WorkActualNotFoundException>(() => UnconfirmActualAsync(int.MaxValue, 1));
+
     [Fact]
     public async Task OP_WRK_110_詳細取得は予定の時間帯と対比できる()
     {

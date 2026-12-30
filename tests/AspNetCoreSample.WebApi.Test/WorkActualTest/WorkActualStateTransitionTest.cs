@@ -63,6 +63,7 @@ public sealed class WorkActualStateTransitionTest : WorkActualTestBase, IClassFi
     {
         "OP-WRK-102" => ChangeActualAsync(id, 1, ActualAfternoon),
         "OP-WRK-103" => ConfirmActualAsync(id, 1, "理由"),
+        "OP-WRK-104" => UnconfirmActualAsync(id, 1),
         _ => throw new ArgumentOutOfRangeException(nameof(operationId), operationId, "遷移図の操作を実行する処理を追加してください"),
     };
 

@@ -59,6 +59,14 @@ public abstract class WorkActualTestBase : WorkScheduleTest.WorkScheduleTestBase
             new ConfirmWorkActualCommand(id, rowVersion, reason, User), TestContext.Current.CancellationToken);
     }
 
+    protected async Task UnconfirmActualAsync(int id, int rowVersion)
+    {
+        await using var db = NewContext();
+        var handler = new UnconfirmWorkActualHandler(
+            new UnconfirmWorkActualValidator(db), new WorkActualLoader(db), new WorkActualSaver(db), TimeProvider.System);
+        await handler.HandleAsync(new UnconfirmWorkActualCommand(id, rowVersion, User), TestContext.Current.CancellationToken);
+    }
+
     protected async Task<WorkActual> LoadActualAsync(int id)
     {
         await using var db = NewContext();

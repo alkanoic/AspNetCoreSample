@@ -139,6 +139,7 @@ Authorization: Bearer <token>
 | GET | `/api/work-actuals/{id}` | OP-WRK-110 詳細取得（予定との対比） | 要 |
 | PUT | `/api/work-actuals/{id}` | OP-WRK-102 変更 | 要 |
 | POST | `/api/work-actuals/{id}/confirm` | OP-WRK-103 確定 | 要 |
+| POST | `/api/work-actuals/{id}/unconfirm` | OP-WRK-104 確定解除 | 要（ポリシー `WorkActual.Unconfirm`） |
 
 <!-- api-list:end -->
 

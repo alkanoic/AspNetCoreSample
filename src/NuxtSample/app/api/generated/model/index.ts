@@ -10,6 +10,7 @@ export * from './changeWorkScheduleRequest.ts';
 export * from './confirmWorkActualRequest.ts';
 export * from './registerWorkActualRequest.ts';
 export * from './registerWorkScheduleRequest.ts';
+export * from './unconfirmWorkActualRequest.ts';
 export * from './workActualCreated.ts';
 export * from './workActualDetailInput.ts';
 export * from './workActualDetailLine.ts';

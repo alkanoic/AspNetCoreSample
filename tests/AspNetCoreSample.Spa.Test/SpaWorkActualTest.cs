@@ -156,9 +156,92 @@ public sealed class SpaWorkActualTest
         await Expect(page.GetByText("明細はありません")).ToBeVisibleAsync();
     }
 
-    private async Task OpenNewAsync(IPage page)
+    [Fact(Timeout = 240_000)]
+    [Trait("Category", nameof(SpaWorkActualTest))]
+    public async ValueTask 確定した実績を解除し_直してもう一度確定できる()
     {
-        await LoginAsync(page, _fixture.SpaUrl, "admin", "admin");
+        var employeeId = await _fixture.CreateEmployeeAsync("解除次郎");
+
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(PlaywrightSettings.DefaultBrowserTypeLaunchOptions());
+        await using var context = await browser.NewContextAsync(PlaywrightSettings.DefaultBrowserNewContextOptions());
+        PlaywrightSettings.SetDefaultBrowserContext(context);
+        var page = await context.NewPageAsync();
+        var confirm = page.GetByRole(AriaRole.Button, new() { Name = "確定", Exact = true });
+        var unconfirm = page.GetByRole(AriaRole.Button, new() { Name = "確定解除" });
+        var status = page.GetByTestId("status");
+
+        await OpenNewAsync(page);
+        await RegisterAsync(page, employeeId, "2026-08-01");
+
+        // SCR-WRK-110-15: 状態=確定のときのみ表示する
+        await Expect(status).ToHaveTextAsync("入力中");
+        await Expect(unconfirm).ToHaveCountAsync(0);
+        await page.GetByLabel("理由").FillAsync("急な出勤");
+        await confirm.ClickAsync();
+        await Expect(status).ToHaveTextAsync("確定");
+        await unconfirm.ClickAsync();
+
+        // SCR-WRK-110-16: 解除後は入力中に戻り、明細を編集できる。理由は残る
+        await Expect(status).ToHaveTextAsync("入力中");
+        await Expect(page.GetByTestId("confirmed-by")).ToHaveCountAsync(0);
+        await Expect(page.GetByLabel("終了時刻 1")).ToBeEnabledAsync();
+        await Expect(page.GetByLabel("理由")).ToHaveValueAsync("急な出勤");
+        await Expect(unconfirm).ToHaveCountAsync(0);
+
+        // SCR-WRK-110-17: 理由は、画面を開き直しても保存済みの内容を表示する
+        await page.GetByRole(AriaRole.Link, new() { Name = "戻る" }).ClickAsync();
+        await Expect(page.GetByTestId("total-count")).ToBeVisibleAsync();
+        await page.GetByLabel("従業員ID").FillAsync(employeeId.ToString(CultureInfo.InvariantCulture));
+        await page.GetByRole(AriaRole.Button, new() { Name = "検索" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "2026-08-01" }).ClickAsync();
+        await Expect(page.GetByLabel("理由")).ToHaveValueAsync("急な出勤");
+
+        await page.GetByLabel("終了時刻 1").FillAsync("13:00");
+        await page.GetByRole(AriaRole.Button, new() { Name = "保存" }).ClickAsync();
+        await Expect(confirm).ToBeEnabledAsync();
+        await confirm.ClickAsync();
+        await Expect(status).ToHaveTextAsync("確定");
+        await Expect(page.GetByLabel("終了時刻 1")).ToHaveValueAsync("13:00");
+    }
+
+    [Fact(Timeout = 240_000)]
+    [Trait("Category", nameof(SpaWorkActualTest))]
+    public async ValueTask 管理者以外が確定解除すると権限エラーを表示する()
+    {
+        var employeeId = await _fixture.CreateEmployeeAsync("解除三郎");
+
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(PlaywrightSettings.DefaultBrowserTypeLaunchOptions());
+        await using var context = await browser.NewContextAsync(PlaywrightSettings.DefaultBrowserNewContextOptions());
+        PlaywrightSettings.SetDefaultBrowserContext(context);
+        var page = await context.NewPageAsync();
+
+        await OpenNewAsync(page, "user");
+        await RegisterAsync(page, employeeId, "2026-08-02");
+        await page.GetByLabel("理由").FillAsync("急な出勤");
+        await page.GetByRole(AriaRole.Button, new() { Name = "確定", Exact = true }).ClickAsync();
+        await Expect(page.GetByTestId("status")).ToHaveTextAsync("確定");
+        await page.GetByRole(AriaRole.Button, new() { Name = "確定解除" }).ClickAsync();
+
+        // SCR-WRK-110-14: 権限がない場合(HTTP 403)は、権限エラーを表示する
+        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("この操作を行う権限がありません");
+        await Expect(page.GetByTestId("status")).ToHaveTextAsync("確定");
+    }
+
+    /// <summary>新規モードで 9:00-12:00 の実績を登録し、詳細モードが表示されるまで待つ。</summary>
+    private static async Task RegisterAsync(IPage page, int employeeId, string workDate)
+    {
+        await page.GetByLabel("従業員ID").FillAsync(employeeId.ToString(CultureInfo.InvariantCulture));
+        await page.GetByLabel("勤務日").FillAsync(workDate);
+        await AddDetailAsync(page, 1, "09:00", "12:00");
+        await page.GetByRole(AriaRole.Button, new() { Name = "登録", Exact = true }).ClickAsync();
+        await page.WaitForURLAsync(new Regex(@"/work-actuals/\d+$"), new() { Timeout = 30000 });
+    }
+
+    private async Task OpenNewAsync(IPage page, string user = "admin")
+    {
+        await LoginAsync(page, _fixture.SpaUrl, user, user);
         await page.GetByRole(AriaRole.Link, new() { Name = "勤務実績の登録" }).ClickAsync();
         await WaitForMountAsync(page);
     }

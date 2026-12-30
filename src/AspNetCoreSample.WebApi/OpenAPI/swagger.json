@@ -3462,6 +3462,101 @@
           }
         ]
       }
+    },
+    "/api/work-actuals/{id}/unconfirm": {
+      "post": {
+        "tags": [
+          "WorkActuals"
+        ],
+        "summary": "OP-WRK-104 確定解除",
+        "operationId": "WorkActuals_Unconfirm",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "勤務実績 ID",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language preference for the response.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ],
+              "type": "string",
+              "default": "ja-JP"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "排他制御用の行バージョン",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnconfirmWorkActualRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkActualErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkActualErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkActualErrorResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "JWT": [
+              "WorkActual.Unconfirm"
+            ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -4093,6 +4188,22 @@
           },
           "scope": {
             "type": "string"
+          }
+        }
+      },
+      "UnconfirmWorkActualRequest": {
+        "required": [
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
