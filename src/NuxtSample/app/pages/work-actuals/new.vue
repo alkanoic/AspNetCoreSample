@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-4 p-4">
     <h1 class="text-xl font-bold">勤務実績の登録</h1>
-    <ApiErrors :errors="errors" />
+    <ApiErrors :errors="errors.length > 0 ? errors : permissionErrors" />
     <form class="space-y-4" @submit.prevent="submit">
       <UFormField label="従業員ID" name="employeeId" required>
         <UInput v-model="employeeId" type="number" min="1" required />
@@ -14,7 +14,9 @@
         <WorkScheduleDetailsEditor v-model="details" />
       </fieldset>
       <div class="flex gap-2">
-        <UButton type="submit" :disabled="submitting">登録</UButton>
+        <UButton type="submit" :disabled="!canRegister || submitting"
+          >登録</UButton
+        >
         <UButton to="/work-actuals" color="neutral" variant="outline">
           戻る
         </UButton>
@@ -28,11 +30,17 @@
     WorkActualDetailInput,
     WorkActualError,
   } from "~/composables/useWorkActualApi";
+  import { WorkActualPolicies } from "~/constants/generated/WorkActual";
 
   // SCR-WRK-110 勤務実績の登録画面(新規モード)
   definePageMeta({ middleware: "auth" });
 
   const api = useWorkActualApi();
+  const { hasTarget, permissionErrors } = usePermissions();
+  // 登録できる従業員がいる
+  const canRegister = computed(() =>
+    hasTarget(WorkActualPolicies.AllEmployees)
+  );
   const employeeId = ref("");
   const workDate = ref("");
   const details = ref<WorkActualDetailInput[]>([]);

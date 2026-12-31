@@ -1,3 +1,4 @@
+using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
 
 namespace AspNetCoreSample.WebApi.Test.WorkScheduleTest;
@@ -53,7 +54,10 @@ public sealed class WorkScheduleTableAccessTest : WorkScheduleTestBase, IClassFi
     private async Task<TableAccessRecorder> RunOperationAsync(string operationId)
     {
         var ct = TestContext.Current.CancellationToken;
-        var employeeId = await CreateEmployeeAsync();
+        // 本人として操作し、本人かどうかの確認で EMPLOYEE を読むところまで記録する
+        var loginUserName = $"table-{Guid.NewGuid():N}";
+        Scope = EmployeeScope.Own(loginUserName);
+        var employeeId = await CreateEmployeeAsync(loginUserName: loginUserName);
         var recorder = new TableAccessRecorder();
 
         switch (operationId)
@@ -83,7 +87,7 @@ public sealed class WorkScheduleTableAccessTest : WorkScheduleTestBase, IClassFi
                 Recorder = recorder;
                 await using (var db = NewContext())
                 {
-                    await new GetWorkScheduleQuery(db).ExecuteAsync(toGet, ct);
+                    await new GetWorkScheduleQuery(db).ExecuteAsync(toGet, Scope, ct);
                 }
 
                 break;
@@ -92,7 +96,7 @@ public sealed class WorkScheduleTableAccessTest : WorkScheduleTestBase, IClassFi
                 Recorder = recorder;
                 await using (var db = NewContext())
                 {
-                    await new ListWorkSchedulesQuery(db).ExecuteAsync(new WorkScheduleSearchCriteria(EmployeeId: employeeId), ct);
+                    await new ListWorkSchedulesQuery(db).ExecuteAsync(new WorkScheduleSearchCriteria(EmployeeId: employeeId), Scope, ct);
                 }
 
                 break;

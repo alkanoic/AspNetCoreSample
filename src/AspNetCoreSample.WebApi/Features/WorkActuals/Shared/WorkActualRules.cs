@@ -3,10 +3,18 @@ using FluentValidation;
 namespace AspNetCoreSample.WebApi.Features.WorkActuals;
 
 /// <summary>
-/// 明細に関する検証ルール。OP-WRK-101 / OP-WRK-102 で共有する。
+/// 明細(OP-WRK-101 / OP-WRK-102)と理由(OP-WRK-102 / OP-WRK-103)に関する、操作で共有するルール。
 /// </summary>
 public static class WorkActualRules
 {
+    private const int MaxReasonLength = 200;
+
+    /// <summary>保存する理由。前後の空白を除き、空なら null にする。</summary>
+    public static string? NormalizeReason(string? reason) => string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+
+    /// <summary>「理由の文字数」(WRK-E115)。保存する内容の文字数を、DB の varchar と同じく、絵文字も 1 文字と数える。</summary>
+    public static bool IsReasonTooLong(string? reason) => NormalizeReason(reason)?.EnumerateRunes().Count() > MaxReasonLength;
+
     /// <summary>「開始&lt;終了」(WRK-E101)。明細ごとに判定する。</summary>
     public static IRuleBuilderOptions<T, WorkActualDetailInput> MustStartBeforeEnd<T>(
         this IRuleBuilder<T, WorkActualDetailInput> rule) =>

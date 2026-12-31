@@ -99,6 +99,8 @@ public partial class SampleContext : DbContext
 
             entity.ToTable("employee", tb => tb.HasComment("従業員"));
 
+            entity.HasIndex(e => e.LoginUserName, "employee_uk1").IsUnique();
+
             entity.Property(e => e.Id)
                 .HasComment("従業員Id")
                 .HasColumnName("id");
@@ -114,6 +116,10 @@ public partial class SampleContext : DbContext
                 .HasMaxLength(100)
                 .HasComment("従業員名")
                 .HasColumnName("employee_name");
+            entity.Property(e => e.LoginUserName)
+                .HasMaxLength(255)
+                .HasComment("ログインユーザー名")
+                .HasColumnName("login_user_name");
             entity.Property(e => e.UpdateAt)
                 .HasComment("更新日時")
                 .HasColumnType("timestamp without time zone")

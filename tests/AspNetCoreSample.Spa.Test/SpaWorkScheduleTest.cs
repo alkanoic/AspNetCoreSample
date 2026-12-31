@@ -199,7 +199,7 @@ public sealed class SpaWorkScheduleTest
 
     [Fact(Timeout = 240_000)]
     [Trait("Category", nameof(SpaWorkScheduleTest))]
-    public async ValueTask 登録のロールがないユーザーには権限エラーを表示する()
+    public async ValueTask 登録のロールがないユーザーには登録を非活性にする()
     {
         using var playwright = await Playwright.CreateAsync();
         await using var browser = await playwright.Chromium.LaunchAsync(PlaywrightSettings.DefaultBrowserTypeLaunchOptions());
@@ -207,14 +207,72 @@ public sealed class SpaWorkScheduleTest
         PlaywrightSettings.SetDefaultBrowserContext(context);
         var page = await context.NewPageAsync();
 
+        // test は本人と結び付いているが、登録のロールを持たない
+        await _fixture.CreateEmployeeAsync("権限なし", "test");
         await LoginAsync(page, _fixture.SpaUrl, "test", "test");
-        await page.GetByRole(AriaRole.Link, new() { Name = "勤務予定の登録" }).ClickAsync();
-        await WaitForMountAsync(page);
-        await page.GetByLabel("従業員ID").FillAsync("1");
+        await OpenAndWaitForPermissionsAsync(page, "勤務予定の登録");
+
+        // SCR-WRK-010-15: 登録ボタン・確定ボタン・確定解除ボタンは、その操作を許可された役割がないときは非活性にする
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "登録", Exact = true })).ToBeDisabledAsync();
+        await OpenAndWaitForPermissionsAsync(page, "戻る");
+
+        // SCR-WRK-011-10: 登録画面の登録ボタンが非活性になる人には、新規登録も非活性にする
+        await Expect(page.GetByRole(AriaRole.Link, new() { Name = "新規登録" })).ToBeDisabledAsync();
+
+        await _fixture.UnlinkEmployeesAsync("test");
+    }
+
+    [Fact(Timeout = 240_000)]
+    [Trait("Category", nameof(SpaWorkScheduleTest))]
+    public async ValueTask 本人は自分の予定を登録できるが_確定はできず_本人以外は権限エラーになる()
+    {
+        var otherId = await _fixture.CreateEmployeeAsync("別の従業員");
+        await _fixture.UnlinkEmployeesAsync("user");
+
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(PlaywrightSettings.DefaultBrowserTypeLaunchOptions());
+        await using var context = await browser.NewContextAsync(PlaywrightSettings.DefaultBrowserNewContextOptions());
+        PlaywrightSettings.SetDefaultBrowserContext(context);
+        var page = await context.NewPageAsync();
+        var register = page.GetByRole(AriaRole.Button, new() { Name = "登録", Exact = true });
+
+        // 登録のロールはあるが、本人の従業員がいない
+        await LoginAsync(page, _fixture.SpaUrl, "user", "user");
+        await OpenAndWaitForPermissionsAsync(page, "勤務予定の登録");
+
+        // SCR-WRK-010-16: 予定を登録できる従業員がいない人(全従業員を対象にできる役割がなく、本人もいない人)には、非活性にする
+        await Expect(register).ToBeDisabledAsync();
+
+        var employeeId = await _fixture.CreateEmployeeAsync("予定本人", "user");
+        await OpenAndWaitForPermissionsAsync(page, "戻る");
+        await OpenAndWaitForPermissionsAsync(page, "新規登録");
         await page.GetByLabel("勤務日").FillAsync("2026-04-03");
-        await page.GetByRole(AriaRole.Button, new() { Name = "登録" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "行追加" }).ClickAsync();
+        await page.GetByLabel("開始時刻 1").FillAsync("09:00");
+        await page.GetByLabel("終了時刻 1").FillAsync("12:00");
+        await page.GetByLabel("従業員ID").FillAsync(otherId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        await register.ClickAsync();
 
         // SCR-WRK-010-02: 権限がない場合(HTTP 403)は、権限エラーを表示する
         await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("この操作を行う権限がありません");
+
+        await page.GetByLabel("従業員ID").FillAsync(employeeId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        await page.RunAndWaitForResponseAsync(() => register.ClickAsync(), IsPermissions);
+        await Expect(page.GetByTestId("status")).ToHaveTextAsync("下書き");
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "保存" })).ToBeEnabledAsync();
+
+        // SCR-WRK-010-15: 登録ボタン・確定ボタン・確定解除ボタンは、その操作を許可された役割がないときは非活性にする
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "確定", Exact = true })).ToBeDisabledAsync();
+        await _fixture.ConfirmWorkScheduleAsync(employeeId);
+        await OpenDirectlyAsync(page, _fixture.SpaUrl, new Uri(page.Url).AbsolutePath, "user");
+        await Expect(page.GetByTestId("status")).ToHaveTextAsync("確定");
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "確定解除" })).ToBeDisabledAsync();
     }
+
+    private static bool IsPermissions(IResponse response) =>
+        response.Url.EndsWith("/api/me/permissions", StringComparison.Ordinal) && response.Ok;
+
+    /// <summary>リンクから画面を開き、権限を取得し終えるまで待つ(取得前の非活性と区別するため)。</summary>
+    private static Task<IResponse> OpenAndWaitForPermissionsAsync(IPage page, string link) =>
+        page.RunAndWaitForResponseAsync(() => page.GetByRole(AriaRole.Link, new() { Name = link }).ClickAsync(), IsPermissions);
 }

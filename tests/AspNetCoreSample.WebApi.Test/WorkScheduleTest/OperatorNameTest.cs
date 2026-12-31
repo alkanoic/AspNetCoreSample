@@ -3,10 +3,12 @@ using System.Net.Http.Json;
 using System.Text.Json;
 
 using AspNetCoreSample.DataModel.Models;
+using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 using AspNetCoreSample.WebApi.Features.WorkActuals;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
 using AspNetCoreSample.WebApi.Services.Keycloak.Token;
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AspNetCoreSample.WebApi.Test.WorkScheduleTest;
@@ -33,25 +35,27 @@ public sealed class OperatorNameTest : IClassFixture<WebApplicationFactoryFixtur
     [Fact]
     public async Task 勤務予定に操作した人のユーザー名を記録する()
     {
+        var employeeId = await CreateEmployeeAsync("user");
         var request = new RegisterWorkScheduleRequest(
-            await CreateEmployeeAsync(), Date, [new WorkScheduleDetailInput(new TimeOnly(9, 0), new TimeOnly(12, 0))]);
-        var id = (await SendAsync<WorkScheduleCreated>("admin", HttpMethod.Post, "api/work-schedules", request))!.Id;
-        await SendAsync<object>("user", HttpMethod.Post, $"api/work-schedules/{id}/confirm", new WorkScheduleVersionRequest(1));
+            employeeId, Date, [new WorkScheduleDetailInput(new TimeOnly(9, 0), new TimeOnly(12, 0))]);
+        var id = (await SendAsync<WorkScheduleCreated>("user", HttpMethod.Post, "api/work-schedules", request))!.Id;
+        await SendAsync<object>("admin", HttpMethod.Post, $"api/work-schedules/{id}/confirm", new WorkScheduleVersionRequest(1));
 
         var view = await SendAsync<WorkScheduleDetailView>("user", HttpMethod.Get, $"api/work-schedules/{id}");
-        Assert.Equal(("admin", "user", "user"), (view!.CreateUser, view.UpdateUser, view.ConfirmedBy));
+        Assert.Equal(("user", "admin", "admin"), (view!.CreateUser, view.UpdateUser, view.ConfirmedBy));
     }
 
     [Fact]
     public async Task 勤務実績に操作した人のユーザー名を記録する()
     {
+        var employeeId = await CreateEmployeeAsync("user");
         var request = new RegisterWorkActualRequest(
-            await CreateEmployeeAsync(), Date, [new WorkActualDetailInput(new TimeOnly(9, 0), new TimeOnly(12, 0))]);
-        var id = (await SendAsync<WorkActualCreated>("admin", HttpMethod.Post, "api/work-actuals", request))!.Id;
-        await SendAsync<object>("user", HttpMethod.Post, $"api/work-actuals/{id}/confirm", new ConfirmWorkActualRequest(1, "急な出勤"));
+            employeeId, Date, [new WorkActualDetailInput(new TimeOnly(9, 0), new TimeOnly(12, 0))]);
+        var id = (await SendAsync<WorkActualCreated>("user", HttpMethod.Post, "api/work-actuals", request))!.Id;
+        await SendAsync<object>("admin", HttpMethod.Post, $"api/work-actuals/{id}/confirm", new ConfirmWorkActualRequest(1, "急な出勤"));
 
         var view = await SendAsync<WorkActualDetailView>("user", HttpMethod.Get, $"api/work-actuals/{id}");
-        Assert.Equal(("admin", "user", "user"), (view!.CreateUser, view.UpdateUser, view.ConfirmedBy));
+        Assert.Equal(("user", "admin", "admin"), (view!.CreateUser, view.UpdateUser, view.ConfirmedBy));
     }
 
     [Fact]
@@ -65,25 +69,32 @@ public sealed class OperatorNameTest : IClassFixture<WebApplicationFactoryFixtur
 
         var scheduleId = await services.GetRequiredService<RegisterWorkScheduleHandler>().HandleAsync(
             new RegisterWorkScheduleCommand(
-                employeeId, Date, [new WorkScheduleDetailInput(new TimeOnly(9, 0), new TimeOnly(12, 0))], userName), ct);
+                employeeId, Date, [new WorkScheduleDetailInput(new TimeOnly(9, 0), new TimeOnly(12, 0))], userName, EmployeeScope.All), ct);
         await services.GetRequiredService<ConfirmWorkScheduleHandler>().HandleAsync(
             new ConfirmWorkScheduleCommand(scheduleId, 1, userName), ct);
         var actualId = await services.GetRequiredService<RegisterWorkActualHandler>().HandleAsync(
             new RegisterWorkActualCommand(
-                employeeId, Date, [new WorkActualDetailInput(new TimeOnly(9, 0), new TimeOnly(12, 0))], userName), ct);
+                employeeId, Date, [new WorkActualDetailInput(new TimeOnly(9, 0), new TimeOnly(12, 0))], userName, EmployeeScope.All), ct);
         await services.GetRequiredService<ConfirmWorkActualHandler>().HandleAsync(
             new ConfirmWorkActualCommand(actualId, 1, null, userName), ct);
 
-        var actual = await SendAsync<WorkActualDetailView>("user", HttpMethod.Get, $"api/work-actuals/{actualId}");
+        var actual = await SendAsync<WorkActualDetailView>("admin", HttpMethod.Get, $"api/work-actuals/{actualId}");
         Assert.Equal(userName, actual!.ConfirmedBy);
     }
 
-    private async Task<int> CreateEmployeeAsync()
+    private async Task<int> CreateEmployeeAsync(string? loginUserName = null)
     {
         await using var scope = _factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SampleContext>();
+        if (loginUserName is not null)
+        {
+            // ログインユーザーと結び付く従業員は 1 人だけ。ほかのテストが作った結び付きを外す
+            await db.Employees.Where(e => e.LoginUserName == loginUserName).ExecuteUpdateAsync(
+                s => s.SetProperty(e => e.LoginUserName, (string?)null), TestContext.Current.CancellationToken);
+        }
+
         var now = DateTime.Now;
-        var employee = new Employee { EmployeeName = "記録太郎", CreateAt = now, CreateUser = "test", UpdateAt = now, UpdateUser = "test" };
+        var employee = new Employee { EmployeeName = "記録太郎", LoginUserName = loginUserName, CreateAt = now, CreateUser = "test", UpdateAt = now, UpdateUser = "test" };
         db.Employees.Add(employee);
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         return employee.Id;

@@ -13,7 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspNetCoreSample.WebApi.Test.WorkScheduleTest;
 
 /// <summary>
-/// OP-WRK-001 登録の権限(ポリシー WorkSchedule.Register)の検査。
+/// 勤務予定の操作を呼べるロールの検査。本人以外の従業員を対象にできるかは EmployeeScopeTest で検査する。
 /// ポリシーとロールの対応は role_policies テーブルのデータ(admin / user のクライアントロール)で決まり、
 /// ロールを持たない Keycloak ユーザー(test)は 403 になる。
 /// </summary>
@@ -33,26 +33,24 @@ public sealed class WorkScheduleAuthorizationTest : IClassFixture<WebApplication
     public void Dispose() => _client.Dispose();
 
     [Fact]
-    public void 登録だけが専用ポリシーを要求する()
+    public void 登録と確定と確定解除が専用ポリシーを要求する()
     {
         var endpoints = _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .Where(e => e.RoutePattern.RawText?.StartsWith("/api/work-schedules", StringComparison.Ordinal) == true)
             .ToList();
-        Assert.NotEmpty(endpoints);
 
-        foreach (var endpoint in endpoints)
-        {
-            var policies = endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Select(a => a.Policy).Where(p => p is not null).ToList();
-            var name = endpoint.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName;
-            if (name == "WorkSchedules_Register")
-            {
-                Assert.Contains(WorkSchedulePolicies.Register, policies);
-            }
-            else
-            {
-                Assert.DoesNotContain(WorkSchedulePolicies.Register, policies);
-            }
-        }
+        var restricted = endpoints
+            .SelectMany(e => e.Metadata.GetOrderedMetadata<IAuthorizeData>().Where(a => a.Policy is not null)
+                .Select(a => (e.Metadata.GetMetadata<IEndpointNameMetadata>()!.EndpointName, a.Policy)))
+            .Order();
+
+        Assert.Equal(
+            [
+                ("WorkSchedules_Confirm", WorkSchedulePolicies.Confirm),
+                ("WorkSchedules_Register", WorkSchedulePolicies.Register),
+                ("WorkSchedules_Unconfirm", WorkSchedulePolicies.Unconfirm),
+            ],
+            restricted);
     }
 
     [Fact]
@@ -71,21 +69,39 @@ public sealed class WorkScheduleAuthorizationTest : IClassFixture<WebApplication
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
-    [Theory]
-    [InlineData("admin", "admin")]
-    [InlineData("user", "user")]
-    public async Task 登録のロールを持つユーザーは権限を通過して業務検証へ進む(string userName, string password)
+    [Fact]
+    public async Task 管理者の登録は権限を通過して業務検証へ進む()
     {
         // 存在しない従業員を指定し、権限を通過したことを業務エラー(WRK-E004)の 422 で確かめる
-        var response = await PostRegisterAsync(await GetTokenAsync(userName, password));
+        var response = await PostRegisterAsync(await GetTokenAsync("admin", "admin"));
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<WorkScheduleErrorResponse>(JsonOptions, TestContext.Current.CancellationToken);
         Assert.Equal("WRK-E004", Assert.Single(body!.Errors).Code);
     }
 
+    [Theory]
+    [InlineData("confirm", "user", HttpStatusCode.Forbidden)]
+    [InlineData("confirm", "test", HttpStatusCode.Forbidden)]
+    [InlineData("confirm", "admin", HttpStatusCode.NotFound)]
+    [InlineData("unconfirm", "user", HttpStatusCode.Forbidden)]
+    [InlineData("unconfirm", "test", HttpStatusCode.Forbidden)]
+    [InlineData("unconfirm", "admin", HttpStatusCode.NotFound)]
+    public async Task 確定と確定解除は管理者だけが呼べる(string action, string userName, HttpStatusCode expected)
+    {
+        // 存在しない予定を指定し、権限を通過したことを 404 で確かめる
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/work-schedules/{int.MaxValue}/{action}")
+        {
+            Content = JsonContent.Create(new WorkScheduleVersionRequest(1)),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await GetTokenAsync(userName, userName));
+        var response = await _client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, response.StatusCode);
+    }
+
     [Fact]
-    public async Task 登録以外の操作は認証だけで足りる()
+    public async Task 参照は認証だけで足りる()
     {
         // ロールを持たないユーザーでも、参照(OP-WRK-011)は認証されていれば呼べる
         using var request = new HttpRequestMessage(HttpMethod.Get, "api/work-schedules");

@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-4 p-4">
     <h1 class="text-xl font-bold">勤務予定</h1>
-    <ApiErrors :errors="errors" />
+    <ApiErrors :errors="errors.length > 0 ? errors : permissionErrors" />
     <UAlert v-if="conflict" role="alertdialog" color="warning" variant="subtle">
       <template #description>
         他のユーザーにより更新されています。再読込してください。
@@ -42,7 +42,7 @@
           v-if="view.status === WorkScheduleStatus.Confirmed"
           color="warning"
           variant="outline"
-          :disabled="busy"
+          :disabled="!can(WorkSchedulePolicies.Unconfirm) || busy"
           @click="unconfirm"
         >
           確定解除
@@ -65,6 +65,7 @@
   } from "~/composables/useWorkScheduleApi";
   import {
     WorkScheduleErrors,
+    WorkSchedulePolicies,
     WorkScheduleStatus,
   } from "~/constants/generated/WorkSchedule";
 
@@ -72,6 +73,7 @@
   definePageMeta({ middleware: "auth" });
 
   const api = useWorkScheduleApi();
+  const { can, permissionErrors } = usePermissions();
   const id = Number(useRoute().params.id);
   const view = ref<WorkScheduleDetailView>();
   const details = ref<WorkScheduleDetailInput[]>([]);
@@ -86,9 +88,13 @@
   const dirty = computed(
     () => JSON.stringify(details.value) !== savedDetails.value
   );
-  // 確定ボタン: 状態=下書き、かつ明細1件以上。未保存の変更があるときは保存を先に促す
+  // 確定ボタン: 確定できる役割があり、状態=下書き、かつ明細1件以上。未保存の変更があるときは保存を先に促す
   const canConfirm = computed(
-    () => isDraft.value && details.value.length > 0 && !dirty.value
+    () =>
+      can(WorkSchedulePolicies.Confirm) &&
+      isDraft.value &&
+      details.value.length > 0 &&
+      !dirty.value
   );
 
   onMounted(reload);

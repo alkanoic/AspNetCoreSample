@@ -213,6 +213,29 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
     }
 
     [Fact]
+    public async Task OP_WRK_102_理由を保存し_前後の空白は除き_空なら消す()
+    {
+        var id = await RegisterActualAsync(await CreateEmployeeAsync(), Date, ActualMorning);
+
+        await ChangeActualAsync(id, 1, " 急な出勤 ", ActualMorning);
+        Assert.Equal("急な出勤", (await LoadActualAsync(id)).Reason);
+
+        await ChangeActualAsync(id, 2, "  ", ActualMorning);
+        Assert.Null((await LoadActualAsync(id)).Reason);
+    }
+
+    [Fact]
+    public async Task OP_WRK_102_理由は200文字までで_超えるとWRK_E115()
+    {
+        var id = await RegisterActualAsync(await CreateEmployeeAsync(), Date, ActualMorning);
+        var longest = string.Concat(Enumerable.Repeat("😀", 200));
+
+        await ChangeActualAsync(id, 1, $" {longest} ", ActualMorning);
+        Assert.Equal(longest, (await LoadActualAsync(id)).Reason);
+        await AssertSingleErrorAsync("WRK-E115", () => ChangeActualAsync(id, 2, longest + "あ", ActualMorning));
+    }
+
+    [Fact]
     public async Task OP_WRK_102_確定済みはWRK_E110()
     {
         var id = await RegisterActualAsync(await CreateEmployeeAsync(), Date, ActualMorning);
@@ -451,17 +474,17 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         await using var db = NewContext();
         var query = new GetWorkActualQuery(db, new WorkActualDifferenceResolver(db));
 
-        var view = await query.ExecuteAsync(withSchedule, TestContext.Current.CancellationToken);
+        var view = await query.ExecuteAsync(withSchedule, Scope, TestContext.Current.CancellationToken);
         Assert.Equal("対比花子", view.EmployeeName);
         Assert.Equal(WorkActualDifferenceType.None, view.DifferenceType);
         Assert.Equal([ActualMorning.StartTime, ActualAfternoon.StartTime], view.Details.Select(d => d.StartTime));
         Assert.Equal([Morning.StartTime, Afternoon.StartTime], view.ScheduledDetails.Select(d => d.StartTime));
 
-        var unscheduled = await query.ExecuteAsync(withoutSchedule, TestContext.Current.CancellationToken);
+        var unscheduled = await query.ExecuteAsync(withoutSchedule, Scope, TestContext.Current.CancellationToken);
         Assert.Empty(unscheduled.ScheduledDetails);
 
         await Assert.ThrowsAsync<WorkActualNotFoundException>(
-            () => query.ExecuteAsync(int.MaxValue, TestContext.Current.CancellationToken));
+            () => query.ExecuteAsync(int.MaxValue, Scope, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -479,8 +502,8 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         await using var db = NewContext();
         var query = new GetWorkActualQuery(db, new WorkActualDifferenceResolver(db));
         var ct = TestContext.Current.CancellationToken;
-        Assert.Equal(WorkActualDifferenceType.Insufficient, (await query.ExecuteAsync(inProgress, ct)).DifferenceType);
-        Assert.Equal(WorkActualDifferenceType.Unscheduled, (await query.ExecuteAsync(confirmed, ct)).DifferenceType);
+        Assert.Equal(WorkActualDifferenceType.Insufficient, (await query.ExecuteAsync(inProgress, Scope, ct)).DifferenceType);
+        Assert.Equal(WorkActualDifferenceType.Unscheduled, (await query.ExecuteAsync(confirmed, Scope, ct)).DifferenceType);
     }
 
     [Fact]
@@ -527,6 +550,6 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
     private async Task<WorkActualListResult> ListAsync(WorkActualSearchCriteria criteria)
     {
         await using var db = NewContext();
-        return await new ListWorkActualsQuery(db).ExecuteAsync(criteria, TestContext.Current.CancellationToken);
+        return await new ListWorkActualsQuery(db).ExecuteAsync(criteria, Scope, TestContext.Current.CancellationToken);
     }
 }

@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using AspNetCoreSample.DataModel.Models;
 using AspNetCoreSample.WebApi;
 using AspNetCoreSample.WebApi.Endpoints;
+using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 using AspNetCoreSample.WebApi.Features.WorkActuals;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
 using AspNetCoreSample.WebApi.Hubs;
@@ -75,6 +76,8 @@ try
     builder.Services.AddValidatorsFromAssemblyContaining<TokenRequestValidator>();
 
     builder.Services.AddSingleton(TimeProvider.System);
+    builder.Services.AddScoped<EmployeeScopeResolver>();
+    builder.Services.AddScoped<EmployeeScopeGuard>();
     builder.Services.AddWorkSchedules();
     builder.Services.AddWorkActuals();
 

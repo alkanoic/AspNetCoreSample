@@ -26,19 +26,42 @@ public sealed class SpaTestFixture : IAsyncLifetime
         return new HttpClient(handler);
     }
 
-    /// <summary>画面のテストで使う従業員を DB に作り、採番した Id を返す。</summary>
-    public async Task<int> CreateEmployeeAsync(string name)
+    /// <summary>
+    /// 画面のテストで使う従業員を DB に作り、採番した Id を返す。loginUserName を渡すと、そのユーザーの本人にする。
+    /// ログインユーザーと結び付く従業員は 1 人だけのため、ほかのテストが作った結び付きは外す。
+    /// </summary>
+    public async Task<int> CreateEmployeeAsync(string name, string? loginUserName = null)
     {
         await using var connection = _webFactory.DbConnection;
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
-        command.CommandText = "INSERT INTO employee (employee_name, create_at, create_user, update_at, update_user) "
-            + "VALUES (@name, now(), 'spa-test', now(), 'spa-test') RETURNING id";
+        command.CommandText = "UPDATE employee SET login_user_name = NULL WHERE login_user_name = @loginUserName; "
+            + "INSERT INTO employee (employee_name, login_user_name, create_at, create_user, update_at, update_user) "
+            + "VALUES (@name, @loginUserName, now(), 'spa-test', now(), 'spa-test') RETURNING id";
         var parameter = command.CreateParameter();
         parameter.ParameterName = "name";
         parameter.Value = name;
         command.Parameters.Add(parameter);
+        var login = command.CreateParameter();
+        login.ParameterName = "loginUserName";
+        login.DbType = System.Data.DbType.String;
+        login.Value = (object?)loginUserName ?? DBNull.Value;
+        command.Parameters.Add(login);
         return Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>ログインユーザーと従業員の結び付きを外す。</summary>
+    public async Task UnlinkEmployeesAsync(string loginUserName)
+    {
+        await using var connection = _webFactory.DbConnection;
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE employee SET login_user_name = NULL WHERE login_user_name = @loginUserName";
+        var login = command.CreateParameter();
+        login.ParameterName = "loginUserName";
+        login.Value = loginUserName;
+        command.Parameters.Add(login);
+        await command.ExecuteNonQueryAsync();
     }
 
     /// <summary>firstDate から 1 日ずつ count 件の勤務予定(明細なし)を作る。最後の 1 件は確定、ほかは下書きにする。</summary>
@@ -58,6 +81,45 @@ public sealed class SpaTestFixture : IAsyncLifetime
         + $"FROM generate_series(0, {count - 1}) AS n",
         employeeId,
         count);
+
+    /// <summary>勤務実績(確定、明細なし)を 1 件作り、採番した Id を返す。</summary>
+    public async Task<int> CreateWorkActualAsync(int employeeId, DateOnly workDate)
+    {
+        await CreateWorkActualsAsync(employeeId, workDate, 1);
+        await using var connection = _webFactory.DbConnection;
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT id FROM work_actual WHERE employee_id = {employeeId}";
+        return Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>従業員の勤務実績の理由が、DB に保存されるまで待つ。</summary>
+    public async Task WaitForWorkActualReasonAsync(int employeeId, string reason)
+    {
+        for (var i = 0; i < 50; i++)
+        {
+            await using var connection = _webFactory.DbConnection;
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = $"SELECT reason FROM work_actual WHERE employee_id = {employeeId}";
+            if (await command.ExecuteScalarAsync() as string == reason)
+            {
+                return;
+            }
+
+            await Task.Delay(100);
+        }
+
+        Assert.Fail($"理由が保存されませんでした: {reason}");
+    }
+
+    /// <summary>従業員の勤務実績を確定にする。</summary>
+    public Task ConfirmWorkActualAsync(int employeeId) => ExecuteForEmployeeAsync(
+        "UPDATE work_actual SET status = 'Confirmed', confirmed_at = now(), confirmed_by = 'spa-test' WHERE employee_id = @employeeId", employeeId);
+
+    /// <summary>従業員の勤務予定を確定にする。</summary>
+    public Task ConfirmWorkScheduleAsync(int employeeId) => ExecuteForEmployeeAsync(
+        "UPDATE work_schedule SET status = 'Confirmed', confirmed_at = now(), confirmed_by = 'spa-test' WHERE employee_id = @employeeId", employeeId);
 
     /// <summary>従業員の勤務予定を参照する勤務実績(入力中)を作る。勤務予定が 1 件だけあること。</summary>
     public Task CreateWorkActualForScheduleAsync(int employeeId) => ExecuteForEmployeeAsync(

@@ -1,8 +1,10 @@
 <template>
   <div class="space-y-4 p-4">
     <h1 class="text-xl font-bold">勤務予定の一覧</h1>
-    <ApiErrors :errors="errors" />
-    <UButton to="/work-schedules/new">新規登録</UButton>
+    <ApiErrors :errors="errors.length > 0 ? errors : permissionErrors" />
+    <UButton to="/work-schedules/new" :disabled="!canRegister"
+      >新規登録</UButton
+    >
     <form class="flex flex-wrap items-end gap-2" @submit.prevent="search">
       <UFormField label="勤務日(から)" name="from">
         <UInput v-model="input.from" type="date" />
@@ -84,7 +86,10 @@
     type WorkScheduleList,
     type WorkScheduleSearchCondition,
   } from "~/composables/useWorkScheduleApi";
-  import { WorkScheduleStatus } from "~/constants/generated/WorkSchedule";
+  import {
+    WorkSchedulePolicies,
+    WorkScheduleStatus,
+  } from "~/constants/generated/WorkSchedule";
 
   // SCR-WRK-011 勤務予定の一覧画面
   definePageMeta({ middleware: "auth" });
@@ -101,6 +106,13 @@
   ];
 
   const api = useWorkScheduleApi();
+  const { can, hasTarget, permissionErrors } = usePermissions();
+  // 登録できる役割があり、登録できる従業員がいる
+  const canRegister = computed(
+    () =>
+      can(WorkSchedulePolicies.Register) &&
+      hasTarget(WorkSchedulePolicies.AllEmployees)
+  );
   const input = reactive<WorkScheduleSearchCondition>({
     from: "",
     to: "",

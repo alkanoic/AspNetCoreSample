@@ -9,4 +9,6 @@ import type { WorkActualDetailInput } from './workActualDetailInput.ts';
 export interface ChangeWorkActualRequest {
   rowVersion: number;
   details: WorkActualDetailInput[];
+  /** @nullable */
+  reason: string | null;
 }

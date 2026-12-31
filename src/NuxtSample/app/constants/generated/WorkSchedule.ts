@@ -29,3 +29,11 @@ export const WorkScheduleErrors = {
   UnconfirmBlockedByActual: "WRK-E014",
   NotConfirmed: "WRK-E015",
 } as const;
+
+/** AGG-WRK-001 の権限ポリシー名 */
+export const WorkSchedulePolicies = {
+  Register: "WorkSchedule.Register",
+  Confirm: "WorkSchedule.Confirm",
+  Unconfirm: "WorkSchedule.Unconfirm",
+  AllEmployees: "WorkSchedule.AllEmployees",
+} as const;

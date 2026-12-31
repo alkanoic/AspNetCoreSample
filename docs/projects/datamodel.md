@@ -100,6 +100,12 @@ Enum カラムの使用例を示すエンティティ。
 
 `Employee`、`WorkSchedule` / `WorkScheduleDetail`、`WorkActual` / `WorkActualDetail` は、勤務予定と勤務実績の機能で使うエンティティです。項目の意味は [設計書](../design/index.md) を参照してください。
 
+`Employee` の `LoginUserName` は、従業員と結び付ける Keycloak のユーザー名です。設定する画面はないため、データベースに直接書き込みます。設定しない従業員のデータは、管理者だけが操作できます。
+
+```sql
+UPDATE employee SET login_user_name = 'user' WHERE id = 1;
+```
+
 ## スキーマの変更
 
 EF Core のマイグレーションは使いません。ER から DDL を作り、データベースに反映してから、エンティティを生成します。

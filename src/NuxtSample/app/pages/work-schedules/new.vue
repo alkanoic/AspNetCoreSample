@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-4 p-4">
     <h1 class="text-xl font-bold">勤務予定の登録</h1>
-    <ApiErrors :errors="errors" />
+    <ApiErrors :errors="errors.length > 0 ? errors : permissionErrors" />
     <form class="space-y-4" @submit.prevent="submit">
       <UFormField label="従業員ID" name="employeeId" required>
         <UInput v-model="employeeId" type="number" min="1" required />
@@ -14,7 +14,9 @@
         <WorkScheduleDetailsEditor v-model="details" />
       </fieldset>
       <div class="flex gap-2">
-        <UButton type="submit" :disabled="submitting">登録</UButton>
+        <UButton type="submit" :disabled="!canRegister || submitting"
+          >登録</UButton
+        >
         <UButton to="/work-schedules" color="neutral" variant="outline">
           戻る
         </UButton>
@@ -28,11 +30,19 @@
     WorkScheduleDetailInput,
     WorkScheduleError,
   } from "~/composables/useWorkScheduleApi";
+  import { WorkSchedulePolicies } from "~/constants/generated/WorkSchedule";
 
   // SCR-WRK-010 勤務予定の登録画面(新規モード)
   definePageMeta({ middleware: "auth" });
 
   const api = useWorkScheduleApi();
+  const { can, hasTarget, permissionErrors } = usePermissions();
+  // 登録できる役割があり、登録できる従業員がいる
+  const canRegister = computed(
+    () =>
+      can(WorkSchedulePolicies.Register) &&
+      hasTarget(WorkSchedulePolicies.AllEmployees)
+  );
   const employeeId = ref("");
   const workDate = ref("");
   const details = ref<WorkScheduleDetailInput[]>([]);

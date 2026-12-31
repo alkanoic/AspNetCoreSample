@@ -1,4 +1,5 @@
 using AspNetCoreSample.DataModel.Models;
+using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -6,6 +7,7 @@ namespace AspNetCoreSample.WebApi.Features.WorkActuals;
 
 /// <summary>
 /// OP-WRK-111 一覧取得。勤務日降順・ページング。読み取り専用(AsNoTracking + 射影)。
+/// 範囲外の従業員はエラーにせず、結果に含めない。
 /// 入力中の差異区分は確定時に再判定するまで決まらないため、返さず、差異区分の条件の対象にもしない。
 /// </summary>
 public sealed class ListWorkActualsQuery
@@ -20,12 +22,19 @@ public sealed class ListWorkActualsQuery
     }
 
     public async Task<WorkActualListResult> ExecuteAsync(
-        WorkActualSearchCriteria criteria, CancellationToken cancellationToken)
+        WorkActualSearchCriteria criteria, EmployeeScope scope, CancellationToken cancellationToken)
     {
         var page = Math.Max(criteria.Page, 1);
         var pageSize = Math.Clamp(criteria.PageSize, 1, MaxPageSize);
 
         var query = _db.WorkActuals.AsNoTracking().AsQueryable();
+        if (!scope.IsAll)
+        {
+            // ユーザー名が分からないときに、結び付けていない従業員(null)と一致させない
+            var loginUserName = scope.LoginUserName;
+            query = query.Where(a => loginUserName != null && a.Employee.LoginUserName == loginUserName);
+        }
+
         if (criteria.From is { } from)
         {
             query = query.Where(a => a.WorkDate >= from);

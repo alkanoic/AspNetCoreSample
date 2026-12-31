@@ -1,4 +1,5 @@
 using AspNetCoreSample.DataModel.Models;
+using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
 
 using Microsoft.EntityFrameworkCore;
@@ -6,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AspNetCoreSample.WebApi.Features.WorkActuals;
 
 /// <summary>
-/// OP-WRK-110 詳細取得(予定との対比)。読み取り専用(AsNoTracking + 射影)。対象なしは NotFound。
+/// OP-WRK-110 詳細取得(予定との対比)。読み取り専用(AsNoTracking + 射影)。対象なしは NotFound、範囲外の従業員は EmployeeOutOfScope。
 /// 入力中の差異区分は、登録・変更の後に予定が確定されていることがあるため、現在の予定から判定し直す(DT-WRK-101)。
 /// </summary>
 public sealed class GetWorkActualQuery
@@ -20,7 +21,7 @@ public sealed class GetWorkActualQuery
         _resolver = resolver;
     }
 
-    public async Task<WorkActualDetailView> ExecuteAsync(int id, CancellationToken cancellationToken)
+    public async Task<WorkActualDetailView> ExecuteAsync(int id, EmployeeScope scope, CancellationToken cancellationToken)
     {
         var view = await _db.WorkActuals
             .AsNoTracking()
@@ -30,6 +31,7 @@ public sealed class GetWorkActualQuery
                 a.Id,
                 a.EmployeeId,
                 a.Employee.EmployeeName,
+                a.Employee.LoginUserName,
                 a.WorkDate,
                 a.Status,
                 a.DifferenceType,
@@ -48,6 +50,10 @@ public sealed class GetWorkActualQuery
             })
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new WorkActualNotFoundException(id);
+        if (!scope.Includes(view.LoginUserName))
+        {
+            throw new EmployeeOutOfScopeException();
+        }
 
         // 同一従業員・勤務日の確定済みの予定の時間帯。予定がなければ空
         var scheduled = await _db.WorkScheduleDetails

@@ -6,7 +6,12 @@ INSERT INTO policies(
     policy_name
 )VALUES
 ('WorkSchedule.Register'),
-('WorkActual.Unconfirm')
+('WorkSchedule.Confirm'),
+('WorkSchedule.Unconfirm'),
+('WorkSchedule.AllEmployees'),
+('WorkActual.Confirm'),
+('WorkActual.Unconfirm'),
+('WorkActual.AllEmployees')
 ;
 
 INSERT INTO role_policies(
@@ -14,5 +19,10 @@ INSERT INTO role_policies(
 )VALUES
 ('WorkSchedule.Register', 'admin'),
 ('WorkSchedule.Register', 'user'),
-('WorkActual.Unconfirm', 'admin')
+('WorkSchedule.Confirm', 'admin'),
+('WorkSchedule.Unconfirm', 'admin'),
+('WorkSchedule.AllEmployees', 'admin'),
+('WorkActual.Confirm', 'admin'),
+('WorkActual.Unconfirm', 'admin'),
+('WorkActual.AllEmployees', 'admin')
 ;

@@ -8,6 +8,7 @@
 export * from './changeWorkActualRequest.ts';
 export * from './changeWorkScheduleRequest.ts';
 export * from './confirmWorkActualRequest.ts';
+export * from './myPermissions.ts';
 export * from './registerWorkActualRequest.ts';
 export * from './registerWorkScheduleRequest.ts';
 export * from './unconfirmWorkActualRequest.ts';

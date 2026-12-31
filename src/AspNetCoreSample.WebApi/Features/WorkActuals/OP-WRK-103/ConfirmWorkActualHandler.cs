@@ -44,7 +44,7 @@ public sealed class ConfirmWorkActualHandler
         actual.Status = WorkActualStatus.Confirmed;
         actual.DifferenceType = difference.DifferenceType;
         actual.WorkScheduleId = difference.WorkScheduleId;
-        actual.Reason = string.IsNullOrWhiteSpace(command.Reason) ? null : command.Reason.Trim();
+        actual.Reason = WorkActualRules.NormalizeReason(command.Reason);
         actual.ConfirmedAt = now;
         actual.ConfirmedBy = command.UserName;
         actual.UpdateAt = now;

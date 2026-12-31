@@ -119,6 +119,12 @@ Authorization: Bearer <token>
 | POST | `/api/Keycloak/AddUserClientRoleMappings` | ユーザーにClient-Roleをアタッチする | 要（ポリシー `Admin`） |
 | DELETE | `/api/Keycloak/DeleteUserClientRoleMapping` | ユーザーからClient-Roleをデタッチする | 要（ポリシー `Admin`） |
 
+### Me
+
+| メソッド | パス | 概要 | 認証 |
+| -------- | ---- | ---- | ---- |
+| GET | `/api/me/permissions` | ログインユーザーの権限を取得する（画面のボタンの活性を決めるため） | 要 |
+
 ### WorkSchedules
 
 | メソッド | パス | 概要 | 認証 |
@@ -127,8 +133,8 @@ Authorization: Bearer <token>
 | POST | `/api/work-schedules` | OP-WRK-001 登録 | 要（ポリシー `WorkSchedule.Register`） |
 | GET | `/api/work-schedules/{id}` | OP-WRK-010 詳細取得 | 要 |
 | PUT | `/api/work-schedules/{id}` | OP-WRK-002 変更 | 要 |
-| POST | `/api/work-schedules/{id}/confirm` | OP-WRK-003 確定 | 要 |
-| POST | `/api/work-schedules/{id}/unconfirm` | OP-WRK-004 確定解除 | 要 |
+| POST | `/api/work-schedules/{id}/confirm` | OP-WRK-003 確定 | 要（ポリシー `WorkSchedule.Confirm`） |
+| POST | `/api/work-schedules/{id}/unconfirm` | OP-WRK-004 確定解除 | 要（ポリシー `WorkSchedule.Unconfirm`） |
 
 ### WorkActuals
 
@@ -138,7 +144,7 @@ Authorization: Bearer <token>
 | POST | `/api/work-actuals` | OP-WRK-101 登録 | 要 |
 | GET | `/api/work-actuals/{id}` | OP-WRK-110 詳細取得（予定との対比） | 要 |
 | PUT | `/api/work-actuals/{id}` | OP-WRK-102 変更 | 要 |
-| POST | `/api/work-actuals/{id}/confirm` | OP-WRK-103 確定 | 要 |
+| POST | `/api/work-actuals/{id}/confirm` | OP-WRK-103 確定 | 要（ポリシー `WorkActual.Confirm`） |
 | POST | `/api/work-actuals/{id}/unconfirm` | OP-WRK-104 確定解除 | 要（ポリシー `WorkActual.Unconfirm`） |
 
 <!-- api-list:end -->

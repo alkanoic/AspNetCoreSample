@@ -231,10 +231,12 @@ Left=2350
 Top=50
 Field="従業員Id","id","serial","NOT NULL",0,"","",$FFFFFFFF,""
 Field="従業員名","employee_name","varchar(100)","NOT NULL",,"","",$FFFFFFFF,""
+Field="ログインユーザー名","login_user_name","varchar(255)",,,"","",$FFFFFFFF,""
 Field="作成日時","create_at","timestamp","NOT NULL",,"","",$FFFFFFFF,""
 Field="作成ユーザー","create_user","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
 Field="更新日時","update_at","timestamp","NOT NULL",,"","",$FFFFFFFF,""
 Field="更新ユーザー","update_user","varchar(20)","NOT NULL",,"","",$FFFFFFFF,""
+Index=employee_uk1=1,login_user_name
 EffectMode=None
 Color=$000000
 BkColor=$FFFFFF

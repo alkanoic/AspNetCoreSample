@@ -4,7 +4,7 @@
 - エラー: 「コード | 識別子 | メッセージ」の表 → `<prefix>Errors.cs`
 - 状態: 「状態 | 識別子 | DB 保存値」の表 → `<prefix>Status.cs`
 - 値の集合: 「## 値の集合」の節の「### 識別子 名前」と「名前 | 識別子 | DB 保存値」の表 → `<prefix><識別子>.cs`
-- 権限: 「ポリシー | 識別子 | 対象操作 | ロール」の表 → `<prefix>Policies.cs` と、全塊をまとめた SQL 1 ファイル
+- 権限: 「ポリシー | 識別子 | 対象操作(または、全従業員を対象にできる操作) | ロール」の表 → `<prefix>Policies.cs` と、全塊をまとめた SQL 1 ファイル
 TypeScript は、画面設計書が操作を参照している塊だけを対象に、状態・値の集合・エラーコードを `<ts-dir>/<prefix>.ts` へ生成する。
 C# の生成先は `<code-root>/<code>/Shared/`、名前空間は `<root-namespace>.<code を . でつないだもの>`。
 """
@@ -118,7 +118,7 @@ def render_policies(aggregate: AggregateDoc, namespace: str, class_name: str, po
     ]
     for index, policy in enumerate(policies):
         lines += [
-            f"    /// <summary>{', '.join(policy.operations)} に必要なポリシー</summary>",
+            f"    /// <summary>{', '.join(policy.operations)} {'で、全従業員を対象にできるポリシー' if policy.all_employees else 'に必要なポリシー'}</summary>",
             f'    public const string {policy.identifier} = "{policy.name}";',
         ]
         if index != len(policies) - 1:
@@ -168,6 +168,9 @@ def render_typescript(aggregate: AggregateDoc, prefix: str) -> str:
     errors = parse_error_definitions(aggregate.text)
     if errors:
         lines += _render_ts_object(f"{prefix}Errors", f"{aggregate.id} のエラーコード", [(e.identifier, e.code) for e in errors])
+    policies = parse_policy_definitions(aggregate.text)
+    if policies:
+        lines += _render_ts_object(f"{prefix}Policies", f"{aggregate.id} の権限ポリシー名", [(p.identifier, p.name) for p in policies])
     return "\n".join(lines) + "\n"
 
 
