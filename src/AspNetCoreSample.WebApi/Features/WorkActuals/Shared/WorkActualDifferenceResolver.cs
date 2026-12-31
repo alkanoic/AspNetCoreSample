@@ -1,5 +1,6 @@
 using AspNetCoreSample.DataModel.Models;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
+using AspNetCoreSample.WebApi.Features.WorkTimes;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -12,7 +13,7 @@ namespace AspNetCoreSample.WebApi.Features.WorkActuals;
 public sealed class WorkActualDifferenceResolver
 {
     /// <summary>予定との差を差異とみなさない時間。</summary>
-    private static readonly TimeSpan Tolerance = TimeSpan.FromMinutes(5);
+    private const int ToleranceMinutes = 5;
 
     private readonly SampleContext _db;
 
@@ -33,7 +34,7 @@ public sealed class WorkActualDifferenceResolver
             .Select(s => new
             {
                 s.Id,
-                Details = s.WorkScheduleDetails.Select(d => new WorkActualDetailInput(d.StartTime, d.EndTime)).ToList(),
+                Details = s.WorkScheduleDetails.Select(d => new WorkActualDetailInput(new WorkTime(d.StartMinutes), new WorkTime(d.EndMinutes))).ToList(),
             })
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -52,7 +53,7 @@ public sealed class WorkActualDifferenceResolver
             {
                 a.EmployeeId,
                 a.WorkDate,
-                Details = a.WorkActualDetails.Select(d => new WorkActualDetailInput(d.StartTime, d.EndTime)).ToList(),
+                Details = a.WorkActualDetails.Select(d => new WorkActualDetailInput(new WorkTime(d.StartMinutes), new WorkTime(d.EndMinutes))).ToList(),
             })
             .SingleAsync(cancellationToken);
 
@@ -64,30 +65,27 @@ public sealed class WorkActualDifferenceResolver
         IReadOnlyList<WorkActualDetailInput> actual, IReadOnlyList<WorkActualDetailInput> scheduled)
     {
         var workedAsScheduled = Overlap(actual, scheduled);
-        if (Total(actual) - workedAsScheduled > Tolerance)
+        if (Total(actual) - workedAsScheduled > ToleranceMinutes)
         {
             return WorkActualDifferenceType.Over; // 予定の時間外に働いた分
         }
 
-        return Total(scheduled) - workedAsScheduled > Tolerance
+        return Total(scheduled) - workedAsScheduled > ToleranceMinutes
             ? WorkActualDifferenceType.Insufficient
             : WorkActualDifferenceType.None;
     }
 
-    private static TimeSpan Total(IReadOnlyList<WorkActualDetailInput> details) =>
-        details.Aggregate(TimeSpan.Zero, (sum, d) => sum + (d.EndTime - d.StartTime));
+    private static int Total(IReadOnlyList<WorkActualDetailInput> details) =>
+        details.Sum(d => d.EndTime.Minutes - d.StartTime.Minutes);
 
-    /// <summary>予定の時間の中で働いた時間の合計。</summary>
-    private static TimeSpan Overlap(
+    /// <summary>予定の時間の中で働いた分数の合計。</summary>
+    private static int Overlap(
         IReadOnlyList<WorkActualDetailInput> actual, IReadOnlyList<WorkActualDetailInput> scheduled) =>
         actual
-            .SelectMany(_ => scheduled, (a, s) => (Start: Later(a.StartTime, s.StartTime), End: Earlier(a.EndTime, s.EndTime)))
-            .Where(common => common.Start < common.End)
-            .Aggregate(TimeSpan.Zero, (sum, common) => sum + (common.End - common.Start));
-
-    private static TimeOnly Later(TimeOnly x, TimeOnly y) => x > y ? x : y;
-
-    private static TimeOnly Earlier(TimeOnly x, TimeOnly y) => x < y ? x : y;
+            .SelectMany(_ => scheduled, (a, s) =>
+                Math.Min(a.EndTime.Minutes, s.EndTime.Minutes) - Math.Max(a.StartTime.Minutes, s.StartTime.Minutes))
+            .Where(minutes => minutes > 0)
+            .Sum();
 }
 
 /// <summary>差異区分と、判定に使った確定済みの予定の ID(予定がなければ null)。</summary>

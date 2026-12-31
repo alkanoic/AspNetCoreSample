@@ -31,3 +31,4 @@ export * from './workScheduleListItem.ts';
 export * from './workScheduleListResult.ts';
 export * from './workSchedulesListParams.ts';
 export * from './workScheduleVersionRequest.ts';
+export * from './workTime.ts';

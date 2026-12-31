@@ -19,14 +19,14 @@ public partial class WorkScheduleDetail
     public int WorkScheduleId { get; set; }
 
     /// <summary>
-    /// 開始時刻
+    /// 勤務日の0時から開始までの分数
     /// </summary>
-    public TimeOnly StartTime { get; set; }
+    public int StartMinutes { get; set; }
 
     /// <summary>
-    /// 終了時刻
+    /// 勤務日の0時から終了までの分数
     /// </summary>
-    public TimeOnly EndTime { get; set; }
+    public int EndMinutes { get; set; }
 
     /// <summary>
     /// 作成日時

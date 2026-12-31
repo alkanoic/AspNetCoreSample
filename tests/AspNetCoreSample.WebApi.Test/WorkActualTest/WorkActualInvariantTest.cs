@@ -1,5 +1,6 @@
 using AspNetCoreSample.WebApi.Features.WorkActuals;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
+using AspNetCoreSample.WebApi.Features.WorkTimes;
 using AspNetCoreSample.WebApi.Test.WorkScheduleTest;
 
 using FluentValidation;
@@ -113,6 +114,44 @@ public sealed class WorkActualInvariantTest : WorkActualTestBase, IClassFixture<
         await AssertReferencedScheduleIsConfirmedAsync(employeeId, operationName);
     }
 
+    // INV-WRK-003: 同じ従業員の予定の時間帯は、別の日の予定の時間帯とも重ならない
+    // INV-WRK-004: 同じ従業員の実績の時間帯は、別の日の実績の時間帯とも重ならない
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task 隣り合う日の登録や変更が同時に走っても時間帯は重ならない(bool isActual, bool isChange)
+    {
+        var employeeId = await CreateEmployeeAsync();
+        var nextDay = Date.AddDays(1);
+        var id = isChange
+            ? await (isActual ? RegisterActualAsync(employeeId, Date, ActualMorning) : RegisterAsync(employeeId, Date, Morning))
+            : 0;
+        var gateSql = (isChange ? "UPDATE " : "INSERT INTO ") + (isActual ? "work_actual " : "work_schedule ");
+
+        // 1 日目の 29:00 までの勤務を保存する直前に、2 日目の 4:00 からの勤務を登録する
+        await RunInterleavedAsync(
+            gateSql,
+            () => (isActual, isChange) switch
+            {
+                (false, false) => RegisterAsync(employeeId, Date, Night),
+                (false, true) => ChangeAsync(id, 1, Night),
+                (true, false) => RegisterActualAsync(employeeId, Date, ActualNight),
+                (true, true) => ChangeActualAsync(id, 1, ActualNight),
+            },
+            () => isActual
+                ? RegisterActualAsync(employeeId, nextDay, new WorkActualDetailInput(WorkTime.At(4, 0), WorkTime.At(12, 0)))
+                : RegisterAsync(employeeId, nextDay, new WorkScheduleDetailInput(WorkTime.At(4, 0), WorkTime.At(12, 0))));
+
+        await using var db = NewContext();
+        var ct = TestContext.Current.CancellationToken;
+        var days = isActual
+            ? await db.WorkActuals.Where(a => a.EmployeeId == employeeId).Select(a => a.WorkDate).ToListAsync(ct)
+            : await db.WorkSchedules.Where(s => s.EmployeeId == employeeId).Select(s => s.WorkDate).ToListAsync(ct);
+        Assert.Equal([Date], days); // 後から来た 2 日目の登録は、待ってから重なりのエラーになる
+    }
+
     /// <summary>確定済みの予定を用意する。変更と確定の対象になる実績は、予定の確定より前に(予定外で)登録しておく。</summary>
     private async Task<(Operation Operation, int EmployeeId)> PrepareAsync(string operationName)
     {
@@ -184,8 +223,8 @@ public sealed class WorkActualInvariantTest : WorkActualTestBase, IClassFixture<
             .Select(s => new { s.Id, s.RowVersion }).SingleOrDefaultAsync(ct);
         var actual = await db.WorkActuals.Where(a => a.EmployeeId == employeeId)
             .Select(a => new { a.Id, a.RowVersion }).SingleOrDefaultAsync(ct);
-        var scheduleDetails = details.Select(d => new WorkScheduleDetailInput(new TimeOnly(d.Start, 0), new TimeOnly(d.End, 0))).ToArray();
-        var actualDetails = details.Select(d => new WorkActualDetailInput(new TimeOnly(d.Start, 0), new TimeOnly(d.End, 0))).ToArray();
+        var scheduleDetails = details.Select(d => new WorkScheduleDetailInput(WorkTime.At(d.Start, 0), WorkTime.At(d.End, 0))).ToArray();
+        var actualDetails = details.Select(d => new WorkActualDetailInput(WorkTime.At(d.Start, 0), WorkTime.At(d.End, 0))).ToArray();
 
         // 対象がまだないときは存在しない ID で呼び、NotFound になることも確かめる
         await (operation switch
@@ -221,8 +260,8 @@ public sealed class WorkActualInvariantTest : WorkActualTestBase, IClassFixture<
             .SingleOrDefaultAsync(s => s.EmployeeId == employeeId && s.Status == WorkScheduleStatus.Confirmed, ct);
 
         // 実装の判定を使うと同じ誤りを見逃すため、DT-WRK-101 をここで書き直して比べる(候補の時刻は 1 時間単位のため、5 分までの許容は結果に影響しない)
-        var worked = actual.WorkActualDetails.SelectMany(d => Hours(d.StartTime, d.EndTime)).ToHashSet();
-        var planned = schedule?.WorkScheduleDetails.SelectMany(d => Hours(d.StartTime, d.EndTime)).ToHashSet();
+        var worked = actual.WorkActualDetails.SelectMany(d => Hours(d.StartMinutes, d.EndMinutes)).ToHashSet();
+        var planned = schedule?.WorkScheduleDetails.SelectMany(d => Hours(d.StartMinutes, d.EndMinutes)).ToHashSet();
         var expected = planned switch
         {
             null => WorkActualDifferenceType.Unscheduled,
@@ -235,6 +274,6 @@ public sealed class WorkActualInvariantTest : WorkActualTestBase, IClassFixture<
             $"INV-WRK-002: 期待 {expected}/{schedule?.Id}、実際 {actual.DifferenceType}/{actual.WorkScheduleId}\n{context}");
     }
 
-    private static IEnumerable<int> Hours(TimeOnly start, TimeOnly end) =>
-        Enumerable.Range(start.Hour, end.Hour - start.Hour);
+    private static IEnumerable<int> Hours(int startMinutes, int endMinutes) =>
+        Enumerable.Range(startMinutes / 60, (endMinutes - startMinutes) / 60);
 }

@@ -26,9 +26,18 @@ public sealed class WorkScheduleLock
     /// </summary>
     public async Task<IDbContextTransaction> BeginSharedAsync(int employeeId, DateOnly workDate, CancellationToken cancellationToken)
     {
-        return await BeginAsync(
-            _db.WorkSchedules.FromSql($"SELECT * FROM work_schedule WHERE employee_id = {employeeId} AND work_date = {workDate} FOR SHARE"),
-            cancellationToken);
+        return await BeginAsync(SharedRows(employeeId, workDate), cancellationToken);
+    }
+
+    /// <summary>すでに開始したトランザクションの中で、<see cref="BeginSharedAsync"/> と同じロックを取る。</summary>
+    public async Task AcquireSharedAsync(int employeeId, DateOnly workDate, CancellationToken cancellationToken)
+    {
+        if (_db.Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("トランザクションを開始してから呼び出してください。");
+        }
+
+        await SharedRows(employeeId, workDate).AsNoTracking().ToListAsync(cancellationToken);
     }
 
     /// <summary>参照されていないことを確かめてから予定を更新する側(確定解除)のロック。</summary>
@@ -38,6 +47,9 @@ public sealed class WorkScheduleLock
             _db.WorkSchedules.FromSql($"SELECT * FROM work_schedule WHERE id = {id} FOR UPDATE"),
             cancellationToken);
     }
+
+    private IQueryable<WorkSchedule> SharedRows(int employeeId, DateOnly workDate) =>
+        _db.WorkSchedules.FromSql($"SELECT * FROM work_schedule WHERE employee_id = {employeeId} AND work_date = {workDate} FOR SHARE");
 
     private async Task<IDbContextTransaction> BeginAsync(IQueryable<WorkSchedule> lockedRows, CancellationToken cancellationToken)
     {

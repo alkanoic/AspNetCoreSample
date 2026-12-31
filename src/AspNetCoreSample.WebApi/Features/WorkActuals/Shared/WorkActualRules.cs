@@ -1,4 +1,9 @@
+using AspNetCoreSample.DataModel.Models;
+using AspNetCoreSample.WebApi.Features.WorkTimes;
+
 using FluentValidation;
+
+using Microsoft.EntityFrameworkCore;
 
 namespace AspNetCoreSample.WebApi.Features.WorkActuals;
 
@@ -22,12 +27,42 @@ public static class WorkActualRules
             .WithErrorCode(WorkActualErrors.StartMustBeBeforeEnd)
             .WithMessage(WorkActualErrors.StartMustBeBeforeEndMessage);
 
+    /// <summary>「終了が 29:00 以前」(WRK-E105)。明細ごとに判定する。</summary>
+    public static IRuleBuilderOptions<T, WorkActualDetailInput> MustEndByLatest<T>(
+        this IRuleBuilder<T, WorkActualDetailInput> rule) =>
+        rule.Must(d => d.EndTime <= WorkTime.Latest)
+            .WithErrorCode(WorkActualErrors.EndTooLate)
+            .WithMessage(WorkActualErrors.EndTooLateMessage);
+
     /// <summary>「明細重複」(WRK-E103)。終了=開始の隣接は重複とみなさない。</summary>
     public static IRuleBuilderOptions<T, IReadOnlyList<WorkActualDetailInput>> MustNotOverlap<T>(
         this IRuleBuilder<T, IReadOnlyList<WorkActualDetailInput>> rule) =>
         rule.Must(details => !HasOverlap(details))
             .WithErrorCode(WorkActualErrors.OverlappedDetails)
             .WithMessage(WorkActualErrors.OverlappedDetailsMessage);
+
+    /// <summary>
+    /// 「前後の日の実績と重なる」(WRK-E106)。状態にかかわらず、前の日と次の日の実績の明細と比べる。
+    /// 同時に登録・変更された実績とも重ならないよう、<see cref="EmployeeWorkLock"/> でロックしてから呼ぶ(INV-WRK-004)。
+    /// </summary>
+    public static async Task<bool> OverlapsAdjacentDaysAsync(
+        SampleContext db,
+        int employeeId,
+        DateOnly workDate,
+        IReadOnlyList<WorkActualDetailInput> details,
+        CancellationToken cancellationToken)
+    {
+        var (firstDay, lastDay) = WorkTimeRange.AdjacentDays(workDate);
+        var adjacent = await db.WorkActualDetails
+            .AsNoTracking()
+            .Where(d => d.WorkActual.EmployeeId == employeeId
+                && d.WorkActual.WorkDate >= firstDay
+                && d.WorkActual.WorkDate <= lastDay
+                && d.WorkActual.WorkDate != workDate)
+            .Select(d => new WorkTimeRange(d.WorkActual.WorkDate, d.StartMinutes, d.EndMinutes))
+            .ToListAsync(cancellationToken);
+        return adjacent.Any(a => details.Any(d => a.Overlaps(workDate, d.StartTime, d.EndTime)));
+    }
 
     public static bool HasOverlap(IReadOnlyList<WorkActualDetailInput> details)
     {

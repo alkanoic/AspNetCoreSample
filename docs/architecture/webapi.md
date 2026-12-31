@@ -94,6 +94,7 @@ internal static async Task<Results<Ok<TokenResponse>, BadRequest<WebApiFailRespo
 - 検証は FluentValidation で行う。`IValidator<T>` を引数で受け取り、`ValidateAsync` を呼ぶ。
 - 検証エラーは `new WebApiFailResponse(validationResult)` を 400 で返す。
 - 検証クラスは `AddValidatorsFromAssemblyContaining` で一括登録されるため、`Program.cs` への個別登録は不要である。
+- 勤務の時刻は `WorkTime` で受け渡す。JSON では `HH:mm` の文字列で、翌日の時刻は 24 時を超えて書く（翌 5:00 は `29:00`）。秒は書けない。データベースには、勤務日の 0:00 からの分数で保存する。
 
 ## 6. 例外処理
 
@@ -113,6 +114,7 @@ internal static async Task<Results<Ok<TokenResponse>, BadRequest<WebApiFailRespo
 | 排他エラー（楽観排他の不一致。`WRK-E011`・`WRK-E111`） | 409（業務エラーコードとメッセージ） |
 | 上記以外の業務エラー | 422（業務エラーコードとメッセージ） |
 
+- 本文の形式の誤り（例: 勤務の時刻が `HH:mm` でない）は、業務エラーではなく 400 になる。画面が送る前に確かめる。
 - 例外のメッセージを応答に含めない。内部情報を漏らさないためである。
 - 想定外の例外は `LogError`、想定内の入力不正は `LogWarning` で記録する。
 

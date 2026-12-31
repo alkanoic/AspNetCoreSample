@@ -6,6 +6,7 @@ using AspNetCoreSample.DataModel.Models;
 using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 using AspNetCoreSample.WebApi.Features.WorkActuals;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
+using AspNetCoreSample.WebApi.Features.WorkTimes;
 using AspNetCoreSample.WebApi.Services.Keycloak.Token;
 
 using Microsoft.EntityFrameworkCore;
@@ -37,7 +38,7 @@ public sealed class OperatorNameTest : IClassFixture<WebApplicationFactoryFixtur
     {
         var employeeId = await CreateEmployeeAsync("user");
         var request = new RegisterWorkScheduleRequest(
-            employeeId, Date, [new WorkScheduleDetailInput(new TimeOnly(9, 0), new TimeOnly(12, 0))]);
+            employeeId, Date, [new WorkScheduleDetailInput(WorkTime.At(9, 0), WorkTime.At(12, 0))]);
         var id = (await SendAsync<WorkScheduleCreated>("user", HttpMethod.Post, "api/work-schedules", request))!.Id;
         await SendAsync<object>("admin", HttpMethod.Post, $"api/work-schedules/{id}/confirm", new WorkScheduleVersionRequest(1));
 
@@ -50,7 +51,7 @@ public sealed class OperatorNameTest : IClassFixture<WebApplicationFactoryFixtur
     {
         var employeeId = await CreateEmployeeAsync("user");
         var request = new RegisterWorkActualRequest(
-            employeeId, Date, [new WorkActualDetailInput(new TimeOnly(9, 0), new TimeOnly(12, 0))]);
+            employeeId, Date, [new WorkActualDetailInput(WorkTime.At(9, 0), WorkTime.At(12, 0))]);
         var id = (await SendAsync<WorkActualCreated>("user", HttpMethod.Post, "api/work-actuals", request))!.Id;
         await SendAsync<object>("admin", HttpMethod.Post, $"api/work-actuals/{id}/confirm", new ConfirmWorkActualRequest(1, "急な出勤"));
 
@@ -69,12 +70,12 @@ public sealed class OperatorNameTest : IClassFixture<WebApplicationFactoryFixtur
 
         var scheduleId = await services.GetRequiredService<RegisterWorkScheduleHandler>().HandleAsync(
             new RegisterWorkScheduleCommand(
-                employeeId, Date, [new WorkScheduleDetailInput(new TimeOnly(9, 0), new TimeOnly(12, 0))], userName, EmployeeScope.All), ct);
+                employeeId, Date, [new WorkScheduleDetailInput(WorkTime.At(9, 0), WorkTime.At(12, 0))], userName, EmployeeScope.All), ct);
         await services.GetRequiredService<ConfirmWorkScheduleHandler>().HandleAsync(
             new ConfirmWorkScheduleCommand(scheduleId, 1, userName), ct);
         var actualId = await services.GetRequiredService<RegisterWorkActualHandler>().HandleAsync(
             new RegisterWorkActualCommand(
-                employeeId, Date, [new WorkActualDetailInput(new TimeOnly(9, 0), new TimeOnly(12, 0))], userName, EmployeeScope.All), ct);
+                employeeId, Date, [new WorkActualDetailInput(WorkTime.At(9, 0), WorkTime.At(12, 0))], userName, EmployeeScope.All), ct);
         await services.GetRequiredService<ConfirmWorkActualHandler>().HandleAsync(
             new ConfirmWorkActualCommand(actualId, 1, null, userName), ct);
 

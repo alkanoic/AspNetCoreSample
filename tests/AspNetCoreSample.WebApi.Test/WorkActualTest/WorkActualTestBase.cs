@@ -2,6 +2,7 @@ using AspNetCoreSample.DataModel.Models;
 using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 using AspNetCoreSample.WebApi.Features.WorkActuals;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
+using AspNetCoreSample.WebApi.Features.WorkTimes;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -14,8 +15,10 @@ namespace AspNetCoreSample.WebApi.Test.WorkActualTest;
 /// </summary>
 public abstract class WorkActualTestBase : WorkScheduleTest.WorkScheduleTestBase
 {
-    protected static readonly WorkActualDetailInput ActualMorning = new(new TimeOnly(9, 0), new TimeOnly(12, 0));
-    protected static readonly WorkActualDetailInput ActualAfternoon = new(new TimeOnly(13, 0), new TimeOnly(18, 0));
+    protected static readonly WorkActualDetailInput ActualMorning = new(WorkTime.At(9, 0), WorkTime.At(12, 0));
+    protected static readonly WorkActualDetailInput ActualAfternoon = new(WorkTime.At(13, 0), WorkTime.At(18, 0));
+
+    protected static readonly WorkActualDetailInput ActualNight = new(WorkTime.At(22, 0), WorkTime.At(29, 0));
 
     protected WorkActualTestBase(DbFixture fixture)
         : base(fixture)
@@ -35,7 +38,7 @@ public abstract class WorkActualTestBase : WorkScheduleTest.WorkScheduleTestBase
         await using var db = NewContext();
         var handler = new RegisterWorkActualHandler(
             new EmployeeScopeGuard(db), new RegisterWorkActualValidator(db), new WorkActualDifferenceResolver(db), new WorkActualSaver(db),
-            new WorkScheduleLock(db), TimeProvider.System);
+            new WorkScheduleLock(db), new EmployeeWorkLock(db), TimeProvider.System);
         return await handler.HandleAsync(
             new RegisterWorkActualCommand(employeeId, date, details, User, Scope), TestContext.Current.CancellationToken);
     }
@@ -48,7 +51,7 @@ public abstract class WorkActualTestBase : WorkScheduleTest.WorkScheduleTestBase
         await using var db = NewContext();
         var handler = new ChangeWorkActualHandler(
             new EmployeeScopeGuard(db), new ChangeWorkActualValidator(db), new WorkActualLoader(db), new WorkActualDifferenceResolver(db),
-            new WorkActualSaver(db), new WorkScheduleLock(db), TimeProvider.System);
+            new WorkActualSaver(db), new WorkScheduleLock(db), new EmployeeWorkLock(db), TimeProvider.System);
         await handler.HandleAsync(
             new ChangeWorkActualCommand(id, rowVersion, details, reason, User, Scope), TestContext.Current.CancellationToken);
     }

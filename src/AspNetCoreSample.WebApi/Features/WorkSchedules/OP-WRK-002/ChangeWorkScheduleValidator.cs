@@ -25,6 +25,21 @@ public sealed class ChangeWorkScheduleValidator : AbstractValidator<ChangeWorkSc
             .WithMessage(WorkScheduleErrors.AlreadyConfirmedCannotChangeMessage);
 
         RuleForEach(x => x.Details).MustStartBeforeEnd();
+        RuleForEach(x => x.Details).MustEndByLatest();
         RuleFor(x => x.Details).MustNotOverlap();
+
+        // 前後の日の予定と重なる (WRK-E006)。従業員と勤務日は変更できないため、保存済みの値を使う
+        RuleFor(x => x)
+            .MustAsync(async (c, ct) =>
+            {
+                var saved = await db.WorkSchedules
+                    .Where(x => x.Id == c.Id)
+                    .Select(x => new { x.EmployeeId, x.WorkDate })
+                    .SingleAsync(ct);
+                return !await WorkScheduleRules.OverlapsAdjacentDaysAsync(db, saved.EmployeeId, saved.WorkDate, c.Details, ct);
+            })
+            .WithName(nameof(ChangeWorkScheduleCommand.Details))
+            .WithErrorCode(WorkScheduleErrors.OverlappedAdjacentDay)
+            .WithMessage(WorkScheduleErrors.OverlappedAdjacentDayMessage);
     }
 }

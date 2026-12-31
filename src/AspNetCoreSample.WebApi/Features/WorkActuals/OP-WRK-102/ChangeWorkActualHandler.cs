@@ -1,6 +1,7 @@
 using AspNetCoreSample.DataModel.Models;
 using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
+using AspNetCoreSample.WebApi.Features.WorkTimes;
 
 using FluentValidation;
 
@@ -17,6 +18,7 @@ public sealed class ChangeWorkActualHandler
     private readonly WorkActualDifferenceResolver _resolver;
     private readonly WorkActualSaver _saver;
     private readonly WorkScheduleLock _lock;
+    private readonly EmployeeWorkLock _employeeLock;
     private readonly TimeProvider _timeProvider;
 
     public ChangeWorkActualHandler(
@@ -26,6 +28,7 @@ public sealed class ChangeWorkActualHandler
         WorkActualDifferenceResolver resolver,
         WorkActualSaver saver,
         WorkScheduleLock scheduleLock,
+        EmployeeWorkLock employeeLock,
         TimeProvider timeProvider)
     {
         _scopeGuard = scopeGuard;
@@ -34,6 +37,7 @@ public sealed class ChangeWorkActualHandler
         _resolver = resolver;
         _saver = saver;
         _lock = scheduleLock;
+        _employeeLock = employeeLock;
         _timeProvider = timeProvider;
     }
 
@@ -41,9 +45,12 @@ public sealed class ChangeWorkActualHandler
     {
         var actual = await _loader.LoadAsync(command.Id, cancellationToken);
         await _scopeGuard.EnsureAsync(command.Scope, actual.EmployeeId, cancellationToken);
+
+        // 前後の日との重なりを確認してから保存するまでの間に、ほかの日が登録・変更されないようにする(INV-WRK-004)
+        await using var transaction = await _employeeLock.BeginAsync(actual.EmployeeId, cancellationToken);
         await _validator.ValidateAndThrowAsync(command, cancellationToken);
 
-        await using var transaction = await _lock.BeginSharedAsync(actual.EmployeeId, actual.WorkDate, cancellationToken);
+        await _lock.AcquireSharedAsync(actual.EmployeeId, actual.WorkDate, cancellationToken);
         var difference = await _resolver.ResolveAsync(actual.EmployeeId, actual.WorkDate, command.Details, cancellationToken);
         var now = _timeProvider.GetLocalNow().DateTime;
         actual.DifferenceType = difference.DifferenceType;
@@ -54,8 +61,8 @@ public sealed class ChangeWorkActualHandler
         var newDetails = command.Details.Select(d => new WorkActualDetail
         {
             WorkActualId = actual.Id,
-            StartTime = d.StartTime,
-            EndTime = d.EndTime,
+            StartMinutes = d.StartTime.Minutes,
+            EndMinutes = d.EndTime.Minutes,
             CreateAt = now,
             CreateUser = command.UserName,
             UpdateAt = now,

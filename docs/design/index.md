@@ -65,9 +65,7 @@ related:
 ## 未確定事項の一覧
 
 <!-- docsync:open-items:begin -->
-| ID | 内容 | 影響する操作 | 設計書 |
-|---|---|---|---|
-| OPEN-WRK-003 | 日をまたぐ勤務(例: 22:00〜翌 6:00)を登録できるようにするか。今は、予定も実績も、1 日の中で終わる時間帯だけを登録できる | OP-WRK-001, OP-WRK-002, OP-WRK-101, OP-WRK-102 | [AGG-WRK-001](ssot/aggregates/AGG-WRK-001_勤務予定.md) |
+未確定事項はありません。
 <!-- docsync:open-items:end -->
 
 (上記は `docsync expand` が各設計書の表から自動生成する。手編集禁止)

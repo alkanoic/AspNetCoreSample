@@ -1,6 +1,7 @@
 using AspNetCoreSample.DataModel.Models;
 using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
+using AspNetCoreSample.WebApi.Features.WorkTimes;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -14,8 +15,10 @@ public abstract class WorkScheduleTestBase
     protected const string User = "tester";
 
     protected static readonly DateOnly Date = new(2026, 4, 1);
-    protected static readonly WorkScheduleDetailInput Morning = new(new TimeOnly(9, 0), new TimeOnly(12, 0));
-    protected static readonly WorkScheduleDetailInput Afternoon = new(new TimeOnly(13, 0), new TimeOnly(18, 0));
+    protected static readonly WorkScheduleDetailInput Morning = new(WorkTime.At(9, 0), WorkTime.At(12, 0));
+    protected static readonly WorkScheduleDetailInput Afternoon = new(WorkTime.At(13, 0), WorkTime.At(18, 0));
+
+    protected static readonly WorkScheduleDetailInput Night = new(WorkTime.At(22, 0), WorkTime.At(29, 0));
 
     private readonly DbFixture _fixture;
 
@@ -63,7 +66,7 @@ public abstract class WorkScheduleTestBase
     {
         await using var db = NewContext();
         var handler = new RegisterWorkScheduleHandler(
-            new EmployeeScopeGuard(db), new RegisterWorkScheduleValidator(db), new WorkScheduleSaver(db), TimeProvider.System);
+            new EmployeeScopeGuard(db), new RegisterWorkScheduleValidator(db), new WorkScheduleSaver(db), new EmployeeWorkLock(db), TimeProvider.System);
         return await handler.HandleAsync(
             new RegisterWorkScheduleCommand(employeeId, date, details, User, Scope), TestContext.Current.CancellationToken);
     }
@@ -96,7 +99,8 @@ public abstract class WorkScheduleTestBase
     {
         await using var db = NewContext();
         var handler = new ChangeWorkScheduleHandler(
-            new EmployeeScopeGuard(db), new ChangeWorkScheduleValidator(db), new WorkScheduleLoader(db), new WorkScheduleSaver(db), TimeProvider.System);
+            new EmployeeScopeGuard(db), new ChangeWorkScheduleValidator(db), new WorkScheduleLoader(db), new WorkScheduleSaver(db),
+            new EmployeeWorkLock(db), TimeProvider.System);
         await handler.HandleAsync(
             new ChangeWorkScheduleCommand(id, rowVersion, details, User, Scope), TestContext.Current.CancellationToken);
     }

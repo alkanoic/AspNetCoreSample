@@ -40,6 +40,8 @@ export const WorkActualErrors = {
   DuplicatedActual: "WRK-E102",
   OverlappedDetails: "WRK-E103",
   EmployeeNotFound: "WRK-E104",
+  EndTooLate: "WRK-E105",
+  OverlappedAdjacentDay: "WRK-E106",
   AlreadyConfirmedCannotChange: "WRK-E110",
   ConcurrencyConflict: "WRK-E111",
   ConfirmRequiresDetail: "WRK-E112",

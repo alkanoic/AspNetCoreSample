@@ -1,6 +1,7 @@
 using AspNetCoreSample.DataModel.Models;
 using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
+using AspNetCoreSample.WebApi.Features.WorkTimes;
 
 using FluentValidation;
 
@@ -17,6 +18,7 @@ public sealed class RegisterWorkActualHandler
     private readonly WorkActualDifferenceResolver _resolver;
     private readonly WorkActualSaver _saver;
     private readonly WorkScheduleLock _lock;
+    private readonly EmployeeWorkLock _employeeLock;
     private readonly TimeProvider _timeProvider;
 
     public RegisterWorkActualHandler(
@@ -25,6 +27,7 @@ public sealed class RegisterWorkActualHandler
         WorkActualDifferenceResolver resolver,
         WorkActualSaver saver,
         WorkScheduleLock scheduleLock,
+        EmployeeWorkLock employeeLock,
         TimeProvider timeProvider)
     {
         _scopeGuard = scopeGuard;
@@ -32,15 +35,19 @@ public sealed class RegisterWorkActualHandler
         _resolver = resolver;
         _saver = saver;
         _lock = scheduleLock;
+        _employeeLock = employeeLock;
         _timeProvider = timeProvider;
     }
 
     public async Task<int> HandleAsync(RegisterWorkActualCommand command, CancellationToken cancellationToken)
     {
         await _scopeGuard.EnsureAsync(command.Scope, command.EmployeeId, cancellationToken);
+
+        // 前後の日との重なりを確認してから保存するまでの間に、ほかの日が登録・変更されないようにする(INV-WRK-004)
+        await using var transaction = await _employeeLock.BeginAsync(command.EmployeeId, cancellationToken);
         await _validator.ValidateAndThrowAsync(command, cancellationToken);
 
-        await using var transaction = await _lock.BeginSharedAsync(command.EmployeeId, command.WorkDate, cancellationToken);
+        await _lock.AcquireSharedAsync(command.EmployeeId, command.WorkDate, cancellationToken);
         var difference = await _resolver.ResolveAsync(command.EmployeeId, command.WorkDate, command.Details, cancellationToken);
         var now = _timeProvider.GetLocalNow().DateTime;
         var actual = new WorkActual
@@ -57,8 +64,8 @@ public sealed class RegisterWorkActualHandler
             UpdateUser = command.UserName,
             WorkActualDetails = command.Details.Select(d => new WorkActualDetail
             {
-                StartTime = d.StartTime,
-                EndTime = d.EndTime,
+                StartMinutes = d.StartTime.Minutes,
+                EndMinutes = d.EndTime.Minutes,
                 CreateAt = now,
                 CreateUser = command.UserName,
                 UpdateAt = now,

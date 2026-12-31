@@ -131,8 +131,8 @@ public sealed class SpaTestFixture : IAsyncLifetime
     public Task CreateConfirmedWorkScheduleAsync(int employeeId, DateOnly workDate) => ExecuteForEmployeeAsync(
         "WITH s AS (INSERT INTO work_schedule (employee_id, work_date, status, confirmed_at, confirmed_by, row_version, create_at, create_user, update_at, update_user) "
         + $"VALUES (@employeeId, '{workDate:yyyy-MM-dd}', 'Confirmed', now(), 'spa-test', 1, now(), 'spa-test', now(), 'spa-test') RETURNING id) "
-        + "INSERT INTO work_schedule_detail (work_schedule_id, start_time, end_time, create_at, create_user, update_at, update_user) "
-        + "SELECT id, '09:00', '12:00', now(), 'spa-test', now(), 'spa-test' FROM s",
+        + "INSERT INTO work_schedule_detail (work_schedule_id, start_minutes, end_minutes, create_at, create_user, update_at, update_user) "
+        + "SELECT id, 9 * 60, 12 * 60, now(), 'spa-test', now(), 'spa-test' FROM s",
         employeeId);
 
     /// <summary>別のユーザーが先に更新した状態を作る。従業員の勤務予定の row_version を進める。</summary>

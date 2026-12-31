@@ -1,3 +1,5 @@
+using AspNetCoreSample.WebApi.Features.WorkTimes;
+
 namespace AspNetCoreSample.WebApi.Features.WorkSchedules;
 
 /// <summary>
@@ -18,4 +20,4 @@ public sealed record WorkScheduleDetailView(
     string UpdateUser,
     IReadOnlyList<WorkScheduleDetailLine> Details);
 
-public sealed record WorkScheduleDetailLine(int Id, TimeOnly StartTime, TimeOnly EndTime);
+public sealed record WorkScheduleDetailLine(int Id, WorkTime StartTime, WorkTime EndTime);

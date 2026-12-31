@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AspNetCoreSample.WebApi.Features.WorkSchedules;
 
 /// <summary>
-/// DT-WRK-001 登録可否。ルールの記述順が DT の行の優先順(E001 → E004 → E002 → E003)。
+/// DT-WRK-001 登録可否。ルールの記述順が DT の行の優先順(E001 → E005 → E004 → E002 → E003 → E006)。
 /// 一意制約違反による E002 は Saver 側でも変換する(同時登録の競合対策)。
 /// </summary>
 public sealed class RegisterWorkScheduleValidator : AbstractValidator<RegisterWorkScheduleCommand>
@@ -19,6 +19,9 @@ public sealed class RegisterWorkScheduleValidator : AbstractValidator<RegisterWo
 
         // 開始<終了 (WRK-E001)
         RuleForEach(x => x.Details).MustStartBeforeEnd();
+
+        // 終了が 29:00 以前 (WRK-E005)
+        RuleForEach(x => x.Details).MustEndByLatest();
 
         // 従業員存在 (WRK-E004)
         RuleFor(x => x.EmployeeId)
@@ -36,5 +39,12 @@ public sealed class RegisterWorkScheduleValidator : AbstractValidator<RegisterWo
 
         // 明細重複 (WRK-E003)
         RuleFor(x => x.Details).MustNotOverlap();
+
+        // 前後の日の予定と重なる (WRK-E006)
+        RuleFor(x => x)
+            .MustAsync(async (c, ct) => !await WorkScheduleRules.OverlapsAdjacentDaysAsync(db, c.EmployeeId, c.WorkDate, c.Details, ct))
+            .WithName(nameof(RegisterWorkScheduleCommand.Details))
+            .WithErrorCode(WorkScheduleErrors.OverlappedAdjacentDay)
+            .WithMessage(WorkScheduleErrors.OverlappedAdjacentDayMessage);
     }
 }

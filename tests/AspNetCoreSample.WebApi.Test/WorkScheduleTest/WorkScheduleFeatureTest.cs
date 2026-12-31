@@ -3,6 +3,7 @@ using System.Globalization;
 using AspNetCoreSample.DataModel.Models;
 using AspNetCoreSample.WebApi.Features.WorkActuals;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
+using AspNetCoreSample.WebApi.Features.WorkTimes;
 
 using FluentValidation;
 
@@ -31,18 +32,23 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
     // DT-WRK-001 登録可否。"-" の列は、データを作れる範囲で他の条件も不成立側にして優先順位を確かめる
     // (存在しない従業員の予定は FK 制約で作れないため、E004 の行のみ「同一日の予定あり」は false)。
     [Theory]
-    // DT-WRK-001: N | - | - | - | 不可 | WRK-E001
-    [InlineData(false, true, true, true, "WRK-E001")]
-    // DT-WRK-001: Y | N | - | - | 不可 | WRK-E004
-    [InlineData(true, false, false, true, "WRK-E004")]
-    // DT-WRK-001: Y | Y | Y | - | 不可 | WRK-E002
-    [InlineData(true, true, true, true, "WRK-E002")]
-    // DT-WRK-001: Y | Y | N | Y | 不可 | WRK-E003
-    [InlineData(true, true, false, true, "WRK-E003")]
-    // DT-WRK-001: Y | Y | N | N | 可 | -
-    [InlineData(true, true, false, false, null)]
+    // DT-WRK-001: N | - | - | - | - | - | 不可 | WRK-E001
+    [InlineData(false, false, true, true, true, true, "WRK-E001")]
+    // DT-WRK-001: Y | N | - | - | - | - | 不可 | WRK-E005
+    [InlineData(true, false, false, false, true, false, "WRK-E005")]
+    // DT-WRK-001: Y | Y | N | - | - | - | 不可 | WRK-E004
+    [InlineData(true, true, false, false, true, false, "WRK-E004")]
+    // DT-WRK-001: Y | Y | Y | Y | - | - | 不可 | WRK-E002
+    [InlineData(true, true, true, true, true, true, "WRK-E002")]
+    // DT-WRK-001: Y | Y | Y | N | Y | - | 不可 | WRK-E003
+    [InlineData(true, true, true, false, true, true, "WRK-E003")]
+    // DT-WRK-001: Y | Y | Y | N | N | Y | 不可 | WRK-E006
+    [InlineData(true, true, true, false, false, true, "WRK-E006")]
+    // DT-WRK-001: Y | Y | Y | N | N | N | 可 | -
+    [InlineData(true, true, true, false, false, false, null)]
     public async Task DT_WRK_001_登録可否(
-        bool startBeforeEnd, bool employeeExists, bool sameDayExists, bool overlapped, string? expectedCode)
+        bool startBeforeEnd, bool endsByLatest, bool employeeExists, bool sameDayExists, bool overlapped, bool overlapsAdjacentDay,
+        string? expectedCode)
     {
         var employeeId = employeeExists ? await CreateEmployeeAsync() : int.MaxValue;
         if (sameDayExists)
@@ -50,11 +56,19 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
             await RegisterAsync(employeeId, Date, Morning);
         }
 
-        var details = new List<WorkScheduleDetailInput> { overlapped ? new(new TimeOnly(9, 0), new TimeOnly(12, 0)) : Morning };
-        details.Add(overlapped ? new(new TimeOnly(11, 0), new TimeOnly(15, 0)) : Afternoon);
-        if (!startBeforeEnd)
+        if (overlapsAdjacentDay)
         {
-            details[0] = new WorkScheduleDetailInput(new TimeOnly(10, 0), new TimeOnly(9, 0));
+            await RegisterAsync(employeeId, Date.AddDays(-1), new WorkScheduleDetailInput(WorkTime.At(22, 0), WorkTime.At(29, 0)));
+        }
+
+        var details = new List<WorkScheduleDetailInput>
+        {
+            startBeforeEnd ? Morning : new(WorkTime.At(10, 0), WorkTime.At(9, 0)),
+            new(WorkTime.At(overlapped ? 11 : 13, 0), endsByLatest ? WorkTime.At(18, 0) : WorkTime.At(29, 1)),
+        };
+        if (overlapsAdjacentDay)
+        {
+            details.Add(new WorkScheduleDetailInput(WorkTime.At(4, 0), WorkTime.At(6, 0)));
         }
 
         Task<int> Act() => RegisterAsync(employeeId, Date, [.. details]);
@@ -79,7 +93,10 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
     [InlineData("9:00-12:00 12:00-15:00", null)]
     [InlineData("9:00-12:00 11:00-15:00", "WRK-E003")]
     [InlineData("9:00-9:00", "WRK-E001")]
-    [InlineData("22:00-6:00", "WRK-E001")]
+    [InlineData("22:00-29:00", null)]
+    [InlineData("22:00-25:00 26:00-29:00", null)]
+    [InlineData("22:00-29:01", "WRK-E005")]
+    [InlineData("22:00-5:00", "WRK-E001")]
     [InlineData("", null)]
     public async Task OP_WRK_001_具体例(string input, string? expectedCode)
     {
@@ -87,7 +104,7 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         var details = input.Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Select(range => range.Split('-'))
             .Select(times => new WorkScheduleDetailInput(
-                TimeOnly.Parse(times[0], CultureInfo.InvariantCulture), TimeOnly.Parse(times[1], CultureInfo.InvariantCulture)))
+                WorkTime.Parse(times[0]), WorkTime.Parse(times[1])))
             .ToArray();
 
         if (expectedCode is null)
@@ -100,13 +117,59 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         }
     }
 
+    // 設計書(OP-WRK-001)の「具体例」(4 月 1 日に 22:00〜29:00 の予定があるとき)の表と同じ例
+    [Theory]
+    [InlineData(5, null)]
+    [InlineData(4, "WRK-E006")]
+    public async Task OP_WRK_001_具体例_前の日の予定と重なる(int startHour, string? expectedCode)
+    {
+        var employeeId = await CreateEmployeeAsync();
+        await RegisterAsync(employeeId, Date, Night);
+        Task<int> Act() => RegisterAsync(employeeId, Date.AddDays(1), new WorkScheduleDetailInput(WorkTime.At(startHour, 0), WorkTime.At(12, 0)));
+
+        if (expectedCode is null)
+        {
+            Assert.True(await Act() > 0);
+        }
+        else
+        {
+            await AssertSingleErrorAsync(expectedCode, Act);
+        }
+    }
+
+    [Fact]
+    public async Task 次の日の予定と重なる登録と変更はWRK_E006()
+    {
+        var employeeId = await CreateEmployeeAsync();
+        var early = new WorkScheduleDetailInput(WorkTime.At(4, 0), WorkTime.At(12, 0));
+        await RegisterAsync(employeeId, Date.AddDays(1), early);
+
+        await AssertSingleErrorAsync("WRK-E006", () => RegisterAsync(employeeId, Date, Night));
+        var id = await RegisterAsync(employeeId, Date, Morning);
+        await AssertSingleErrorAsync("WRK-E005", () => ChangeAsync(id, 1, new WorkScheduleDetailInput(WorkTime.At(22, 0), WorkTime.At(29, 1))));
+        await AssertSingleErrorAsync("WRK-E006", () => ChangeAsync(id, 1, Night));
+        await ChangeAsync(id, 1, new WorkScheduleDetailInput(WorkTime.At(22, 0), WorkTime.At(28, 0)));
+
+        // 2 日離れた日と、ほかの従業員の予定とは比べない
+        await RegisterAsync(employeeId, Date.AddDays(3), early);
+        await RegisterAsync(await CreateEmployeeAsync(), Date, Night);
+    }
+
+    [Theory]
+    [InlineData("0001-01-01")]
+    [InlineData("9999-12-31")]
+    public async Task 前後の日がない勤務日でも登録できる(string date)
+    {
+        Assert.True(await RegisterAsync(await CreateEmployeeAsync(), DateOnly.Parse(date, CultureInfo.InvariantCulture), Morning) > 0);
+    }
+
     [Fact]
     public async Task 明細が隣接しているだけなら重複とみなさない()
     {
         var employeeId = await CreateEmployeeAsync();
         var id = await RegisterAsync(employeeId, Date,
-            new WorkScheduleDetailInput(new TimeOnly(9, 0), new TimeOnly(12, 0)),
-            new WorkScheduleDetailInput(new TimeOnly(12, 0), new TimeOnly(15, 0)));
+            new WorkScheduleDetailInput(WorkTime.At(9, 0), WorkTime.At(12, 0)),
+            new WorkScheduleDetailInput(WorkTime.At(12, 0), WorkTime.At(15, 0)));
         Assert.True(id > 0);
     }
 
@@ -141,13 +204,13 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         var employeeId = await CreateEmployeeAsync();
         var id = await RegisterAsync(employeeId, Date, Morning, Afternoon);
 
-        await ChangeAsync(id, 1, new WorkScheduleDetailInput(new TimeOnly(10, 0), new TimeOnly(16, 0)));
+        await ChangeAsync(id, 1, new WorkScheduleDetailInput(WorkTime.At(10, 0), WorkTime.At(16, 0)));
 
         await using var db = NewContext();
         var saved = await db.WorkSchedules.Include(s => s.WorkScheduleDetails).SingleAsync(s => s.Id == id, TestContext.Current.CancellationToken);
         Assert.Equal(2, saved.RowVersion);
         var detail = Assert.Single(saved.WorkScheduleDetails);
-        Assert.Equal(new TimeOnly(10, 0), detail.StartTime);
+        Assert.Equal(WorkTime.At(10, 0).Minutes, detail.StartMinutes);
     }
 
     [Fact]
@@ -162,7 +225,7 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         Assert.Equal("WRK-E011", ex.ErrorCode);
         await using var db = NewContext();
         var detail = await db.WorkScheduleDetails.SingleAsync(d => d.WorkScheduleId == id, TestContext.Current.CancellationToken);
-        Assert.Equal(new TimeOnly(13, 0), detail.StartTime); // 先の更新内容のまま(全置換がロールバックされている)
+        Assert.Equal(WorkTime.At(13, 0).Minutes, detail.StartMinutes); // 先の更新内容のまま(全置換がロールバックされている)
     }
 
     [Fact]

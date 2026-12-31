@@ -43,11 +43,6 @@ export function statusLabel(status: string): string {
   return labels[status] ?? status;
 }
 
-/** 時刻を入力欄用の HH:mm にそろえる */
-export function toInputTime(time: string): string {
-  return time.slice(0, 5);
-}
-
 export function useWorkScheduleApi() {
   return {
     /** OP-WRK-001 登録 */
