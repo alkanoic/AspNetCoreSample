@@ -36,7 +36,8 @@
   definePageMeta({ middleware: "auth" });
 
   const api = useWorkScheduleApi();
-  const { can, hasTarget, permissionErrors } = usePermissions();
+  const { can, hasTarget, fillOwnEmployeeId, permissionErrors } =
+    usePermissions();
   // 登録できる役割があり、登録できる従業員がいる
   const canRegister = computed(
     () =>
@@ -44,6 +45,7 @@
       hasTarget(WorkSchedulePolicies.AllEmployees)
   );
   const employeeId = ref("");
+  fillOwnEmployeeId(employeeId);
   const workDate = ref("");
   const details = ref<WorkScheduleDetailInput[]>([]);
   const errors = ref<WorkScheduleError[]>([]);

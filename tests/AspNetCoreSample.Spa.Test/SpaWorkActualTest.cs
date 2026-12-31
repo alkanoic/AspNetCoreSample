@@ -219,7 +219,10 @@ public sealed class SpaWorkActualTest
         var page = await context.NewPageAsync();
 
         await OpenNewAsync(page, "user");
-        await RegisterAsync(page, employeeId, "2026-08-02");
+
+        // SCR-WRK-110-21: 新規モードの従業員 ID には、最初から本人の従業員 ID を入れる。本人がいないときは空にする。入れた後も変更できる
+        await Expect(page.GetByLabel("従業員ID")).ToHaveValueAsync(employeeId.ToString(CultureInfo.InvariantCulture));
+        await RegisterAsync(page, null, "2026-08-02");
         await page.GetByLabel("理由").FillAsync("急な出勤");
         await page.GetByRole(AriaRole.Button, new() { Name = "保存" }).ClickAsync();
         await _fixture.WaitForWorkActualReasonAsync(employeeId, "急な出勤");
@@ -274,10 +277,45 @@ public sealed class SpaWorkActualTest
         await Expect(page.GetByRole(AriaRole.Link, new() { Name = "新規登録" })).ToBeDisabledAsync();
     }
 
-    /// <summary>新規モードで 9:00-12:00 の実績を登録し、詳細モードが表示されるまで待つ。</summary>
-    private static async Task RegisterAsync(IPage page, int employeeId, string workDate)
+    [Fact(Timeout = 240_000)]
+    [Trait("Category", nameof(SpaWorkActualTest))]
+    public async ValueTask 権限を取得する前に入力した従業員IDは_本人の従業員IDで上書きしない()
     {
-        await page.GetByLabel("従業員ID").FillAsync(employeeId.ToString(CultureInfo.InvariantCulture));
+        await _fixture.CreateEmployeeAsync("本人四郎", "user");
+
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(PlaywrightSettings.DefaultBrowserTypeLaunchOptions());
+        await using var context = await browser.NewContextAsync(PlaywrightSettings.DefaultBrowserNewContextOptions());
+        PlaywrightSettings.SetDefaultBrowserContext(context);
+        var page = await context.NewPageAsync();
+
+        // 従業員 ID を入力し終えるまで、権限の応答を止める
+        var filled = new TaskCompletionSource();
+        await page.RouteAsync("**/api/me/permissions", async route =>
+        {
+            await filled.Task;
+            await route.ContinueAsync();
+        });
+        await OpenNewAsync(page, "user");
+        await page.GetByLabel("従業員ID").FillAsync("999999");
+        filled.SetResult();
+
+        // 登録ボタンが活性になれば、権限を取得し終えている
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "登録", Exact = true })).ToBeEnabledAsync();
+        await Expect(page.GetByLabel("従業員ID")).ToHaveValueAsync("999999");
+    }
+
+    /// <summary>
+    /// 新規モードで 9:00-12:00 の実績を登録し、詳細モードが表示されるまで待つ。
+    /// employeeId が null なら、最初から入っている従業員 ID のまま登録する。
+    /// </summary>
+    private static async Task RegisterAsync(IPage page, int? employeeId, string workDate)
+    {
+        if (employeeId is { } id)
+        {
+            await page.GetByLabel("従業員ID").FillAsync(id.ToString(CultureInfo.InvariantCulture));
+        }
+
         await page.GetByLabel("勤務日").FillAsync(workDate);
         await AddDetailAsync(page, 1, "09:00", "12:00");
         await page.GetByRole(AriaRole.Button, new() { Name = "登録", Exact = true }).ClickAsync();

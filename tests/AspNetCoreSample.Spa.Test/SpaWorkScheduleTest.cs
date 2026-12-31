@@ -243,9 +243,13 @@ public sealed class SpaWorkScheduleTest
         // SCR-WRK-010-16: 予定を登録できる従業員がいない人(全従業員を対象にできる役割がなく、本人もいない人)には、非活性にする
         await Expect(register).ToBeDisabledAsync();
 
+        // SCR-WRK-010-17: 新規モードの従業員 ID には、最初から本人の従業員 ID を入れる。本人がいないときは空にする。入れた後も変更できる
+        await Expect(page.GetByLabel("従業員ID")).ToHaveValueAsync("");
+
         var employeeId = await _fixture.CreateEmployeeAsync("予定本人", "user");
         await OpenAndWaitForPermissionsAsync(page, "戻る");
         await OpenAndWaitForPermissionsAsync(page, "新規登録");
+        await Expect(page.GetByLabel("従業員ID")).ToHaveValueAsync(employeeId.ToString(System.Globalization.CultureInfo.InvariantCulture));
         await page.GetByLabel("勤務日").FillAsync("2026-04-03");
         await page.GetByRole(AriaRole.Button, new() { Name = "行追加" }).ClickAsync();
         await page.GetByLabel("開始時刻 1").FillAsync("09:00");

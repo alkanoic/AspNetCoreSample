@@ -36,12 +36,13 @@
   definePageMeta({ middleware: "auth" });
 
   const api = useWorkActualApi();
-  const { hasTarget, permissionErrors } = usePermissions();
+  const { hasTarget, fillOwnEmployeeId, permissionErrors } = usePermissions();
   // 登録できる従業員がいる
   const canRegister = computed(() =>
     hasTarget(WorkActualPolicies.AllEmployees)
   );
   const employeeId = ref("");
+  fillOwnEmployeeId(employeeId);
   const workDate = ref("");
   const details = ref<WorkActualDetailInput[]>([]);
   const errors = ref<WorkActualError[]>([]);
