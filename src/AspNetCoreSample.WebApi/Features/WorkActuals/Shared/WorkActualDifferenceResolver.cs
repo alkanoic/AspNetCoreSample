@@ -11,7 +11,7 @@ namespace AspNetCoreSample.WebApi.Features.WorkActuals;
 /// </summary>
 public sealed class WorkActualDifferenceResolver
 {
-    /// <summary>予定との差を差異とみなさない時間。値は仮のもの(OPEN-WRK-006)。</summary>
+    /// <summary>予定との差を差異とみなさない時間。</summary>
     private static readonly TimeSpan Tolerance = TimeSpan.FromMinutes(5);
 
     private readonly SampleContext _db;

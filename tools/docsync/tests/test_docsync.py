@@ -866,13 +866,30 @@ class AgreementTest(unittest.TestCase):
         self.assertEqual([], issues)
         schedule, actual = (next(text for path, text in files.items() if path.name.startswith(prefix)) for prefix in ("AGR-WRK-001", "AGR-WRK-002"))
         self.assertIsNone(re.search(r"WRK-E\d|OP-WRK|HTTP|WORK_ACTUAL|`WorkActual|\.md", actual))
-        # ほかの塊の未確定事項も、本文で触れていれば載せる。触れていなければ載せない
-        row = next(line for line in actual.splitlines() if line.startswith("| OPEN-WRK-003 |"))
-        self.assertTrue(row.endswith("| 勤務予定の登録・勤務予定の変更・登録・変更 |"), row)
-        self.assertNotIn("| OPEN-WRK-006 |", schedule)
         self.assertIn("| 全従業員を対象にできる操作 | 役割 |\n|---|---|\n| 登録, 変更, 詳細取得, 一覧取得 | admin |", schedule)
         self.assertIn("## 関係する業務\n", actual)
         self.assertIn("## 操作ごとの決まり\n\n名前が「DT-」で始まる表は、", actual)
+
+    def test_open_items_of_other_aggregates_are_shown_only_when_mentioned(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            docs_root = Path(temp_dir) / "design"
+            shutil.copytree(DOCS_ROOT, docs_root)
+            schedule = docs_root / "ssot" / "aggregates" / AGG1
+            schedule.write_text(with_open_item(schedule.read_text(encoding="utf-8")), encoding="utf-8")
+            actual = next((docs_root / "ssot" / "aggregates").glob("AGG-WRK-002*.md"))
+
+            def open_items(prefix: str) -> list[str]:
+                files, _ = agreement_files(load_docs(docs_root)[0], docs_root)
+                text = next(text for path, text in files.items() if path.name.startswith(prefix))
+                return [line for line in text.splitlines() if line.startswith("| OPEN-WRK-002 |")]
+
+            self.assertEqual(1, len(open_items("AGR-WRK-001")))
+            self.assertEqual([], open_items("AGR-WRK-002"))
+            text = actual.read_text(encoding="utf-8")
+            actual.write_text(text.replace("#### 業務ルール\n", "#### 業務ルール\n- 決まりは未確定(OPEN-WRK-002)\n", 1), encoding="utf-8")
+            self.assertEqual(1, len(open_items("AGR-WRK-002")))
+            # ほかの塊の操作は、同じ名前の操作と区別できるように塊の名前を付ける
+            self.assertIn("勤務予定の登録", open_items("AGR-WRK-002")[0])
 
     def test_stale_document_is_detected_and_fixed(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
