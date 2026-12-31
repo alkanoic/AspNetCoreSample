@@ -1033,7 +1033,7 @@ class ScreenItemTest(unittest.TestCase):
                     self.assertIn(text, message)
 
     def test_comment_must_be_verified_in_a_running_test(self) -> None:
-        comment = "        // SCR-WRK-010-01: エラーは、WebApi が返すエラーコードとメッセージをそのまま画面上部に表示する(画面側で文言を持たない)\n"
+        comment = "        // SCR-WRK-010-01: 業務エラーは、エラーコードとメッセージをそのまま画面上部に表示する(画面側で文言を持たない)\n"
         check = "".join(
             f'        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("{text}");\n' for text in ("WRK-E004", "従業員が存在しません")
         )
