@@ -121,7 +121,7 @@ public sealed class SpaWorkActualTest
         // SCR-WRK-110-02: 新規モードのみ表示する
         await Expect(register).ToBeVisibleAsync();
 
-        // SCR-WRK-110-01: エラーは、WebApi が返すエラーコードとメッセージをそのまま画面上部に表示する(画面側で文言を持たない)
+        // SCR-WRK-110-01: 業務エラーは、エラーコードとメッセージをそのまま画面上部に表示する(画面側で文言を持たない)
         await page.GetByLabel("従業員ID").FillAsync("999999");
         await page.GetByLabel("勤務日").FillAsync("2026-04-01");
         await register.ClickAsync();
@@ -243,7 +243,7 @@ public sealed class SpaWorkActualTest
         // URL を直接開いても、本人以外の実績は表示されない(読み込み直すとログイン画面を経由する)
         await OpenDirectlyAsync(page, _fixture.SpaUrl, $"/work-actuals/{otherActualId}", "user");
 
-        // SCR-WRK-110-14: 権限がない場合(HTTP 403)は、権限エラーを表示する
+        // SCR-WRK-110-14: 権限エラーのときは、操作する権限がないことを画面上部に表示する
         await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("この操作を行う権限がありません");
         await Expect(page.GetByTestId("employee")).ToHaveCountAsync(0);
     }

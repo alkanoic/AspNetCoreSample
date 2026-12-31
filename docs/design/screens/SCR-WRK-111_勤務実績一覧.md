@@ -15,12 +15,20 @@ related:
 > この画面に業務ルール・更新仕様は書かない。操作設計書の展開部分(下記マーカー内)が正。
 
 ## レイアウト
-実装: Nuxt(`src/NuxtSample/app/pages/work-actuals/index.vue`)。URL は `/work-actuals`。ログイン(WebApi のトークン)が必要。
+URL は `/work-actuals`。ログインが必要。
 
 - 項目の並び: 新規登録 → 検索条件と検索ボタン → 総件数 → 一覧 → ページ送り(「前へ」「次へ」のボタン)
 
 ### 画面固有
 - SCR-WRK-111-01: 取得に失敗したときは、エラーを画面上部に表示し、一覧は表示しない
+
+## 実装
+画面の方式によって変わることを、ここにまとめる。
+
+- 方式: Nuxt
+- 場所: `src/NuxtSample/app/pages/work-actuals/index.vue`
+- ログイン: WebApi のトークンが必要
+- 実装のファイルごとの項目は、「画面項目」の節に書く
 
 ## 画面項目
 ### 一覧(`pages/work-actuals/index.vue`)

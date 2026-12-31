@@ -192,7 +192,7 @@ public sealed class SpaWorkScheduleTest
         await page.GetByLabel("勤務日").FillAsync("2026-04-02");
         await page.GetByRole(AriaRole.Button, new() { Name = "登録" }).ClickAsync();
 
-        // SCR-WRK-010-01: エラーは、WebApi が返すエラーコードとメッセージをそのまま画面上部に表示する(画面側で文言を持たない)
+        // SCR-WRK-010-01: 業務エラーは、エラーコードとメッセージをそのまま画面上部に表示する(画面側で文言を持たない)
         await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("WRK-E004");
         await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("従業員が存在しません");
     }
@@ -253,7 +253,7 @@ public sealed class SpaWorkScheduleTest
         await page.GetByLabel("従業員ID").FillAsync(otherId.ToString(System.Globalization.CultureInfo.InvariantCulture));
         await register.ClickAsync();
 
-        // SCR-WRK-010-02: 権限がない場合(HTTP 403)は、権限エラーを表示する
+        // SCR-WRK-010-02: 権限エラーのときは、操作する権限がないことを画面上部に表示する
         await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("この操作を行う権限がありません");
 
         await page.GetByLabel("従業員ID").FillAsync(employeeId.ToString(System.Globalization.CultureInfo.InvariantCulture));
