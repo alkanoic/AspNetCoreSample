@@ -3408,7 +3408,7 @@
           }
         ],
         "requestBody": {
-          "description": "排他制御用の行バージョンと、予定外・超過の場合の理由",
+          "description": "排他制御用の行バージョンと、理由（差異区分が「なし」でない場合は必須）",
           "content": {
             "application/json": {
               "schema": {

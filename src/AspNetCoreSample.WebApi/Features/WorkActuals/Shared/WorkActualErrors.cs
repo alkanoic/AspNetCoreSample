@@ -31,7 +31,7 @@ public static class WorkActualErrors
     public const string ConfirmRequiresDetailMessage = "確定には明細が1件以上必要です";
 
     public const string ConfirmRequiresReason = "WRK-E113";
-    public const string ConfirmRequiresReasonMessage = "予定外・超過の確定には理由が必要です";
+    public const string ConfirmRequiresReasonMessage = "予定と差異がある実績の確定には理由が必要です";
 
     public const string AlreadyConfirmed = "WRK-E114";
     public const string AlreadyConfirmedMessage = "既に確定済みです";
