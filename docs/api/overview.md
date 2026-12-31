@@ -119,6 +119,12 @@ Authorization: Bearer <token>
 | POST | `/api/Keycloak/AddUserClientRoleMappings` | ユーザーにClient-Roleをアタッチする | 要（ポリシー `Admin`） |
 | DELETE | `/api/Keycloak/DeleteUserClientRoleMapping` | ユーザーからClient-Roleをデタッチする | 要（ポリシー `Admin`） |
 
+### Me
+
+| メソッド | パス | 概要 | 認証 |
+| -------- | ---- | ---- | ---- |
+| GET | `/api/me/permissions` | ログインユーザーの権限を取得する（画面のボタンの活性を決めるため） | 要 |
+
 ### WorkSchedules
 
 | メソッド | パス | 概要 | 認証 |

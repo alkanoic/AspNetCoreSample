@@ -50,6 +50,20 @@ public sealed class SpaTestFixture : IAsyncLifetime
         return Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
     }
 
+    /// <summary>ログインユーザーと従業員の結び付きを外す。</summary>
+    public async Task UnlinkEmployeesAsync(string loginUserName)
+    {
+        await using var connection = _webFactory.DbConnection;
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE employee SET login_user_name = NULL WHERE login_user_name = @loginUserName";
+        var login = command.CreateParameter();
+        login.ParameterName = "loginUserName";
+        login.Value = loginUserName;
+        command.Parameters.Add(login);
+        await command.ExecuteNonQueryAsync();
+    }
+
     /// <summary>firstDate から 1 日ずつ count 件の勤務予定(明細なし)を作る。最後の 1 件は確定、ほかは下書きにする。</summary>
     public Task CreateWorkSchedulesAsync(int employeeId, DateOnly firstDate, int count) => ExecuteForEmployeeAsync(
         "INSERT INTO work_schedule (employee_id, work_date, status, row_version, create_at, create_user, update_at, update_user) "
@@ -78,6 +92,34 @@ public sealed class SpaTestFixture : IAsyncLifetime
         command.CommandText = $"SELECT id FROM work_actual WHERE employee_id = {employeeId}";
         return Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
     }
+
+    /// <summary>従業員の勤務実績の理由が、DB に保存されるまで待つ。</summary>
+    public async Task WaitForWorkActualReasonAsync(int employeeId, string reason)
+    {
+        for (var i = 0; i < 50; i++)
+        {
+            await using var connection = _webFactory.DbConnection;
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = $"SELECT reason FROM work_actual WHERE employee_id = {employeeId}";
+            if (await command.ExecuteScalarAsync() as string == reason)
+            {
+                return;
+            }
+
+            await Task.Delay(100);
+        }
+
+        Assert.Fail($"理由が保存されませんでした: {reason}");
+    }
+
+    /// <summary>従業員の勤務実績を確定にする。</summary>
+    public Task ConfirmWorkActualAsync(int employeeId) => ExecuteForEmployeeAsync(
+        "UPDATE work_actual SET status = 'Confirmed', confirmed_at = now(), confirmed_by = 'spa-test' WHERE employee_id = @employeeId", employeeId);
+
+    /// <summary>従業員の勤務予定を確定にする。</summary>
+    public Task ConfirmWorkScheduleAsync(int employeeId) => ExecuteForEmployeeAsync(
+        "UPDATE work_schedule SET status = 'Confirmed', confirmed_at = now(), confirmed_by = 'spa-test' WHERE employee_id = @employeeId", employeeId);
 
     /// <summary>従業員の勤務予定を参照する勤務実績(入力中)を作る。勤務予定が 1 件だけあること。</summary>
     public Task CreateWorkActualForScheduleAsync(int employeeId) => ExecuteForEmployeeAsync(

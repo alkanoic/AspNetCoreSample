@@ -63,7 +63,7 @@ public static class WorkActualsEndpoints
 
     /// <summary>OP-WRK-102 変更</summary>
     /// <param name="id">勤務実績 ID</param>
-    /// <param name="request">変更内容（排他制御用の行バージョンを含む）</param>
+    /// <param name="request">変更内容（排他制御用の行バージョンを含む）。理由を省略すると、保存済みの理由は消える</param>
     /// <returns>成功時は 204。権限がない場合は 403、排他競合は 409、対象なしは 404、検証・業務エラーは 422</returns>
     internal static async Task<NoContent> Change(
         int id,
@@ -75,7 +75,7 @@ public static class WorkActualsEndpoints
     {
         var scope = await scopes.ResolveAsync(user, WorkActualPolicies.AllEmployees);
         await handler.HandleAsync(
-            new ChangeWorkActualCommand(id, request.RowVersion, request.Details, UserName(user), scope), cancellationToken);
+            new ChangeWorkActualCommand(id, request.RowVersion, request.Details, request.Reason, UserName(user), scope), cancellationToken);
         return TypedResults.NoContent();
     }
 
@@ -137,7 +137,7 @@ public static class WorkActualsEndpoints
 public sealed record RegisterWorkActualRequest(
     int EmployeeId, DateOnly WorkDate, IReadOnlyList<WorkActualDetailInput> Details);
 
-public sealed record ChangeWorkActualRequest(int RowVersion, IReadOnlyList<WorkActualDetailInput> Details);
+public sealed record ChangeWorkActualRequest(int RowVersion, IReadOnlyList<WorkActualDetailInput> Details, string? Reason);
 
 public sealed record ConfirmWorkActualRequest(int RowVersion, string? Reason);
 

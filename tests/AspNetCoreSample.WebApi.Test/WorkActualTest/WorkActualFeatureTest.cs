@@ -213,6 +213,29 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
     }
 
     [Fact]
+    public async Task OP_WRK_102_理由を保存し_前後の空白は除き_空なら消す()
+    {
+        var id = await RegisterActualAsync(await CreateEmployeeAsync(), Date, ActualMorning);
+
+        await ChangeActualAsync(id, 1, " 急な出勤 ", ActualMorning);
+        Assert.Equal("急な出勤", (await LoadActualAsync(id)).Reason);
+
+        await ChangeActualAsync(id, 2, "  ", ActualMorning);
+        Assert.Null((await LoadActualAsync(id)).Reason);
+    }
+
+    [Fact]
+    public async Task OP_WRK_102_理由は200文字までで_超えるとWRK_E115()
+    {
+        var id = await RegisterActualAsync(await CreateEmployeeAsync(), Date, ActualMorning);
+        var longest = string.Concat(Enumerable.Repeat("😀", 200));
+
+        await ChangeActualAsync(id, 1, $" {longest} ", ActualMorning);
+        Assert.Equal(longest, (await LoadActualAsync(id)).Reason);
+        await AssertSingleErrorAsync("WRK-E115", () => ChangeActualAsync(id, 2, longest + "あ", ActualMorning));
+    }
+
+    [Fact]
     public async Task OP_WRK_102_確定済みはWRK_E110()
     {
         var id = await RegisterActualAsync(await CreateEmployeeAsync(), Date, ActualMorning);

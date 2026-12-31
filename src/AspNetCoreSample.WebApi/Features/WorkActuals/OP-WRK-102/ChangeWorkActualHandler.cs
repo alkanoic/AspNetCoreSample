@@ -7,7 +7,7 @@ using FluentValidation;
 namespace AspNetCoreSample.WebApi.Features.WorkActuals;
 
 /// <summary>
-/// OP-WRK-102 変更。明細を全置換し、差異区分を再判定(DT-WRK-101)して、ROW_VERSION を進める。不一致は WRK-E111。
+/// OP-WRK-102 変更。明細を全置換して理由を保存し、差異区分を再判定(DT-WRK-101)して、ROW_VERSION を進める。不一致は WRK-E111。
 /// </summary>
 public sealed class ChangeWorkActualHandler
 {
@@ -48,6 +48,7 @@ public sealed class ChangeWorkActualHandler
         var now = _timeProvider.GetLocalNow().DateTime;
         actual.DifferenceType = difference.DifferenceType;
         actual.WorkScheduleId = difference.WorkScheduleId;
+        actual.Reason = WorkActualRules.NormalizeReason(command.Reason);
         actual.UpdateAt = now;
         actual.UpdateUser = command.UserName;
         var newDetails = command.Details.Select(d => new WorkActualDetail

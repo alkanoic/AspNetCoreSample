@@ -101,7 +101,7 @@ python3 -I tools/doclinks/check_nav.py docs
 | `ポリシー \| 識別子 \| 対象操作 \| ロール` | `Features/<code>/Shared/<prefix>Policies.cs` | 権限ポリシー名の定数 |
 | `ポリシー \| 識別子 \| 全従業員を対象にできる操作 \| ロール` | 同上 | 本人以外の従業員も対象にできるかを決めるポリシー名の定数 |
 | 上の 2 つの表（全塊分） | `--seed-dir` の各フォルダの `102_policies.generated.sql` | `policies` と `role_policies` の初期データ |
-| 状態・値の集合・エラーコードの表（画面設計書がある塊だけ） | `--ts-dir` のフォルダの `<prefix>.ts` | 画面（Nuxt）で使う値・表示名・エラーコードの定数 |
+| 状態・値の集合・エラーコード・権限の表（画面設計書がある塊だけ） | `--ts-dir` のフォルダの `<prefix>.ts` | 画面（Nuxt）で使う値・表示名・エラーコード・ポリシー名の定数 |
 
 - 画面の TypeScript には、エラーのメッセージを生成しない。画面は WebApi が返す文言をそのまま表示する。
 - 塊の front matter の `prefix`（例: `WorkSchedule`）が、生成するクラス名の接頭辞になる。

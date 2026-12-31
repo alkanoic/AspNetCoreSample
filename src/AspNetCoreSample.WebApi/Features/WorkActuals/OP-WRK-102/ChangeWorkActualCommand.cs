@@ -9,5 +9,6 @@ public sealed record ChangeWorkActualCommand(
     int Id,
     int RowVersion,
     IReadOnlyList<WorkActualDetailInput> Details,
+    string? Reason,
     string UserName,
     EmployeeScope Scope);

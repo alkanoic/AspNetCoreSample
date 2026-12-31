@@ -10,6 +10,17 @@ internal static class SpaPage
     public static async Task WaitForMountAsync(IPage page) =>
         await page.WaitForFunctionAsync("() => document.querySelector('#__nuxt')?.__vue_app__ != null");
 
+    /// <summary>URL を直接開く。読み込み直すとログイン画面を経由するため、ログインして元の画面に戻る。</summary>
+    public static async Task OpenDirectlyAsync(IPage page, string spaUrl, string path, string userName)
+    {
+        await page.GotoAsync($"{spaUrl}{path}");
+        await WaitForMountAsync(page);
+        await page.GetByPlaceholder("username").FillAsync(userName);
+        await page.GetByPlaceholder("password").FillAsync(userName);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Login" }).ClickAsync();
+        await page.WaitForURLAsync($"**{path}", new() { Timeout = 30000, WaitUntil = WaitUntilState.Commit });
+    }
+
     public static async Task LoginAsync(IPage page, string spaUrl, string userName, string password)
     {
         await PlaywrightRetry.RunAsync(async () =>

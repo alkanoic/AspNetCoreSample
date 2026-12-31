@@ -62,7 +62,6 @@ public sealed class SpaWorkActualTest
         // SCR-WRK-110-09: 未保存の変更がある間は非活性(保存を先に促す)
         await Expect(confirm).ToBeDisabledAsync();
 
-        // SCR-WRK-110-07: 理由は保存の対象ではないが、保存しても入力した理由は消えない
         await page.GetByLabel("理由").FillAsync("残業");
         await save.ClickAsync();
         await Expect(confirm).ToBeEnabledAsync();
@@ -207,7 +206,7 @@ public sealed class SpaWorkActualTest
 
     [Fact(Timeout = 240_000)]
     [Trait("Category", nameof(SpaWorkActualTest))]
-    public async ValueTask 本人は自分の実績を登録できるが_確定と本人以外の閲覧は権限エラーになる()
+    public async ValueTask 本人は自分の実績と理由を保存できるが_確定はできず_本人以外は権限エラーになる()
     {
         var employeeId = await _fixture.CreateEmployeeAsync("本人三郎", "user");
         var otherId = await _fixture.CreateEmployeeAsync("別の従業員");
@@ -222,11 +221,19 @@ public sealed class SpaWorkActualTest
         await OpenNewAsync(page, "user");
         await RegisterAsync(page, employeeId, "2026-08-02");
         await page.GetByLabel("理由").FillAsync("急な出勤");
-        await page.GetByRole(AriaRole.Button, new() { Name = "確定", Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "保存" }).ClickAsync();
+        await _fixture.WaitForWorkActualReasonAsync(employeeId, "急な出勤");
 
-        // SCR-WRK-110-14: 権限がない場合(HTTP 403)は、権限エラーを表示する
-        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("この操作を行う権限がありません");
-        await Expect(page.GetByTestId("status")).ToHaveTextAsync("入力中");
+        // SCR-WRK-110-19: 確定ボタンと確定解除ボタンは、その操作を許可された役割がないときは非活性にする
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "確定", Exact = true })).ToBeDisabledAsync();
+        await _fixture.ConfirmWorkActualAsync(employeeId);
+        var ownPath = new Uri(page.Url).AbsolutePath;
+        await OpenDirectlyAsync(page, _fixture.SpaUrl, ownPath, "user");
+        await Expect(page.GetByTestId("status")).ToHaveTextAsync("確定");
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "確定解除" })).ToBeDisabledAsync();
+
+        // SCR-WRK-110-18: 明細と一緒に、理由も保存する
+        await Expect(page.GetByLabel("理由")).ToHaveValueAsync("急な出勤");
 
         // 一覧には、条件を指定しなくても本人の実績だけが表示される
         await page.GetByRole(AriaRole.Link, new() { Name = "戻る" }).ClickAsync();
@@ -234,14 +241,37 @@ public sealed class SpaWorkActualTest
         await Expect(page.GetByTestId("actual-row")).ToContainTextAsync("本人三郎");
 
         // URL を直接開いても、本人以外の実績は表示されない(読み込み直すとログイン画面を経由する)
-        await page.GotoAsync($"{_fixture.SpaUrl}/work-actuals/{otherActualId}");
-        await WaitForMountAsync(page);
-        await page.GetByPlaceholder("username").FillAsync("user");
-        await page.GetByPlaceholder("password").FillAsync("user");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Login" }).ClickAsync();
-        await page.WaitForURLAsync($"**/work-actuals/{otherActualId}", new() { Timeout = 30000, WaitUntil = WaitUntilState.Commit });
+        await OpenDirectlyAsync(page, _fixture.SpaUrl, $"/work-actuals/{otherActualId}", "user");
+
+        // SCR-WRK-110-14: 権限がない場合(HTTP 403)は、権限エラーを表示する
         await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("この操作を行う権限がありません");
         await Expect(page.GetByTestId("employee")).ToHaveCountAsync(0);
+    }
+
+    [Fact(Timeout = 240_000)]
+    [Trait("Category", nameof(SpaWorkActualTest))]
+    public async ValueTask 登録できる従業員がいない人には登録を非活性にする()
+    {
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(PlaywrightSettings.DefaultBrowserTypeLaunchOptions());
+        await using var context = await browser.NewContextAsync(PlaywrightSettings.DefaultBrowserNewContextOptions());
+        PlaywrightSettings.SetDefaultBrowserContext(context);
+        var page = await context.NewPageAsync();
+
+        // test は、どの従業員とも結び付いていない
+        await LoginAsync(page, _fixture.SpaUrl, "test", "test");
+        await page.RunAndWaitForResponseAsync(
+            () => page.GetByRole(AriaRole.Link, new() { Name = "勤務実績の登録" }).ClickAsync(),
+            response => response.Url.EndsWith("/api/me/permissions", StringComparison.Ordinal) && response.Ok);
+
+        // SCR-WRK-110-20: 実績を登録できる従業員がいない人(全従業員を対象にできる役割がなく、本人もいない人)には、非活性にする
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "登録", Exact = true })).ToBeDisabledAsync();
+        await page.RunAndWaitForResponseAsync(
+            () => page.GetByRole(AriaRole.Link, new() { Name = "戻る" }).ClickAsync(),
+            response => response.Url.EndsWith("/api/me/permissions", StringComparison.Ordinal) && response.Ok);
+
+        // SCR-WRK-111-11: 登録画面の登録ボタンが非活性になる人には、新規登録も非活性にする
+        await Expect(page.GetByRole(AriaRole.Link, new() { Name = "新規登録" })).ToBeDisabledAsync();
     }
 
     /// <summary>新規モードで 9:00-12:00 の実績を登録し、詳細モードが表示されるまで待つ。</summary>

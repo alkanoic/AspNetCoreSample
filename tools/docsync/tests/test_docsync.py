@@ -459,6 +459,7 @@ class GenerateTest(unittest.TestCase):
         self.assertIn('  Draft: "Draft",', content)
         self.assertIn('  [WorkScheduleStatus.Draft]: "下書き",', content)
         self.assertIn('  ConcurrencyConflict: "WRK-E011",', content)
+        self.assertIn('  AllEmployees: "WorkSchedule.AllEmployees",', content)
         self.assertNotIn("他のユーザーにより更新されています", content)
 
     def test_typescript_includes_value_sets(self) -> None:
@@ -1032,11 +1033,13 @@ class ScreenItemTest(unittest.TestCase):
                     self.assertIn(text, message)
 
     def test_comment_must_be_verified_in_a_running_test(self) -> None:
-        comment = "        // SCR-WRK-010-02: 権限がない場合(HTTP 403)は、権限エラーを表示する\n"
-        check = '        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("この操作を行う権限がありません");\n'
-        fact = "    [Fact(Timeout = 240_000)]\n    [Trait(\"Category\", nameof(SpaWorkScheduleTest))]\n    public async ValueTask 登録のロール"
+        comment = "        // SCR-WRK-010-01: エラーは、WebApi が返すエラーコードとメッセージをそのまま画面上部に表示する(画面側で文言を持たない)\n"
+        check = "".join(
+            f'        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("{text}");\n' for text in ("WRK-E004", "従業員が存在しません")
+        )
+        fact = "    [Fact(Timeout = 240_000)]\n    [Trait(\"Category\", nameof(SpaWorkScheduleTest))]\n    public async ValueTask 存在しない従業員"
         for old, new, expected in (
-            (comment, "", "E2E がありません: // SCR-WRK-010-02"),
+            (comment, "", "E2E がありません: // SCR-WRK-010-01"),
             (comment + check, comment, "確認(Expect / Assert / WaitForURLAsync)がありません"),
             (fact, fact.replace("240_000", '240_000, Skip = "あとで"'), "スキップされています"),
         ):

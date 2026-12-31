@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 
 using AspNetCoreSample.DataModel.Models;
+using AspNetCoreSample.WebApi.Endpoints;
 using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 using AspNetCoreSample.WebApi.Features.WorkActuals;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
@@ -128,6 +129,52 @@ public sealed class EmployeeScopeTest : IClassFixture<WebApplicationFactoryFixtu
                 .ExecuteAsync(new WorkActualSearchCriteria(), scope, ct)).TotalCount);
         }
     }
+
+    [Fact]
+    public async Task 権限の取得は_満たすポリシーと本人の従業員を返す()
+    {
+        var (own, _) = await CreateEmployeesAsync();
+
+        var admin = await PermissionsAsync("admin");
+        Assert.Superset(
+            new HashSet<string>
+            {
+                WorkSchedulePolicies.Register, WorkSchedulePolicies.Confirm, WorkSchedulePolicies.Unconfirm, WorkSchedulePolicies.AllEmployees,
+                WorkActualPolicies.Confirm, WorkActualPolicies.Unconfirm, WorkActualPolicies.AllEmployees,
+            },
+            admin.Policies.ToHashSet());
+        Assert.Null(admin.EmployeeId);
+
+        var user = await PermissionsAsync("user");
+        Assert.Equal([WorkSchedulePolicies.Register], user.Policies.Where(p => p.StartsWith("Work", StringComparison.Ordinal)));
+        Assert.Equal(own, user.EmployeeId);
+
+        var test = await PermissionsAsync("test");
+        Assert.Empty(test.Policies);
+        Assert.Null(test.EmployeeId);
+
+        using var anonymous = await _client.GetAsync(new Uri("api/me/permissions", UriKind.Relative), TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+    }
+
+    [Fact]
+    public async Task 本人が保存した理由を_管理者が確定に使える()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (own, _) = await CreateEmployeesAsync();
+        var id = await RegisterAsync("user", Actuals, own);
+
+        var saved = await SendAsync("user", HttpMethod.Put, $"api/{Actuals}/{id}", new { rowVersion = 1, details = Details, reason = "急な出勤" });
+        Assert.Equal(HttpStatusCode.NoContent, saved.StatusCode);
+        var view = await (await SendAsync("admin", HttpMethod.Get, $"api/{Actuals}/{id}")).Content.ReadFromJsonAsync<WorkActualDetailView>(JsonOptions, ct);
+        Assert.Equal("急な出勤", view!.Reason);
+        var confirmed = await SendAsync("admin", HttpMethod.Post, $"api/{Actuals}/{id}/confirm", new { view.RowVersion, view.Reason });
+        Assert.Equal(HttpStatusCode.NoContent, confirmed.StatusCode);
+    }
+
+    private async Task<MyPermissions> PermissionsAsync(string userName) =>
+        (await (await SendAsync(userName, HttpMethod.Get, "api/me/permissions")).Content
+            .ReadFromJsonAsync<MyPermissions>(JsonOptions, TestContext.Current.CancellationToken))!;
 
     /// <summary>user と結び付けた従業員(本人)と、だれとも結び付けていない従業員を作る。</summary>
     private async Task<(int Own, int Other)> CreateEmployeesAsync()

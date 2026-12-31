@@ -168,6 +168,9 @@ def render_typescript(aggregate: AggregateDoc, prefix: str) -> str:
     errors = parse_error_definitions(aggregate.text)
     if errors:
         lines += _render_ts_object(f"{prefix}Errors", f"{aggregate.id} のエラーコード", [(e.identifier, e.code) for e in errors])
+    policies = parse_policy_definitions(aggregate.text)
+    if policies:
+        lines += _render_ts_object(f"{prefix}Policies", f"{aggregate.id} の権限ポリシー名", [(p.identifier, p.name) for p in policies])
     return "\n".join(lines) + "\n"
 
 

@@ -48,3 +48,10 @@ export const WorkActualErrors = {
   ReasonTooLong: "WRK-E115",
   NotConfirmed: "WRK-E116",
 } as const;
+
+/** AGG-WRK-002 の権限ポリシー名 */
+export const WorkActualPolicies = {
+  Confirm: "WorkActual.Confirm",
+  Unconfirm: "WorkActual.Unconfirm",
+  AllEmployees: "WorkActual.AllEmployees",
+} as const;

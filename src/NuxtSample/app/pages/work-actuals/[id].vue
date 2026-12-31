@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-4 p-4">
     <h1 class="text-xl font-bold">勤務実績</h1>
-    <ApiErrors :errors="errors" />
+    <ApiErrors :errors="errors.length > 0 ? errors : permissionErrors" />
     <UAlert v-if="conflict" role="alertdialog" color="warning" variant="subtle">
       <template #description>
         他のユーザーにより更新されています。再読込してください。
@@ -63,7 +63,7 @@
           v-if="view.status === WorkActualStatus.Confirmed"
           color="warning"
           variant="outline"
-          :disabled="busy"
+          :disabled="!can(WorkActualPolicies.Unconfirm) || busy"
           @click="unconfirm"
         >
           確定解除
@@ -87,6 +87,7 @@
   import { toInputTime } from "~/composables/useWorkScheduleApi";
   import {
     WorkActualErrors,
+    WorkActualPolicies,
     WorkActualStatus,
   } from "~/constants/generated/WorkActual";
 
@@ -94,6 +95,7 @@
   definePageMeta({ middleware: "auth" });
 
   const api = useWorkActualApi();
+  const { can, permissionErrors } = usePermissions();
   const id = Number(useRoute().params.id);
   const view = ref<WorkActualDetailView>();
   const details = ref<WorkActualDetailInput[]>([]);
@@ -109,9 +111,13 @@
   const dirty = computed(
     () => JSON.stringify(details.value) !== savedDetails.value
   );
-  // 確定ボタン: 状態=入力中、かつ明細1件以上。未保存の変更があるときは保存を先に促す
+  // 確定ボタン: 確定できる役割があり、状態=入力中、かつ明細1件以上。未保存の変更があるときは保存を先に促す
   const canConfirm = computed(
-    () => isEditable.value && details.value.length > 0 && !dirty.value
+    () =>
+      can(WorkActualPolicies.Confirm) &&
+      isEditable.value &&
+      details.value.length > 0 &&
+      !dirty.value
   );
 
   onMounted(reload);
@@ -125,17 +131,13 @@
       errors.value = result.errors;
       return;
     }
-    const isFirstLoad = !view.value;
     view.value = result.data;
     details.value = result.data.details.map((d) => ({
       startTime: toInputTime(d.startTime),
       endTime: toInputTime(d.endTime),
     }));
     savedDetails.value = JSON.stringify(details.value);
-    // 理由は確定するまで保存しないため、入力中の保存や再読込で入力を消さない
-    if (isFirstLoad || result.data.status !== WorkActualStatus.InProgress) {
-      reason.value = result.data.reason ?? "";
-    }
+    reason.value = result.data.reason ?? "";
   }
 
   // 失敗時はエラー表示。排他エラー(WRK-E111)のときは再読込を促す
@@ -169,10 +171,11 @@
       api.change(id, {
         rowVersion: view.value!.rowVersion,
         details: details.value,
+        reason: reason.value || null,
       })
     );
 
-  // 確定ボタン(OP-WRK-103)
+  // 確定ボタン(OP-WRK-103)。理由は保存していなくても、入力した内容で確定する
   const confirm = () =>
     run(() =>
       api.confirm(id, {
@@ -181,7 +184,7 @@
       })
     );
 
-  // 確定解除ボタン(OP-WRK-104)。権限の有無は WebApi が判定する
+  // 確定解除ボタン(OP-WRK-104)
   const unconfirm = () =>
     run(() => api.unconfirm(id, { rowVersion: view.value!.rowVersion }));
 </script>

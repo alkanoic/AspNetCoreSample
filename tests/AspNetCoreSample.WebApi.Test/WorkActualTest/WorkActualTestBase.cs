@@ -40,14 +40,17 @@ public abstract class WorkActualTestBase : WorkScheduleTest.WorkScheduleTestBase
             new RegisterWorkActualCommand(employeeId, date, details, User, Scope), TestContext.Current.CancellationToken);
     }
 
-    protected async Task ChangeActualAsync(int id, int rowVersion, params WorkActualDetailInput[] details)
+    protected Task ChangeActualAsync(int id, int rowVersion, params WorkActualDetailInput[] details) =>
+        ChangeActualAsync(id, rowVersion, null, details);
+
+    protected async Task ChangeActualAsync(int id, int rowVersion, string? reason, params WorkActualDetailInput[] details)
     {
         await using var db = NewContext();
         var handler = new ChangeWorkActualHandler(
             new EmployeeScopeGuard(db), new ChangeWorkActualValidator(db), new WorkActualLoader(db), new WorkActualDifferenceResolver(db),
             new WorkActualSaver(db), new WorkScheduleLock(db), TimeProvider.System);
         await handler.HandleAsync(
-            new ChangeWorkActualCommand(id, rowVersion, details, User, Scope), TestContext.Current.CancellationToken);
+            new ChangeWorkActualCommand(id, rowVersion, details, reason, User, Scope), TestContext.Current.CancellationToken);
     }
 
     protected async Task ConfirmActualAsync(int id, int rowVersion, string? reason = null)

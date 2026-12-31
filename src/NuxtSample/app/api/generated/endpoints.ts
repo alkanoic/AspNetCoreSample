@@ -8,6 +8,7 @@ import type {
   ChangeWorkActualRequest,
   ChangeWorkScheduleRequest,
   ConfirmWorkActualRequest,
+  MyPermissions,
   RegisterWorkActualRequest,
   RegisterWorkScheduleRequest,
   UnconfirmWorkActualRequest,
@@ -49,6 +50,30 @@ const jsonRequestOptions = <Method extends string>(method: Method, body: unknown
   headers: getHeaders({ 'Content-Type': 'application/json' }, headers),
   body: JSON.stringify(body),
 });
+
+export const getMePermissionsUrl = () => {
+
+
+
+
+  return `/api/me/permissions`
+}
+
+/**
+ * @summary ログインユーザーの権限を取得する（画面のボタンの活性を決めるため）
+ */
+export const mePermissions = async ( options?: Parameters<typeof webApiFetch>[1]): Promise<MyPermissions> => {
+
+  return webApiFetch<MyPermissions>(getMePermissionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
 
 export const getWorkSchedulesRegisterUrl = () => {
 

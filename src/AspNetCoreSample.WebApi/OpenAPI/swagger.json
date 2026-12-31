@@ -2393,6 +2393,51 @@
         ]
       }
     },
+    "/api/me/permissions": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "ログインユーザーの権限を取得する（画面のボタンの活性を決めるため）",
+        "operationId": "Me_Permissions",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language preference for the response.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ],
+              "type": "string",
+              "default": "ja-JP"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyPermissions"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT": [ ]
+          }
+        ]
+      }
+    },
     "/api/work-schedules": {
       "post": {
         "tags": [
@@ -3259,7 +3304,7 @@
           }
         ],
         "requestBody": {
-          "description": "変更内容（排他制御用の行バージョンを含む）",
+          "description": "変更内容（排他制御用の行バージョンを含む）。理由を省略すると、保存済みの理由は消える",
           "content": {
             "application/json": {
               "schema": {
@@ -3689,7 +3734,8 @@
       "ChangeWorkActualRequest": {
         "required": [
           "rowVersion",
-          "details"
+          "details",
+          "reason"
         ],
         "type": "object",
         "properties": {
@@ -3706,6 +3752,12 @@
             "items": {
               "$ref": "#/components/schemas/WorkActualDetailInput"
             }
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -4004,6 +4056,30 @@
           },
           "enabled": {
             "type": "boolean"
+          }
+        }
+      },
+      "MyPermissions": {
+        "required": [
+          "policies",
+          "employeeId"
+        ],
+        "type": "object",
+        "properties": {
+          "policies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "employeeId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4992,6 +5068,9 @@
     },
     {
       "name": "Keycloak"
+    },
+    {
+      "name": "Me"
     },
     {
       "name": "WorkSchedules"

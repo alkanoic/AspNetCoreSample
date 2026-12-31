@@ -19,6 +19,7 @@ public static class EndpointExtensions
         app.MapValidationEndpoints();
         app.MapDbAccessEndpoints();
         app.MapKeycloakEndpoints();
+        app.MapMeEndpoints();
         app.MapWorkSchedulesEndpoints();
         app.MapWorkActualsEndpoints();
 

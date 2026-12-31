@@ -13,8 +13,6 @@ namespace AspNetCoreSample.WebApi.Features.WorkActuals;
 /// </summary>
 public sealed class ConfirmWorkActualValidator : AbstractValidator<ConfirmWorkActualCommand>
 {
-    private const int MaxReasonLength = 200;
-
     public ConfirmWorkActualValidator(SampleContext db, WorkActualDifferenceResolver resolver)
     {
         RuleFor(x => x).CustomAsync(async (command, context, ct) =>
@@ -36,7 +34,7 @@ public sealed class ConfirmWorkActualValidator : AbstractValidator<ConfirmWorkAc
             {
                 Fail(context, WorkActualErrors.ConfirmRequiresDetail, WorkActualErrors.ConfirmRequiresDetailMessage);
             }
-            else if (LengthOf(command.Reason) > MaxReasonLength)
+            else if (WorkActualRules.IsReasonTooLong(command.Reason))
             {
                 Fail(context, WorkActualErrors.ReasonTooLong, WorkActualErrors.ReasonTooLongMessage);
             }
@@ -47,9 +45,6 @@ public sealed class ConfirmWorkActualValidator : AbstractValidator<ConfirmWorkAc
             }
         });
     }
-
-    /// <summary>保存する理由(前後の空白を除く)の文字数。DB の varchar と同じく、絵文字も 1 文字と数える。</summary>
-    private static int LengthOf(string? reason) => reason?.Trim().EnumerateRunes().Count() ?? 0;
 
     private static void Fail(ValidationContext<ConfirmWorkActualCommand> context, string code, string message) =>
         context.AddFailure(new ValidationFailure(nameof(ConfirmWorkActualCommand.Id), message) { ErrorCode = code });
