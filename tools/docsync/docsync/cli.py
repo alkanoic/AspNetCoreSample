@@ -7,7 +7,7 @@ from itertools import zip_longest
 from pathlib import Path
 import sys
 
-from .agreement import agreement_files
+from .agreement import agreement_files, count_states, record_agreement
 from .apilist import check_api_paths, expand_api_lists, load_operations
 from .ddl import DEFAULT_HEADER, render_ddl, split_header
 from .generate import generated_files
@@ -37,6 +37,11 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="書き換えずに展開結果の差分だけを確認します",
     )
+
+    agree = subparsers.add_parser("agree", help="顧客と合意した内容の版を、設計書に記録します")
+    agree.add_argument("aggregate", help="塊の ID (例: AGG-WRK-001)")
+    agree.add_argument("--version", required=True, help="合意した文書に書かれている「内容の版」 (例: v0123abcd)")
+    agree.add_argument("--docs", type=Path, default=DEFAULT_DOCS, help="設計書ルート")
 
     generate = subparsers.add_parser("generate", help="設計書の表から C# と TypeScript の定数(エラーコード・状態・権限ポリシー)と初期データの SQL を生成します")
     generate.add_argument("--docs", type=Path, default=DEFAULT_DOCS, help="設計書ルート")
@@ -124,6 +129,17 @@ def _run_expand(args: argparse.Namespace) -> int:
     else:
         print(f"expanded {changed} file(s)")
     return 0
+
+
+def _run_agree(args: argparse.Namespace) -> int:
+    try:
+        path, text = record_agreement(load_docs(args.docs)[0], args.aggregate, args.version)
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return 1
+    path.write_text(text, encoding="utf-8")
+    print(f"recorded {args.version} in {path.name}")
+    return _run_expand(argparse.Namespace(docs=args.docs, check=False))
 
 
 def _run_generate(args: argparse.Namespace) -> int:
@@ -253,7 +269,8 @@ def _run_check(args: argparse.Namespace) -> int:
         return 1
     print(
         f"ok: {len(aggregates)} aggregate(s), {len(screens)} screen(s), 0 issue(s), "
-        f"open items: {count_open(aggregates)}"
+        f"open items: {count_open(aggregates)}, "
+        f"agreements: {', '.join(f'{state} {count}' for state, count in count_states(aggregates).items())}"
     )
     return 0
 
@@ -263,6 +280,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "expand":
             return _run_expand(args)
+        if args.command == "agree":
+            return _run_agree(args)
         if args.command == "generate":
             return _run_generate(args)
         if args.command == "api-list":
