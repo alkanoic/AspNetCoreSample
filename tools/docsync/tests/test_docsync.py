@@ -18,7 +18,7 @@ from docsync.checks import (  # noqa: E402
     parse_code_states,
     parse_doc_states,
 )
-from docsync.agreement import agreement_files  # noqa: E402
+from docsync.agreement import agreement_files, count_states  # noqa: E402
 from docsync.apilist import check_api_paths, expand_api_lists, load_operations  # noqa: E402
 from docsync.cli import main as docsync_main  # noqa: E402
 from docsync.ddl import render_ddl, split_header  # noqa: E402
@@ -884,6 +884,55 @@ class AgreementTest(unittest.TestCase):
             self.assertEqual(1, docsync_main(["expand", "--check", "--docs", str(docs_root)]))
             self.assertEqual(0, docsync_main(["expand", "--docs", str(docs_root)]))
             self.assertEqual(original, path.read_text(encoding="utf-8"))
+
+    def test_agreed_version_is_recorded_and_change_is_detected(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            docs_root = Path(temp_dir) / "design"
+            shutil.copytree(DOCS_ROOT, docs_root)
+            design = docs_root / "ssot" / "aggregates" / AGG1
+            document = next((docs_root / "agreements").glob("AGR-WRK-001*.md"))
+            # 実際の設計書が合意済みになっても、このテストが変わらないようにする
+            design.write_text(re.sub(r"^agreement:.*$", "agreement: draft", design.read_text(encoding="utf-8"), count=1, flags=re.M), encoding="utf-8")
+
+            def expand() -> tuple[str, str]:
+                self.assertEqual(0, docsync_main(["expand", "--docs", str(docs_root)]))
+                text = document.read_text(encoding="utf-8")
+                return re.search(r"^- 状態: (.+)$", text, re.M).group(1), re.search(r"^- 内容の版: (v[0-9a-f]{8})$", text, re.M).group(1)
+
+            def agree(version: str) -> int:
+                return docsync_main(["agree", "AGG-WRK-001", "--version", version, "--docs", str(docs_root)])
+
+            def edit(old: str, new: str) -> None:
+                text = design.read_text(encoding="utf-8")
+                self.assertIn(old, text)
+                design.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+            status, version = expand()
+            self.assertTrue(status.startswith("確認前"), status)
+            before = design.read_text(encoding="utf-8")
+            self.assertEqual(1, agree("v00000000"))
+            self.assertEqual(before, design.read_text(encoding="utf-8"))
+
+            self.assertEqual(0, agree(version))
+            self.assertIn(f"\nagreement: {version}\n", design.read_text(encoding="utf-8"))
+            self.assertEqual(("合意済み（「決めていただきたいこと」を除く）", version), expand())
+
+            # 顧客に見せない節を変えても、合意は有効なまま
+            edit("## 実装への注記\n", "## 実装への注記\n\n- 注記を足す\n")
+            self.assertTrue(expand()[0].startswith("合意済み"))
+
+            edit("確定した予定は変更できない → ", "確定した予定は、だれも変更できない → ")
+            status, changed = expand()
+            self.assertTrue(status.startswith("再合意が必要") and version in status, status)
+            self.assertNotEqual(version, changed)
+            self.assertEqual(1, count_states(load_docs(docs_root)[0])["changed"])
+            # 前に合意した版では記録できず、新しい版で合意し直すと戻る
+            self.assertEqual(1, agree(version))
+            self.assertEqual(0, agree(changed))
+            self.assertTrue(expand()[0].startswith("合意済み"))
+
+    def test_unknown_aggregate_is_rejected(self) -> None:
+        self.assertEqual(1, docsync_main(["agree", "AGG-XXX-999", "--version", "v00000000"]))
 
 
 class IndependenceTest(unittest.TestCase):

@@ -14,10 +14,10 @@ python3 -m unittest discover -s tools/docsync/tests
 
 | ファイル | 役割 |
 | -------- | ---- |
-| `docsync/cli.py` | サブコマンド（`expand` / `generate` / `api-list` / `identifiers` / `ddl` / `schema` / `check`）とオプション |
+| `docsync/cli.py` | サブコマンド（`expand` / `agree` / `generate` / `api-list` / `identifiers` / `ddl` / `schema` / `check`）とオプション |
 | `docsync/parser.py` | 設計書（塊・画面）の読み取り。ID の正規表現、Markdown 表、front matter |
 | `docsync/definitions.py` | 設計書の表（エラーコード・状態）の読み取り |
-| `docsync/agreement.py` | 塊の設計書の業務の節から、顧客との合意用の文書（`docs/design/agreements/`）を生成 |
+| `docsync/agreement.py` | 塊の設計書の業務の節から、顧客との合意用の文書（`docs/design/agreements/`）を生成し、合意した内容の版と比べて状態を決める |
 | `docsync/independence.py` | 設計書に、画面や API の方式に依存する用語（HTTP、Nuxt など）がないことの検査 |
 | `docsync/apilist.py` | `swagger.json` から文書の API 一覧を生成し、文書の API のパスを照合 |
 | `docsync/identifiers.py` | 文書に書かれたコードの識別子とパスが、リポジトリに実在することを検査 |
