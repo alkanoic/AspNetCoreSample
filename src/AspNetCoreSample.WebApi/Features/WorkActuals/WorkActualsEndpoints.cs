@@ -73,7 +73,7 @@ public static class WorkActualsEndpoints
 
     /// <summary>OP-WRK-103 確定</summary>
     /// <param name="id">勤務実績 ID</param>
-    /// <param name="request">排他制御用の行バージョンと、予定外・超過の場合の理由</param>
+    /// <param name="request">排他制御用の行バージョンと、理由（差異区分が「なし」でない場合は必須）</param>
     /// <returns>成功時は 204。排他競合は 409、対象なしは 404、検証・業務エラーは 422</returns>
     internal static async Task<NoContent> Confirm(
         int id,

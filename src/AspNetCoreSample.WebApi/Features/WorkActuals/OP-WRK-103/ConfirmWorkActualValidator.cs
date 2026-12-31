@@ -41,7 +41,7 @@ public sealed class ConfirmWorkActualValidator : AbstractValidator<ConfirmWorkAc
                 Fail(context, WorkActualErrors.ReasonTooLong, WorkActualErrors.ReasonTooLongMessage);
             }
             else if (string.IsNullOrWhiteSpace(command.Reason)
-                && RequiresReason((await resolver.ResolveSavedAsync(command.Id, ct)).DifferenceType))
+                && (await resolver.ResolveSavedAsync(command.Id, ct)).DifferenceType != WorkActualDifferenceType.None)
             {
                 Fail(context, WorkActualErrors.ConfirmRequiresReason, WorkActualErrors.ConfirmRequiresReasonMessage);
             }
@@ -50,10 +50,6 @@ public sealed class ConfirmWorkActualValidator : AbstractValidator<ConfirmWorkAc
 
     /// <summary>保存する理由(前後の空白を除く)の文字数。DB の varchar と同じく、絵文字も 1 文字と数える。</summary>
     private static int LengthOf(string? reason) => reason?.Trim().EnumerateRunes().Count() ?? 0;
-
-    /// <summary>確定に理由が必要な差異区分(予定外・超過)か。</summary>
-    private static bool RequiresReason(string differenceType) =>
-        differenceType is WorkActualDifferenceType.Unscheduled or WorkActualDifferenceType.Over;
 
     private static void Fail(ValidationContext<ConfirmWorkActualCommand> context, string code, string message) =>
         context.AddFailure(new ValidationFailure(nameof(ConfirmWorkActualCommand.Id), message) { ErrorCode = code });

@@ -153,7 +153,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
     [InlineData("9:00-12:00 13:00-18:06", WorkActualDifferenceType.Over, true)]
     [InlineData("8:55-12:00 13:00-18:05", WorkActualDifferenceType.Over, true)]
     [InlineData("9:00-12:00 13:00-17:55", WorkActualDifferenceType.None, false)]
-    [InlineData("9:00-12:00 13:00-17:54", WorkActualDifferenceType.Insufficient, false)]
+    [InlineData("9:00-12:00 13:00-17:54", WorkActualDifferenceType.Insufficient, true)]
     [InlineData("9:05-12:00 13:00-18:05", WorkActualDifferenceType.None, false)]
     [InlineData("10:00-12:00 13:00-19:00", WorkActualDifferenceType.Over, true)]
     [InlineData("8:00-12:00 13:00-17:00", WorkActualDifferenceType.Over, true)]
@@ -239,7 +239,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         await Assert.ThrowsAsync<WorkActualNotFoundException>(() => ChangeActualAsync(int.MaxValue, 1, ActualMorning));
     }
 
-    // DT-WRK-102: 入力中 | Y | 予定外・超過 | 200文字以内 | 可 | -
+    // DT-WRK-102: 入力中 | Y | 予定外・超過・不足 | 200文字以内 | 可 | -
     [Fact]
     public async Task DT_WRK_102_予定外は理由があれば確定できる()
     {
@@ -255,7 +255,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         Assert.Equal(2, saved.RowVersion);
     }
 
-    // DT-WRK-102: 入力中 | Y | 予定外・超過 | なし | 不可 | WRK-E113
+    // DT-WRK-102: 入力中 | Y | 予定外・超過・不足 | なし | 不可 | WRK-E113
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -291,55 +291,45 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         }
     }
 
-    // DT-WRK-102: 入力中 | Y | 予定外・超過 | なし | 不可 | WRK-E113
-    [Fact]
-    public async Task DT_WRK_102_超過は理由なしだとWRK_E113()
-    {
-        var employeeId = await CreateEmployeeAsync();
-        await CreateConfirmedScheduleAsync(employeeId, Date);
-        var id = await RegisterActualAsync(employeeId, Date, ActualMorning, new WorkActualDetailInput(new TimeOnly(13, 0), new TimeOnly(20, 0)));
-
-        await AssertSingleErrorAsync("WRK-E113", () => ConfirmActualAsync(id, 1));
-    }
-
-    // DT-WRK-102: 入力中 | Y | 予定外・超過 | 200文字以内 | 可 | -
-    [Fact]
-    public async Task DT_WRK_102_超過は理由があれば確定できる()
-    {
-        var employeeId = await CreateEmployeeAsync();
-        await CreateConfirmedScheduleAsync(employeeId, Date);
-        var id = await RegisterActualAsync(employeeId, Date, ActualMorning, new WorkActualDetailInput(new TimeOnly(13, 0), new TimeOnly(20, 0)));
-
-        await ConfirmActualAsync(id, 1, "残業");
-
-        var saved = await LoadActualAsync(id);
-        Assert.Equal(WorkActualDifferenceType.Over, saved.DifferenceType);
-        Assert.Equal(WorkActualStatus.Confirmed, saved.Status);
-        Assert.Equal("残業", saved.Reason);
-    }
-
-    // DT-WRK-102: 入力中 | Y | なし・不足 | なし・200文字以内 | 可 | -
+    // DT-WRK-102: 入力中 | Y | 予定外・超過・不足 | なし | 不可 | WRK-E113
+    // DT-WRK-102: 入力中 | Y | 予定外・超過・不足 | 200文字以内 | 可 | -
     [Theory]
-    [InlineData(9, 12, 13, 18)] // なし
-    [InlineData(9, 12, 13, 17)] // 不足
-    public async Task DT_WRK_102_予定外と超過以外は理由なしで確定できる(int s1, int e1, int s2, int e2)
+    [InlineData(20, WorkActualDifferenceType.Over)]
+    [InlineData(17, WorkActualDifferenceType.Insufficient)]
+    public async Task DT_WRK_102_超過と不足は理由がなければWRK_E113で_あれば確定できる(int endHour, string differenceType)
     {
         var employeeId = await CreateEmployeeAsync();
         await CreateConfirmedScheduleAsync(employeeId, Date);
         var id = await RegisterActualAsync(
-            employeeId,
-            Date,
-            new WorkActualDetailInput(new TimeOnly(s1, 0), new TimeOnly(e1, 0)),
-            new WorkActualDetailInput(new TimeOnly(s2, 0), new TimeOnly(e2, 0)));
+            employeeId, Date, ActualMorning, new WorkActualDetailInput(new TimeOnly(13, 0), new TimeOnly(endHour, 0)));
 
-        await ConfirmActualAsync(id, 1);
+        await AssertSingleErrorAsync("WRK-E113", () => ConfirmActualAsync(id, 1));
+        await ConfirmActualAsync(id, 1, "事情あり");
+
+        var saved = await LoadActualAsync(id);
+        Assert.Equal(differenceType, saved.DifferenceType);
+        Assert.Equal(WorkActualStatus.Confirmed, saved.Status);
+        Assert.Equal("事情あり", saved.Reason);
+    }
+
+    // DT-WRK-102: 入力中 | Y | なし | なし・200文字以内 | 可 | -
+    [Theory]
+    [InlineData(null)]
+    [InlineData("記録のため")]
+    public async Task DT_WRK_102_差異なしは理由がなくてもあっても確定できる(string? reason)
+    {
+        var employeeId = await CreateEmployeeAsync();
+        await CreateConfirmedScheduleAsync(employeeId, Date);
+        var id = await RegisterActualAsync(employeeId, Date, ActualMorning, ActualAfternoon);
+
+        await ConfirmActualAsync(id, 1, reason);
 
         var saved = await LoadActualAsync(id);
         Assert.Equal(WorkActualStatus.Confirmed, saved.Status);
-        Assert.Null(saved.Reason);
+        Assert.Equal(reason, saved.Reason);
     }
 
-    // DT-WRK-102: 入力中 | Y | なし・不足 | なし・200文字以内 | 可 | -
+    // DT-WRK-102: 入力中 | Y | なし | なし・200文字以内 | 可 | -
     [Fact]
     public async Task OP_WRK_103_登録後に予定が確定されたら差異区分を再判定して確定する()
     {
