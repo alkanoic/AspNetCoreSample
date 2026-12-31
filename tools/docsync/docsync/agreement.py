@@ -30,7 +30,8 @@ LINK = re.compile(r"\[([^\]]+)\]\([^)]+\)")
 # 「条件 → WRK-E001、WRK-E003」の書き方
 ERROR_ARROW = re.compile(rf"\s*→\s*({ERROR_CODE.pattern}(?:、{ERROR_CODE.pattern})*)\s*$")
 MERMAID_LABEL = re.compile(rf"(:\s*){OPERATION_ID.pattern}\s+")
-TECHNICAL = re.compile(r"`|\bHTTP\b|\b(?:INSERT|UPDATE|DELETE|SELECT|NULL)\b|テーブル|ポリシー|楽観排他|悲観排他|定数")
+# ASCII を指定するのは、「HTTPの」のように日本語が続く語も、語の切れ目とみなすため
+TECHNICAL = re.compile(r"`|\bHTTP\b|\b(?:INSERT|UPDATE|DELETE|SELECT|NULL)\b|テーブル|ポリシー|楽観排他|悲観排他|定数", re.ASCII)
 
 
 def output_path(aggregate: AggregateDoc, docs_root: Path) -> Path:
@@ -108,7 +109,7 @@ class _Renderer:
         rendered = re.sub(r"\n{3,}", "\n\n", "\n".join(output)).strip("\n")
         prose = re.sub(r"```.*?```", "", rendered, flags=re.S)
         tables = "|".join(re.escape(table) for table in sorted(self.aggregate.composition_tables))
-        for word in sorted({m.group(0) for m in TECHNICAL.finditer(prose)} | set(re.findall(rf"\b(?:{tables})\b", prose, re.I) if tables else ())):
+        for word in sorted({m.group(0) for m in TECHNICAL.finditer(prose)} | set(re.findall(rf"\b(?:{tables})\b", prose, re.I | re.ASCII) if tables else ())):
             self.issues.append(f"業務の節に技術の用語があります。「実装への注記」に移してください: {where} {word}")
         return rendered
 

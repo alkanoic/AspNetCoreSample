@@ -27,6 +27,7 @@ from .decisions import (
     parse_invariants,
     parse_test_cases,
 )
+from .independence import AGGREGATE_ALLOWED_SECTIONS, SCREEN_ALLOWED_SECTIONS, find_method_terms
 from .parser import (
     AggregateDoc,
     ERROR_CODE,
@@ -731,6 +732,16 @@ def check_policies(aggregates: list[AggregateDoc]) -> list[Issue]:
     return issues
 
 
+def _check_independence(aggregates: list[AggregateDoc], screens: list[ScreenDoc]) -> list[Issue]:
+    targets = [(a, AGGREGATE_ALLOWED_SECTIONS, "処理方式の文書") for a in aggregates]
+    targets += [(s, SCREEN_ALLOWED_SECTIONS, "「## 実装」の節") for s in screens]
+    return [
+        Issue(doc.path, f"画面や API の方式に依存する用語があります。「権限エラー」のように結果で書くか、{place}に移してください: {line} 行目 {word}")
+        for doc, allowed, place in targets
+        for line, word in find_method_terms(doc.text, allowed)
+    ]
+
+
 def check_docs(aggregates: list[AggregateDoc], screens: list[ScreenDoc]) -> list[Issue]:
     issues: list[Issue] = []
     for aggregate in aggregates:
@@ -743,4 +754,5 @@ def check_docs(aggregates: list[AggregateDoc], screens: list[ScreenDoc]) -> list
     issues.extend(_check_screens(aggregates, screens))
     issues.extend(check_open_items(aggregates))
     issues.extend(_check_invariants(aggregates))
+    issues.extend(_check_independence(aggregates, screens))
     return issues

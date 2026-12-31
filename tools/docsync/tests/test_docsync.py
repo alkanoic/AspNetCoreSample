@@ -24,6 +24,7 @@ from docsync.cli import main as docsync_main  # noqa: E402
 from docsync.ddl import render_ddl, split_header  # noqa: E402
 from docsync.generate import generated_files, render_typescript  # noqa: E402
 from docsync.identifiers import build_index, check_identifiers  # noqa: E402
+from docsync.independence import SCREEN_ALLOWED_SECTIONS, find_method_terms  # noqa: E402
 from docsync.openitems import count_open, expand_operations, parse_open_items  # noqa: E402
 from docsync.parser import ParseError, get_section, load_docs  # noqa: E402
 from docsync.schema import check_schema, parse_ddl  # noqa: E402
@@ -844,6 +845,8 @@ class AgreementTest(unittest.TestCase):
     def test_problems_are_reported(self) -> None:
         cases = (
             ("- 判定: DT-WRK-001\n", "- 判定: DT-WRK-001。満たさない場合は HTTP 422\n", "技術の用語があります。「実装への注記」に移してください: OP-WRK-001 HTTP"),
+            ("- 判定: DT-WRK-001\n", "- 判定: DT-WRK-001。HTTPのエラーにする\n", "技術の用語があります。「実装への注記」に移してください: OP-WRK-001 HTTP"),
+            ("- 判定: DT-WRK-001\n", "- work_scheduleに保存する\n", "技術の用語があります。「実装への注記」に移してください: OP-WRK-001 work_schedule"),
             ("- 判定: DT-WRK-001\n", "- work_schedule に保存する\n", "技術の用語があります。「実装への注記」に移してください: OP-WRK-001 work_schedule"),
             ("確定した予定は変更できない → WRK-E010", "確定した予定は変更できない", "エラーになる条件が業務ルールに書かれていません: OP-WRK-002 WRK-E010"),
             ("## 用語\n", "## 言葉\n", "必要な節がありません: ## 用語"),
@@ -881,6 +884,50 @@ class AgreementTest(unittest.TestCase):
             self.assertEqual(1, docsync_main(["expand", "--check", "--docs", str(docs_root)]))
             self.assertEqual(0, docsync_main(["expand", "--docs", str(docs_root)]))
             self.assertEqual(original, path.read_text(encoding="utf-8"))
+
+
+class IndependenceTest(unittest.TestCase):
+    """画面や API の方式に依存しない書き方。実データが通ることは test_sample_docs_are_valid で確かめる。"""
+
+    def _words(self, body: str) -> list[str]:
+        return [word for _, word in find_method_terms(body, SCREEN_ALLOWED_SECTIONS)]
+
+    def test_terms_are_detected(self) -> None:
+        cases = {
+            "HTTP 403 を返す": ["HTTP", "403"],
+            "HTTPのエラーにする": ["HTTP"],
+            "本人以外は 403 を返す": ["403"],
+            "`404` ではなく 404 エラーにする": ["404"],
+            "WebApi が返すエラー": ["WebApi"],
+            "Web API を呼ぶ": ["Web API"],
+            "`GET /api/me/permissions` で取得する": ["GET", "/api/"],
+            "Nuxt の画面": ["Nuxt"],
+            "トークンが必要": ["トークン"],
+        }
+        for text, expected in cases.items():
+            with self.subTest(text):
+                self.assertEqual(expected, self._words(text))
+
+    def test_other_words_are_not_detected(self) -> None:
+        for text in ("備考は 500 文字まで", "480 分", "権限エラーにする", "| WORK_SCHEDULE | DELETE |", "### 一覧(`pages/work-schedules/index.vue`)"):
+            with self.subTest(text):
+                self.assertEqual([], self._words(text))
+
+    def test_allowed_sections_and_front_matter_are_skipped(self) -> None:
+        text = "---\nnote: Web API\n---\n# 画面\n## 実装\nNuxt\n### 詳細\nNuxt\n## 表示\nNuxt\n"
+        self.assertEqual([(10, "Nuxt")], find_method_terms(text, SCREEN_ALLOWED_SECTIONS))
+
+    def test_problems_are_reported(self) -> None:
+        for pattern, heading, place in (("ssot/aggregates/AGG-WRK-001*.md", "## 実装への注記\n", "処理方式の文書"), ("screens/SCR-WRK-010*.md", "## レイアウト\n", "「## 実装」の節")):
+            with self.subTest(pattern), tempfile.TemporaryDirectory() as temp_dir:
+                docs_root = Path(temp_dir) / "design"
+                shutil.copytree(DOCS_ROOT, docs_root)
+                path = next(docs_root.glob(pattern))
+                text = path.read_text(encoding="utf-8")
+                self.assertIn(heading, text)
+                path.write_text(text.replace(heading, heading + "\nHTTP 403 を返す\n", 1), encoding="utf-8")
+                messages = [str(issue) for issue in check_docs(*load_docs(docs_root))]
+                self.assertTrue(any("方式に依存する用語" in m and place in m and m.endswith("行目 HTTP") for m in messages), messages)
 
 
 class DdlTest(unittest.TestCase):
