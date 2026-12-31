@@ -207,9 +207,11 @@ public sealed class SpaWorkActualTest
 
     [Fact(Timeout = 240_000)]
     [Trait("Category", nameof(SpaWorkActualTest))]
-    public async ValueTask 管理者以外が確定解除すると権限エラーを表示する()
+    public async ValueTask 本人は自分の実績を登録できるが_確定と本人以外の閲覧は権限エラーになる()
     {
-        var employeeId = await _fixture.CreateEmployeeAsync("解除三郎");
+        var employeeId = await _fixture.CreateEmployeeAsync("本人三郎", "user");
+        var otherId = await _fixture.CreateEmployeeAsync("別の従業員");
+        var otherActualId = await _fixture.CreateWorkActualAsync(otherId, new DateOnly(2026, 8, 2));
 
         using var playwright = await Playwright.CreateAsync();
         await using var browser = await playwright.Chromium.LaunchAsync(PlaywrightSettings.DefaultBrowserTypeLaunchOptions());
@@ -221,12 +223,25 @@ public sealed class SpaWorkActualTest
         await RegisterAsync(page, employeeId, "2026-08-02");
         await page.GetByLabel("理由").FillAsync("急な出勤");
         await page.GetByRole(AriaRole.Button, new() { Name = "確定", Exact = true }).ClickAsync();
-        await Expect(page.GetByTestId("status")).ToHaveTextAsync("確定");
-        await page.GetByRole(AriaRole.Button, new() { Name = "確定解除" }).ClickAsync();
 
         // SCR-WRK-110-14: 権限がない場合(HTTP 403)は、権限エラーを表示する
         await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("この操作を行う権限がありません");
-        await Expect(page.GetByTestId("status")).ToHaveTextAsync("確定");
+        await Expect(page.GetByTestId("status")).ToHaveTextAsync("入力中");
+
+        // 一覧には、条件を指定しなくても本人の実績だけが表示される
+        await page.GetByRole(AriaRole.Link, new() { Name = "戻る" }).ClickAsync();
+        await Expect(page.GetByTestId("total-count")).ToHaveTextAsync("1件");
+        await Expect(page.GetByTestId("actual-row")).ToContainTextAsync("本人三郎");
+
+        // URL を直接開いても、本人以外の実績は表示されない(読み込み直すとログイン画面を経由する)
+        await page.GotoAsync($"{_fixture.SpaUrl}/work-actuals/{otherActualId}");
+        await WaitForMountAsync(page);
+        await page.GetByPlaceholder("username").FillAsync("user");
+        await page.GetByPlaceholder("password").FillAsync("user");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Login" }).ClickAsync();
+        await page.WaitForURLAsync($"**/work-actuals/{otherActualId}", new() { Timeout = 30000, WaitUntil = WaitUntilState.Commit });
+        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("この操作を行う権限がありません");
+        await Expect(page.GetByTestId("employee")).ToHaveCountAsync(0);
     }
 
     /// <summary>新規モードで 9:00-12:00 の実績を登録し、詳細モードが表示されるまで待つ。</summary>

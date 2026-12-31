@@ -1,4 +1,5 @@
 using AspNetCoreSample.DataModel.Models;
+using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
 
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +30,9 @@ public abstract class WorkScheduleTestBase
     /// <summary>設定すると、以降に作る SampleContext の書き込みを指定した位置で止める(同時実行の検証用)。</summary>
     protected CommandGate? Gate { get; set; }
 
+    /// <summary>操作の対象にできる従業員の範囲。設定しなければ全従業員(管理者)として操作する。</summary>
+    protected EmployeeScope Scope { get; set; } = EmployeeScope.All;
+
     protected SampleContext NewContext()
     {
         var options = new DbContextOptionsBuilder<SampleContext>().UseNpgsql(_fixture.DbConnectionString);
@@ -45,11 +49,11 @@ public abstract class WorkScheduleTestBase
         return new SampleContext(options.Options);
     }
 
-    protected async Task<int> CreateEmployeeAsync(string name = "テスト太郎")
+    protected async Task<int> CreateEmployeeAsync(string name = "テスト太郎", string? loginUserName = null)
     {
         await using var db = NewContext();
         var now = DateTime.Now;
-        var employee = new Employee { EmployeeName = name, CreateAt = now, CreateUser = User, UpdateAt = now, UpdateUser = User };
+        var employee = new Employee { EmployeeName = name, LoginUserName = loginUserName, CreateAt = now, CreateUser = User, UpdateAt = now, UpdateUser = User };
         db.Employees.Add(employee);
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         return employee.Id;
@@ -59,9 +63,9 @@ public abstract class WorkScheduleTestBase
     {
         await using var db = NewContext();
         var handler = new RegisterWorkScheduleHandler(
-            new RegisterWorkScheduleValidator(db), new WorkScheduleSaver(db), TimeProvider.System);
+            new EmployeeScopeGuard(db), new RegisterWorkScheduleValidator(db), new WorkScheduleSaver(db), TimeProvider.System);
         return await handler.HandleAsync(
-            new RegisterWorkScheduleCommand(employeeId, date, details, User), TestContext.Current.CancellationToken);
+            new RegisterWorkScheduleCommand(employeeId, date, details, User, Scope), TestContext.Current.CancellationToken);
     }
 
     protected async Task<int> RowVersionAsync(int id)
@@ -92,8 +96,8 @@ public abstract class WorkScheduleTestBase
     {
         await using var db = NewContext();
         var handler = new ChangeWorkScheduleHandler(
-            new ChangeWorkScheduleValidator(db), new WorkScheduleLoader(db), new WorkScheduleSaver(db), TimeProvider.System);
+            new EmployeeScopeGuard(db), new ChangeWorkScheduleValidator(db), new WorkScheduleLoader(db), new WorkScheduleSaver(db), TimeProvider.System);
         await handler.HandleAsync(
-            new ChangeWorkScheduleCommand(id, rowVersion, details, User), TestContext.Current.CancellationToken);
+            new ChangeWorkScheduleCommand(id, rowVersion, details, User, Scope), TestContext.Current.CancellationToken);
     }
 }

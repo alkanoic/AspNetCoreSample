@@ -451,17 +451,17 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         await using var db = NewContext();
         var query = new GetWorkActualQuery(db, new WorkActualDifferenceResolver(db));
 
-        var view = await query.ExecuteAsync(withSchedule, TestContext.Current.CancellationToken);
+        var view = await query.ExecuteAsync(withSchedule, Scope, TestContext.Current.CancellationToken);
         Assert.Equal("対比花子", view.EmployeeName);
         Assert.Equal(WorkActualDifferenceType.None, view.DifferenceType);
         Assert.Equal([ActualMorning.StartTime, ActualAfternoon.StartTime], view.Details.Select(d => d.StartTime));
         Assert.Equal([Morning.StartTime, Afternoon.StartTime], view.ScheduledDetails.Select(d => d.StartTime));
 
-        var unscheduled = await query.ExecuteAsync(withoutSchedule, TestContext.Current.CancellationToken);
+        var unscheduled = await query.ExecuteAsync(withoutSchedule, Scope, TestContext.Current.CancellationToken);
         Assert.Empty(unscheduled.ScheduledDetails);
 
         await Assert.ThrowsAsync<WorkActualNotFoundException>(
-            () => query.ExecuteAsync(int.MaxValue, TestContext.Current.CancellationToken));
+            () => query.ExecuteAsync(int.MaxValue, Scope, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -479,8 +479,8 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         await using var db = NewContext();
         var query = new GetWorkActualQuery(db, new WorkActualDifferenceResolver(db));
         var ct = TestContext.Current.CancellationToken;
-        Assert.Equal(WorkActualDifferenceType.Insufficient, (await query.ExecuteAsync(inProgress, ct)).DifferenceType);
-        Assert.Equal(WorkActualDifferenceType.Unscheduled, (await query.ExecuteAsync(confirmed, ct)).DifferenceType);
+        Assert.Equal(WorkActualDifferenceType.Insufficient, (await query.ExecuteAsync(inProgress, Scope, ct)).DifferenceType);
+        Assert.Equal(WorkActualDifferenceType.Unscheduled, (await query.ExecuteAsync(confirmed, Scope, ct)).DifferenceType);
     }
 
     [Fact]
@@ -527,6 +527,6 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
     private async Task<WorkActualListResult> ListAsync(WorkActualSearchCriteria criteria)
     {
         await using var db = NewContext();
-        return await new ListWorkActualsQuery(db).ExecuteAsync(criteria, TestContext.Current.CancellationToken);
+        return await new ListWorkActualsQuery(db).ExecuteAsync(criteria, Scope, TestContext.Current.CancellationToken);
     }
 }

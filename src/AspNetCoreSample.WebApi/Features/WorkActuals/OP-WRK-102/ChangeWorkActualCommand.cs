@@ -1,3 +1,5 @@
+using AspNetCoreSample.WebApi.Features.EmployeeScopes;
+
 namespace AspNetCoreSample.WebApi.Features.WorkActuals;
 
 /// <summary>
@@ -7,4 +9,5 @@ public sealed record ChangeWorkActualCommand(
     int Id,
     int RowVersion,
     IReadOnlyList<WorkActualDetailInput> Details,
-    string UserName);
+    string UserName,
+    EmployeeScope Scope);

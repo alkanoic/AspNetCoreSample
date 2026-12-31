@@ -1,5 +1,7 @@
 using System.Security.Claims;
 
+using AspNetCoreSample.WebApi.Features.EmployeeScopes;
+
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Http.Metadata;
 
@@ -7,7 +9,7 @@ namespace AspNetCoreSample.WebApi.Features.WorkActuals;
 
 /// <summary>
 /// AGG-WRK-002 勤務実績の API。操作 1 つにつき Handler / Query 1 つへ委譲する。
-/// 確定解除は、ポリシー <see cref="WorkActualPolicies.Unconfirm"/> を満たすロールを持つユーザーだけが行える
+/// 操作を呼べるロールと、本人以外の従業員を対象にできるロールは、<see cref="WorkActualPolicies"/> のポリシーで決まる
 /// (ポリシーとロールの対応は role_policies テーブルで管理する)。
 /// 例外は <see cref="WorkActualExceptionEndpointFilter"/> が HTTP 応答へ変換する。
 /// </summary>
@@ -21,17 +23,19 @@ public static class WorkActualsEndpoints
             .AddEndpointFilter<WorkActualExceptionEndpointFilter>()
             .WithMetadata(
                 new ProducesResponseTypeMetadata(StatusCodes.Status401Unauthorized, typeof(void)),
+                new ProducesResponseTypeMetadata(StatusCodes.Status403Forbidden, typeof(void)),
                 new ProducesResponseTypeMetadata(StatusCodes.Status404NotFound, typeof(WorkActualErrorResponse), ["application/json"]),
                 new ProducesResponseTypeMetadata(StatusCodes.Status409Conflict, typeof(WorkActualErrorResponse), ["application/json"]),
                 new ProducesResponseTypeMetadata(StatusCodes.Status422UnprocessableEntity, typeof(WorkActualErrorResponse), ["application/json"]));
 
         group.MapPost("/", Register).WithName("WorkActuals_Register");
         group.MapPut("/{id:int}", Change).WithName("WorkActuals_Change");
-        group.MapPost("/{id:int}/confirm", Confirm).WithName("WorkActuals_Confirm");
+        group.MapPost("/{id:int}/confirm", Confirm)
+            .WithName("WorkActuals_Confirm")
+            .RequireAuthorization(WorkActualPolicies.Confirm);
         group.MapPost("/{id:int}/unconfirm", Unconfirm)
             .WithName("WorkActuals_Unconfirm")
-            .RequireAuthorization(WorkActualPolicies.Unconfirm)
-            .WithMetadata(new ProducesResponseTypeMetadata(StatusCodes.Status403Forbidden, typeof(void)));
+            .RequireAuthorization(WorkActualPolicies.Unconfirm);
         group.MapGet("/{id:int}", Get).WithName("WorkActuals_Get");
         group.MapGet("/", List).WithName("WorkActuals_List");
 
@@ -42,15 +46,17 @@ public static class WorkActualsEndpoints
 
     /// <summary>OP-WRK-101 登録</summary>
     /// <param name="request">登録内容</param>
-    /// <returns>登録した勤務実績の ID（201）。検証・業務エラーは 422</returns>
+    /// <returns>登録した勤務実績の ID（201）。権限がない場合は 403、検証・業務エラーは 422</returns>
     internal static async Task<Created<WorkActualCreated>> Register(
         RegisterWorkActualRequest request,
         ClaimsPrincipal user,
+        EmployeeScopeResolver scopes,
         RegisterWorkActualHandler handler,
         CancellationToken cancellationToken)
     {
+        var scope = await scopes.ResolveAsync(user, WorkActualPolicies.AllEmployees);
         var id = await handler.HandleAsync(
-            new RegisterWorkActualCommand(request.EmployeeId, request.WorkDate, request.Details, UserName(user)),
+            new RegisterWorkActualCommand(request.EmployeeId, request.WorkDate, request.Details, UserName(user), scope),
             cancellationToken);
         return TypedResults.Created($"/api/work-actuals/{id}", new WorkActualCreated(id));
     }
@@ -58,23 +64,25 @@ public static class WorkActualsEndpoints
     /// <summary>OP-WRK-102 変更</summary>
     /// <param name="id">勤務実績 ID</param>
     /// <param name="request">変更内容（排他制御用の行バージョンを含む）</param>
-    /// <returns>成功時は 204。排他競合は 409、対象なしは 404、検証・業務エラーは 422</returns>
+    /// <returns>成功時は 204。権限がない場合は 403、排他競合は 409、対象なしは 404、検証・業務エラーは 422</returns>
     internal static async Task<NoContent> Change(
         int id,
         ChangeWorkActualRequest request,
         ClaimsPrincipal user,
+        EmployeeScopeResolver scopes,
         ChangeWorkActualHandler handler,
         CancellationToken cancellationToken)
     {
+        var scope = await scopes.ResolveAsync(user, WorkActualPolicies.AllEmployees);
         await handler.HandleAsync(
-            new ChangeWorkActualCommand(id, request.RowVersion, request.Details, UserName(user)), cancellationToken);
+            new ChangeWorkActualCommand(id, request.RowVersion, request.Details, UserName(user), scope), cancellationToken);
         return TypedResults.NoContent();
     }
 
     /// <summary>OP-WRK-103 確定</summary>
     /// <param name="id">勤務実績 ID</param>
     /// <param name="request">排他制御用の行バージョンと、理由（差異区分が「なし」でない場合は必須）</param>
-    /// <returns>成功時は 204。排他競合は 409、対象なしは 404、検証・業務エラーは 422</returns>
+    /// <returns>成功時は 204。権限がない場合は 403、排他競合は 409、対象なしは 404、検証・業務エラーは 422</returns>
     internal static async Task<NoContent> Confirm(
         int id,
         ConfirmWorkActualRequest request,
@@ -104,21 +112,26 @@ public static class WorkActualsEndpoints
 
     /// <summary>OP-WRK-110 詳細取得（予定との対比）</summary>
     /// <param name="id">勤務実績 ID</param>
-    /// <returns>勤務実績の詳細と、確定済みの予定の時間帯。対象なしは 404</returns>
+    /// <returns>勤務実績の詳細と、確定済みの予定の時間帯。権限がない場合は 403、対象なしは 404</returns>
     internal static async Task<Ok<WorkActualDetailView>> Get(
         int id,
+        ClaimsPrincipal user,
+        EmployeeScopeResolver scopes,
         GetWorkActualQuery query,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await query.ExecuteAsync(id, cancellationToken));
+        TypedResults.Ok(await query.ExecuteAsync(id, await scopes.ResolveAsync(user, WorkActualPolicies.AllEmployees), cancellationToken));
 
     /// <summary>OP-WRK-111 一覧取得</summary>
     /// <param name="criteria">検索条件（期間・従業員・状態・差異区分・ページ）</param>
-    /// <returns>勤務実績の一覧。入力中の実績の差異区分は null</returns>
+    /// <returns>勤務実績の一覧。全従業員を対象にできない場合は、本人の分だけ。入力中の実績の差異区分は null</returns>
     internal static async Task<Ok<WorkActualListResult>> List(
         [AsParameters] WorkActualSearchCriteria criteria,
+        ClaimsPrincipal user,
+        EmployeeScopeResolver scopes,
         ListWorkActualsQuery query,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await query.ExecuteAsync(criteria, cancellationToken));
+        TypedResults.Ok(await query.ExecuteAsync(
+            criteria, await scopes.ResolveAsync(user, WorkActualPolicies.AllEmployees), cancellationToken));
 }
 
 public sealed record RegisterWorkActualRequest(

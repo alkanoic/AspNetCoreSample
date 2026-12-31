@@ -1,3 +1,5 @@
+using AspNetCoreSample.WebApi.Features.EmployeeScopes;
+
 namespace AspNetCoreSample.WebApi.Features.WorkSchedules;
 
 /// <summary>
@@ -7,4 +9,5 @@ public sealed record RegisterWorkScheduleCommand(
     int EmployeeId,
     DateOnly WorkDate,
     IReadOnlyList<WorkScheduleDetailInput> Details,
-    string UserName);
+    string UserName,
+    EmployeeScope Scope);

@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 import re
 
-from .definitions import ERROR_HEADERS, POLICY_HEADERS, STATE_HEADERS, parse_error_definitions
+from .definitions import ALL_EMPLOYEES_HEADERS, ERROR_HEADERS, POLICY_HEADERS, STATE_HEADERS, parse_error_definitions
 from .openitems import OPEN_ID, STATUS_OPEN, expand_operations, parse_open_items
 from .parser import DT_DEFINITION, ERROR_CODE, OPERATION_ID, AggregateDoc, parse_markdown_table
 
@@ -77,8 +77,8 @@ class _Renderer:
         titles = {CODE_HEADER: "表示するメッセージ", "対象操作": "操作", "ロール": "役割"}
         if headers == STATE_HEADERS:
             return []  # 状態の意味は用語の表に書く
-        if headers == POLICY_HEADERS:
-            columns = [headers.index("対象操作"), headers.index("ロール")]
+        if headers in (POLICY_HEADERS, ALL_EMPLOYEES_HEADERS):
+            columns = [2, headers.index("ロール")]
         return _table([titles.get(headers[i], headers[i]) for i in columns], [[cell(i, row[headers[i]]) for i in columns] for row in rows])
 
     def render(self, where: str, text: str) -> str:

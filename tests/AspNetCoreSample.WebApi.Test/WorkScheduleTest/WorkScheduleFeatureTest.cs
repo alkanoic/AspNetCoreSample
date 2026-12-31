@@ -278,12 +278,12 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         var id = await RegisterAsync(employeeId, Date, Afternoon, Morning);
 
         await using var db = NewContext();
-        var view = await new GetWorkScheduleQuery(db).ExecuteAsync(id, TestContext.Current.CancellationToken);
+        var view = await new GetWorkScheduleQuery(db).ExecuteAsync(id, Scope, TestContext.Current.CancellationToken);
 
         Assert.Equal("詳細花子", view.EmployeeName);
         Assert.Equal([Morning.StartTime, Afternoon.StartTime], view.Details.Select(d => d.StartTime));
         await Assert.ThrowsAsync<WorkScheduleNotFoundException>(
-            () => new GetWorkScheduleQuery(db).ExecuteAsync(int.MaxValue, TestContext.Current.CancellationToken));
+            () => new GetWorkScheduleQuery(db).ExecuteAsync(int.MaxValue, Scope, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -298,18 +298,18 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         await using var db = NewContext();
         var query = new ListWorkSchedulesQuery(db);
 
-        var page1 = await query.ExecuteAsync(new WorkScheduleSearchCriteria(EmployeeId: employeeId, PageSize: 2), TestContext.Current.CancellationToken);
+        var page1 = await query.ExecuteAsync(new WorkScheduleSearchCriteria(EmployeeId: employeeId, PageSize: 2), Scope, TestContext.Current.CancellationToken);
         Assert.Equal(3, page1.TotalCount);
         Assert.Equal([new DateOnly(2026, 5, 3), new DateOnly(2026, 5, 2)], page1.Items.Select(i => i.WorkDate));
         Assert.All(page1.Items, i => Assert.Equal(2, i.DetailCount));
         Assert.All(page1.Items, i => Assert.Equal("一覧次郎", i.EmployeeName));
 
-        var page2 = await query.ExecuteAsync(new WorkScheduleSearchCriteria(EmployeeId: employeeId, Page: 2, PageSize: 2), TestContext.Current.CancellationToken);
+        var page2 = await query.ExecuteAsync(new WorkScheduleSearchCriteria(EmployeeId: employeeId, Page: 2, PageSize: 2), Scope, TestContext.Current.CancellationToken);
         Assert.Equal([new DateOnly(2026, 5, 1)], page2.Items.Select(i => i.WorkDate));
 
         var ranged = await query.ExecuteAsync(
             new WorkScheduleSearchCriteria(new DateOnly(2026, 5, 2), new DateOnly(2026, 5, 2), employeeId, WorkScheduleStatus.Draft),
-            TestContext.Current.CancellationToken);
+            Scope, TestContext.Current.CancellationToken);
         Assert.Equal(1, ranged.TotalCount);
     }
 }

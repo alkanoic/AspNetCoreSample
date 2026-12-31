@@ -10,6 +10,12 @@ namespace AspNetCoreSample.WebApi.Features.WorkActuals;
 /// </summary>
 public static class WorkActualPolicies
 {
+    /// <summary>OP-WRK-103 に必要なポリシー</summary>
+    public const string Confirm = "WorkActual.Confirm";
+
     /// <summary>OP-WRK-104 に必要なポリシー</summary>
     public const string Unconfirm = "WorkActual.Unconfirm";
+
+    /// <summary>OP-WRK-101, OP-WRK-102, OP-WRK-110, OP-WRK-111 で、全従業員を対象にできるポリシー</summary>
+    public const string AllEmployees = "WorkActual.AllEmployees";
 }

@@ -1,4 +1,5 @@
 using AspNetCoreSample.DataModel.Models;
+using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 using AspNetCoreSample.WebApi.Features.WorkActuals;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
 
@@ -33,20 +34,20 @@ public abstract class WorkActualTestBase : WorkScheduleTest.WorkScheduleTestBase
     {
         await using var db = NewContext();
         var handler = new RegisterWorkActualHandler(
-            new RegisterWorkActualValidator(db), new WorkActualDifferenceResolver(db), new WorkActualSaver(db),
+            new EmployeeScopeGuard(db), new RegisterWorkActualValidator(db), new WorkActualDifferenceResolver(db), new WorkActualSaver(db),
             new WorkScheduleLock(db), TimeProvider.System);
         return await handler.HandleAsync(
-            new RegisterWorkActualCommand(employeeId, date, details, User), TestContext.Current.CancellationToken);
+            new RegisterWorkActualCommand(employeeId, date, details, User, Scope), TestContext.Current.CancellationToken);
     }
 
     protected async Task ChangeActualAsync(int id, int rowVersion, params WorkActualDetailInput[] details)
     {
         await using var db = NewContext();
         var handler = new ChangeWorkActualHandler(
-            new ChangeWorkActualValidator(db), new WorkActualLoader(db), new WorkActualDifferenceResolver(db),
+            new EmployeeScopeGuard(db), new ChangeWorkActualValidator(db), new WorkActualLoader(db), new WorkActualDifferenceResolver(db),
             new WorkActualSaver(db), new WorkScheduleLock(db), TimeProvider.System);
         await handler.HandleAsync(
-            new ChangeWorkActualCommand(id, rowVersion, details, User), TestContext.Current.CancellationToken);
+            new ChangeWorkActualCommand(id, rowVersion, details, User, Scope), TestContext.Current.CancellationToken);
     }
 
     protected async Task ConfirmActualAsync(int id, int rowVersion, string? reason = null)

@@ -608,6 +608,18 @@ class PolicyTest(unittest.TestCase):
                 messages = self._endpoint_messages(old, new)
                 self.assertTrue(any(f"操作 {operation_id} の権限ポリシーが" in m for m in messages), messages)
 
+    def test_all_employees_policy_mismatch_is_reported(self) -> None:
+        constant = "WorkSchedulePolicies.AllEmployees"
+        row = "| `WorkSchedule.AllEmployees` | AllEmployees | OP-WRK-001, OP-WRK-002, OP-WRK-010, OP-WRK-011 | admin |"
+        self.assertIn(row, (DOCS_ROOT / "ssot" / "aggregates" / AGG1).read_text(encoding="utf-8"))
+        resolve = f"await scopes.ResolveAsync(user, {constant})"
+        messages = self._endpoint_messages(f"ExecuteAsync(id, {resolve}", "ExecuteAsync(id, EmployeeScope.All")
+        self.assertEqual([f"操作 OP-WRK-010 の対象の範囲を決めるポリシー {constant} が、設計書にあり、コードにありません"], messages)
+        messages = self._endpoint_messages(
+            "await handler.HandleAsync(new ConfirmWorkScheduleCommand(", f"_ = {resolve}; await handler.HandleAsync(new ConfirmWorkScheduleCommand("
+        )
+        self.assertEqual([f"操作 OP-WRK-003 の対象の範囲を決めるポリシー {constant} が、コードにあり、設計書にありません"], messages)
+
     def test_unreadable_endpoint_is_reported(self) -> None:
         messages = self._endpoint_messages('group.MapPost("/", Register)', 'group.MapPost("/", (HttpContext c) => c)')
         self.assertTrue(any("操作 OP-WRK-001 のエンドポイントの登録" in m for m in messages), messages)
@@ -787,7 +799,7 @@ class SchemaTest(unittest.TestCase):
             ("ddl", "COLUMN work_actual.reason IS '理由'", "COLUMN work_actual.reason IS '備考'", "", "work_actual.reason が"),
             ("models", "public string? Reason", "public string Reason", "WorkActual.cs", "work_actual.reason が"),
             ("models", ".HasMaxLength(200)", ".HasMaxLength(100)", context, "work_actual.reason が"),
-            ("models", ".IsUnique()", "", context, "で異なります: UNIQUE employee_id, work_date / employee_id, work_date"),
+            ("models", '"work_actual_uk1").IsUnique()', '"work_actual_uk1")', context, "で異なります: UNIQUE employee_id, work_date / employee_id, work_date"),
             ("doc", "| `TargetInt` | `int?` |", "| `TargetInt` | `int` |", "", "TargetInt の型が"),
             ("doc", "| `Charid` |", "| `CharId` |", "", "文書の列がエンティティにありません: MultiTable.CharId"),
             ("doc", "### SampleTable", "### OldTable", "", "見出しがエンティティではありません: OldTable"),
@@ -853,8 +865,8 @@ class AgreementTest(unittest.TestCase):
         # ほかの塊の未確定事項も、本文で触れていれば載せる。触れていなければ載せない
         row = next(line for line in actual.splitlines() if line.startswith("| OPEN-WRK-003 |"))
         self.assertTrue(row.endswith("| 勤務予定の登録・勤務予定の変更・登録・変更 |"), row)
-        self.assertNotIn("| OPEN-WRK-004 |", actual)
-        self.assertNotIn("| OPEN-WRK-005 |", schedule)
+        self.assertNotIn("| OPEN-WRK-006 |", schedule)
+        self.assertIn("| 全従業員を対象にできる操作 | 役割 |\n|---|---|\n| 登録, 変更, 詳細取得, 一覧取得 | admin |", schedule)
         self.assertIn("## 関係する業務\n", actual)
         self.assertIn("## 操作ごとの決まり\n\n名前が「DT-」で始まる表は、", actual)
 

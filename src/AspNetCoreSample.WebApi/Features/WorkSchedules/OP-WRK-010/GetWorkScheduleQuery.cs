@@ -1,11 +1,12 @@
 using AspNetCoreSample.DataModel.Models;
+using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 
 using Microsoft.EntityFrameworkCore;
 
 namespace AspNetCoreSample.WebApi.Features.WorkSchedules;
 
 /// <summary>
-/// OP-WRK-010 詳細取得。読み取り専用(AsNoTracking + 射影)。対象なしは NotFound。
+/// OP-WRK-010 詳細取得。読み取り専用(AsNoTracking + 射影)。対象なしは NotFound、範囲外の従業員は EmployeeOutOfScope。
 /// </summary>
 public sealed class GetWorkScheduleQuery
 {
@@ -16,7 +17,7 @@ public sealed class GetWorkScheduleQuery
         _db = db;
     }
 
-    public async Task<WorkScheduleDetailView> ExecuteAsync(int id, CancellationToken cancellationToken)
+    public async Task<WorkScheduleDetailView> ExecuteAsync(int id, EmployeeScope scope, CancellationToken cancellationToken)
     {
         var view = await _db.WorkSchedules
             .AsNoTracking()
@@ -26,6 +27,7 @@ public sealed class GetWorkScheduleQuery
                 s.Id,
                 s.EmployeeId,
                 s.Employee.EmployeeName,
+                s.Employee.LoginUserName,
                 s.WorkDate,
                 s.Status,
                 s.ConfirmedAt,
@@ -42,6 +44,10 @@ public sealed class GetWorkScheduleQuery
             })
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new WorkScheduleNotFoundException(id);
+        if (!scope.Includes(view.LoginUserName))
+        {
+            throw new EmployeeOutOfScopeException();
+        }
 
         return new WorkScheduleDetailView(
             view.Id, view.EmployeeId, view.EmployeeName, view.WorkDate, view.Status,

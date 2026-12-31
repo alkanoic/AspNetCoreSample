@@ -13,7 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspNetCoreSample.WebApi.Test.WorkActualTest;
 
 /// <summary>
-/// OP-WRK-104 確定解除の権限(ポリシー WorkActual.Unconfirm)の検査。
+/// 勤務実績の操作を呼べるロールの検査。本人以外の従業員を対象にできるかは EmployeeScopeTest で検査する。
 /// ポリシーとロールの対応は role_policies テーブルのデータ(admin のクライアントロールだけ)で決まる。
 /// </summary>
 public sealed class WorkActualAuthorizationTest : IClassFixture<WebApplicationFactoryFixture<Program>>, IDisposable
@@ -32,51 +32,58 @@ public sealed class WorkActualAuthorizationTest : IClassFixture<WebApplicationFa
     public void Dispose() => _client.Dispose();
 
     [Fact]
-    public void 確定解除だけが専用ポリシーを要求する()
+    public void 確定と確定解除が専用ポリシーを要求する()
     {
         var endpoints = _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .Where(e => e.RoutePattern.RawText?.StartsWith("/api/work-actuals", StringComparison.Ordinal) == true)
             .ToList();
 
         var restricted = endpoints
-            .Where(e => e.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(a => a.Policy == WorkActualPolicies.Unconfirm))
-            .Select(e => e.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName);
+            .SelectMany(e => e.Metadata.GetOrderedMetadata<IAuthorizeData>().Where(a => a.Policy is not null)
+                .Select(a => (e.Metadata.GetMetadata<IEndpointNameMetadata>()!.EndpointName, a.Policy)))
+            .Order();
 
-        Assert.Equal(["WorkActuals_Unconfirm"], restricted);
+        Assert.Equal(
+            [("WorkActuals_Confirm", WorkActualPolicies.Confirm), ("WorkActuals_Unconfirm", WorkActualPolicies.Unconfirm)],
+            restricted);
     }
 
     [Fact]
     public async Task 未認証の確定解除は401()
     {
-        var response = await PostUnconfirmAsync(token: null);
+        var response = await PostAsync("unconfirm", token: null);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Theory]
-    [InlineData("user", "user")]
-    [InlineData("test", "test")]
-    public async Task 管理者以外の確定解除は403(string userName, string password)
+    [InlineData("confirm", "user")]
+    [InlineData("confirm", "test")]
+    [InlineData("unconfirm", "user")]
+    [InlineData("unconfirm", "test")]
+    public async Task 管理者以外の確定と確定解除は403(string action, string userName)
     {
-        var response = await PostUnconfirmAsync(await GetTokenAsync(userName, password));
+        var response = await PostAsync(action, await GetTokenAsync(userName, userName));
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
-    [Fact]
-    public async Task 管理者は権限を通過する()
+    [Theory]
+    [InlineData("confirm")]
+    [InlineData("unconfirm")]
+    public async Task 管理者は権限を通過する(string action)
     {
         // 存在しない実績を指定し、権限を通過したことを 404 で確かめる
-        var response = await PostUnconfirmAsync(await GetTokenAsync("admin", "admin"));
+        var response = await PostAsync(action, await GetTokenAsync("admin", "admin"));
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    private async Task<HttpResponseMessage> PostUnconfirmAsync(string? token)
+    private async Task<HttpResponseMessage> PostAsync(string action, string? token)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/work-actuals/{int.MaxValue}/unconfirm")
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/work-actuals/{int.MaxValue}/{action}")
         {
-            Content = JsonContent.Create(new UnconfirmWorkActualRequest(1)),
+            Content = JsonContent.Create(new ConfirmWorkActualRequest(1, null)),
         };
         if (token is not null)
         {

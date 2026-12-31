@@ -111,6 +111,8 @@ internal static async Task<Results<Ok<TokenResponse>, BadRequest<WebApiFailRespo
 - 認証必須の機能は `MapGroup(...).RequireAuthorization()` でグループ単位に指定する。
 - 例外的に匿名にする操作は `.AllowAnonymous()` を付ける。
 - ロールごとの制御は `.RequireAuthorization("<ポリシー名>")` とする。ポリシーは `CustomAuthorizationPolicyProvider` が DB から動的に解決する。
+- 本人の従業員のデータだけに限る操作は、`EmployeeScopeResolver` で対象の範囲を求め、Handler か Query に渡す。更新系は `EmployeeScopeGuard` で確認し、範囲外なら 403 にする。一覧は、範囲内の行だけに絞り込む。
+- 本人かどうかは、`employee` テーブルの `login_user_name` とログインユーザー名の一致で判断する。
 - `[Authorize]` 属性は使わない。
 - 操作した人のユーザー名は `ClaimsPrincipal` の `Identity.Name` から取得する。`Program.cs` の `NameClaimType` で、Keycloak のトークンの `preferred_username` を割り当てている。
 - ユーザー名を保存する列は、Keycloak の上限に合わせて `varchar(255)` にする。

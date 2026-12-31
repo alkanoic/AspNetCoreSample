@@ -1,9 +1,11 @@
+using AspNetCoreSample.WebApi.Features.EmployeeScopes;
+
 using FluentValidation;
 
 namespace AspNetCoreSample.WebApi.Features.WorkActuals;
 
 /// <summary>
-/// 業務エラーを HTTP 応答へ変換する。検証・業務エラーは 422、排他競合(WRK-E111)は 409、対象なしは 404。
+/// 業務エラーを HTTP 応答へ変換する。検証・業務エラーは 422、排他競合(WRK-E111)は 409、対象なしは 404、本人以外の従業員は 403。
 /// 上記以外の例外は変換せず、そのまま上位へ伝える。
 /// </summary>
 public sealed class WorkActualExceptionEndpointFilter : IEndpointFilter
@@ -25,6 +27,10 @@ public sealed class WorkActualExceptionEndpointFilter : IEndpointFilter
             return ex.ErrorCode == WorkActualErrors.ConcurrencyConflict
                 ? TypedResults.Conflict(response)
                 : TypedResults.UnprocessableEntity(response);
+        }
+        catch (EmployeeOutOfScopeException)
+        {
+            return TypedResults.Forbid();
         }
         catch (WorkActualNotFoundException ex)
         {

@@ -123,12 +123,16 @@ CREATE TABLE sample_table (
 CREATE TABLE employee (
   id serial NOT NULL
   , employee_name varchar(100) NOT NULL
+  , login_user_name varchar(255)
   , create_at timestamp NOT NULL
   , create_user varchar(20) NOT NULL
   , update_at timestamp NOT NULL
   , update_user varchar(20) NOT NULL
   , CONSTRAINT employee_PKC PRIMARY KEY (id)
 ) ;
+
+CREATE UNIQUE INDEX employee_uk1
+  ON employee(login_user_name);
 
 -- 勤務予定
 -- * RestoreFromTempTable
@@ -305,6 +309,7 @@ COMMENT ON COLUMN sample_table.update_user IS 'update_user';
 COMMENT ON TABLE employee IS '従業員';
 COMMENT ON COLUMN employee.id IS '従業員Id';
 COMMENT ON COLUMN employee.employee_name IS '従業員名';
+COMMENT ON COLUMN employee.login_user_name IS 'ログインユーザー名';
 COMMENT ON COLUMN employee.create_at IS '作成日時';
 COMMENT ON COLUMN employee.create_user IS '作成ユーザー';
 COMMENT ON COLUMN employee.update_at IS '更新日時';

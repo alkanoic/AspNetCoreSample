@@ -1,3 +1,4 @@
+using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 using AspNetCoreSample.WebApi.Features.WorkActuals;
 using AspNetCoreSample.WebApi.Test.WorkScheduleTest;
 
@@ -48,7 +49,10 @@ public sealed class WorkActualTableAccessTest : WorkActualTestBase, IClassFixtur
     /// <summary>操作の前提データを(記録せずに)作ってから、対象の操作だけを記録しながら実行する。</summary>
     private async Task<TableAccessRecorder> RunOperationAsync(string operationId)
     {
-        var employeeId = await CreateEmployeeAsync();
+        // 本人として操作し、本人かどうかの確認で EMPLOYEE を読むところまで記録する
+        var loginUserName = $"table-{Guid.NewGuid():N}";
+        Scope = EmployeeScope.Own(loginUserName);
+        var employeeId = await CreateEmployeeAsync(loginUserName: loginUserName);
         await CreateConfirmedScheduleAsync(employeeId, Date); // 差異判定で予定の明細まで読まれるようにする
         var recorder = new TableAccessRecorder();
 
@@ -79,7 +83,7 @@ public sealed class WorkActualTableAccessTest : WorkActualTestBase, IClassFixtur
                 Recorder = recorder;
                 await using (var db = NewContext())
                 {
-                    await new GetWorkActualQuery(db, new WorkActualDifferenceResolver(db)).ExecuteAsync(toGet, TestContext.Current.CancellationToken);
+                    await new GetWorkActualQuery(db, new WorkActualDifferenceResolver(db)).ExecuteAsync(toGet, Scope, TestContext.Current.CancellationToken);
                 }
 
                 break;
@@ -89,7 +93,7 @@ public sealed class WorkActualTableAccessTest : WorkActualTestBase, IClassFixtur
                 await using (var db = NewContext())
                 {
                     await new ListWorkActualsQuery(db).ExecuteAsync(
-                        new WorkActualSearchCriteria(EmployeeId: employeeId), TestContext.Current.CancellationToken);
+                        new WorkActualSearchCriteria(EmployeeId: employeeId), Scope, TestContext.Current.CancellationToken);
                 }
 
                 break;

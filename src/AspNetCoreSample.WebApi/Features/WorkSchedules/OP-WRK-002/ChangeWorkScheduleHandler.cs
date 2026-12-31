@@ -1,4 +1,5 @@
 using AspNetCoreSample.DataModel.Models;
+using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 
 using FluentValidation;
 
@@ -9,17 +10,20 @@ namespace AspNetCoreSample.WebApi.Features.WorkSchedules;
 /// </summary>
 public sealed class ChangeWorkScheduleHandler
 {
+    private readonly EmployeeScopeGuard _scopeGuard;
     private readonly IValidator<ChangeWorkScheduleCommand> _validator;
     private readonly WorkScheduleLoader _loader;
     private readonly WorkScheduleSaver _saver;
     private readonly TimeProvider _timeProvider;
 
     public ChangeWorkScheduleHandler(
+        EmployeeScopeGuard scopeGuard,
         IValidator<ChangeWorkScheduleCommand> validator,
         WorkScheduleLoader loader,
         WorkScheduleSaver saver,
         TimeProvider timeProvider)
     {
+        _scopeGuard = scopeGuard;
         _validator = validator;
         _loader = loader;
         _saver = saver;
@@ -29,6 +33,7 @@ public sealed class ChangeWorkScheduleHandler
     public async Task HandleAsync(ChangeWorkScheduleCommand command, CancellationToken cancellationToken)
     {
         var schedule = await _loader.LoadAsync(command.Id, cancellationToken);
+        await _scopeGuard.EnsureAsync(command.Scope, schedule.EmployeeId, cancellationToken);
         await _validator.ValidateAndThrowAsync(command, cancellationToken);
 
         var now = _timeProvider.GetLocalNow().DateTime;

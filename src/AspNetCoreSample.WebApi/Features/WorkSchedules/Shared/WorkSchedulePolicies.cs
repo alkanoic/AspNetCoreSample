@@ -12,4 +12,13 @@ public static class WorkSchedulePolicies
 {
     /// <summary>OP-WRK-001 に必要なポリシー</summary>
     public const string Register = "WorkSchedule.Register";
+
+    /// <summary>OP-WRK-003 に必要なポリシー</summary>
+    public const string Confirm = "WorkSchedule.Confirm";
+
+    /// <summary>OP-WRK-004 に必要なポリシー</summary>
+    public const string Unconfirm = "WorkSchedule.Unconfirm";
+
+    /// <summary>OP-WRK-001, OP-WRK-002, OP-WRK-010, OP-WRK-011 で、全従業員を対象にできるポリシー</summary>
+    public const string AllEmployees = "WorkSchedule.AllEmployees";
 }

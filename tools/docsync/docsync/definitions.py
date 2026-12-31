@@ -10,6 +10,8 @@ from .parser import ERROR_CODE, OPERATION_ID, AggregateDoc, extract_tables
 ERROR_HEADERS = ["コード", "識別子", "メッセージ"]
 STATE_HEADERS = ["状態", "識別子", "DB 保存値"]
 POLICY_HEADERS = ["ポリシー", "識別子", "対象操作", "ロール"]
+# 操作を呼べるかどうかではなく、本人以外の従業員も対象にできるかどうかを決めるポリシーの表
+ALL_EMPLOYEES_HEADERS = ["ポリシー", "識別子", "全従業員を対象にできる操作", "ロール"]
 # 「## 値の集合」の節の見出し。 ### DifferenceType 差異区分
 VALUE_SET_SECTION = re.compile(r"^## 値の集合\s*$(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 VALUE_SET_HEADING = re.compile(r"^###[ \t]+(\S+)[ \t]+(.+?)[ \t]*$", re.MULTILINE)
@@ -47,6 +49,7 @@ class PolicyDefinition:
     identifier: str
     operations: tuple[str, ...]
     roles: tuple[str, ...]
+    all_employees: bool = False
 
 
 @dataclass(frozen=True)
@@ -79,16 +82,20 @@ def parse_state_definitions(text: str) -> list[StateDefinition]:
 
 
 def parse_policy_definitions(text: str) -> list[PolicyDefinition]:
-    """「ポリシー | 識別子 | 対象操作 | ロール」の表を返す。対象操作とロールはカンマ区切り。"""
+    """「ポリシー | 識別子 | 対象操作 | ロール」と「… | 全従業員を対象にできる操作 | …」の表を返す。
+
+    操作とロールはカンマ区切り。
+    """
     definitions: list[PolicyDefinition] = []
     for headers, rows in extract_tables(text):
-        if headers == POLICY_HEADERS:
+        if headers in (POLICY_HEADERS, ALL_EMPLOYEES_HEADERS):
             definitions.extend(
                 PolicyDefinition(
                     row["ポリシー"].strip("`"),
                     row["識別子"],
-                    tuple(OPERATION_ID.findall(row["対象操作"])),
+                    tuple(OPERATION_ID.findall(row[headers[2]])),
                     tuple(role for cell in row["ロール"].split(",") if (role := cell.strip().strip("`"))),
+                    headers == ALL_EMPLOYEES_HEADERS,
                 )
                 for row in rows
             )

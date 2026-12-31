@@ -411,18 +411,38 @@ def _check_endpoint_policies(aggregate: AggregateDoc, code_dir: Path) -> list[Is
     """設計書の権限の表と、エンドポイントの RequireAuthorization(ポリシー) の一致を検査する。
 
     ポリシーは生成した定数(`<prefix>Policies.<識別子>`)で指定させる。表にない操作がポリシーを要求するのもずれとする。
+    「全従業員を対象にできる操作」のポリシーは、呼び出しの可否ではなく対象の範囲を決めるため、ハンドラーの中で使うことを検査する。
     """
     text = "\n".join(
         path.read_text(encoding="utf-8", errors="ignore") for path in sorted(code_dir.glob("*Endpoints.cs"))
     )
     group_policies = {p for group in ENDPOINT_GROUP.findall(text) for p in REQUIRED_POLICY.findall(group)}
     mapped = {handler: set(REQUIRED_POLICY.findall(rest)) for handler, rest in ENDPOINT_MAPPING.findall(text)}
-    handlers = dict(OPERATION_HANDLER.findall(text))
+    matches = list(OPERATION_HANDLER.finditer(text))
+    handlers = {match.group(1): match.group(2) for match in matches}
+    # ハンドラーの本体。次の操作の <summary> までを範囲とする
+    bodies = {
+        match.group(1): text[match.end() : following.start() if following else len(text)]
+        for match, following in zip(matches, [*matches[1:], None])
+    }
     expected: dict[str, set[str]] = {}
+    scope_issues: list[Issue] = []
     for policy in parse_policy_definitions(aggregate.text):
+        if policy.all_employees:
+            constant = f"{aggregate.meta.get('prefix')}Policies.{policy.identifier}"
+            used = {i for i, body in bodies.items() if re.search(rf"\b{re.escape(constant)}\b", body)}
+            for operation_id in sorted((used ^ set(policy.operations)) & aggregate.operations.keys()):
+                where = ("設計書", "コード") if operation_id in used else ("コード", "設計書")
+                scope_issues.append(
+                    Issue(
+                        aggregate.path,
+                        f"操作 {operation_id} の対象の範囲を決めるポリシー {constant} が、{where[1]}にあり、{where[0]}にありません",
+                    )
+                )
+            continue
         for operation_id in policy.operations:
             expected.setdefault(operation_id, set()).add(f"{aggregate.meta.get('prefix')}Policies.{policy.identifier}")
-    issues: list[Issue] = []
+    issues = scope_issues
     for operation_id in sorted(aggregate.operations):
         handler = handlers.get(operation_id)
         if handler not in mapped:

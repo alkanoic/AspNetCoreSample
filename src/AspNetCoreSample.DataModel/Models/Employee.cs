@@ -19,6 +19,11 @@ public partial class Employee
     public string EmployeeName { get; set; } = null!;
 
     /// <summary>
+    /// ログインユーザー名
+    /// </summary>
+    public string? LoginUserName { get; set; }
+
+    /// <summary>
     /// 作成日時
     /// </summary>
     public DateTime CreateAt { get; set; }
