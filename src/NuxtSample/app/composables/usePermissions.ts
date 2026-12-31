@@ -27,5 +27,17 @@ export function usePermissions() {
   const hasTarget = (allEmployeesPolicy: string): boolean =>
     can(allEmployeesPolicy) || permissions.value?.employeeId != null;
 
-  return { can, hasTarget, permissionErrors };
+  /**
+   * 従業員 ID の入力欄に、本人の従業員 ID を入れる。本人がいなければ何もしない。
+   * 権限を取得するまでに入力された値は、上書きしない
+   */
+  const fillOwnEmployeeId = (employeeId: Ref<string>): void => {
+    watch(permissions, (value) => {
+      if (value?.employeeId != null && employeeId.value === "") {
+        employeeId.value = String(value.employeeId);
+      }
+    });
+  };
+
+  return { can, hasTarget, fillOwnEmployeeId, permissionErrors };
 }
