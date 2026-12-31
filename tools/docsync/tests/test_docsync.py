@@ -306,7 +306,7 @@ class CodeAlignmentTest(unittest.TestCase):
 
     def test_decision_table_comment_must_belong_to_a_running_test(self) -> None:
         comment = "    // DT-WRK-002: 下書き | N | 不可 | WRK-E012\n"
-        inline = '    [InlineData(true, false, false, true, "WRK-E004")]\n'
+        inline = '    [InlineData(true, true, false, false, true, false, "WRK-E004")]\n'
         for old, new, expected in (
             (comment, "", "対応するテストがありません"),
             (comment + "    [Fact]\n", comment, "の直前に書いてください"),
@@ -319,7 +319,7 @@ class CodeAlignmentTest(unittest.TestCase):
                 self.assertEqual(1, len(messages), messages)
                 self.assertIn(expected, messages[0])
         skipped = self._test_messages("    [Theory]\n    // DT-WRK-001: N", '    [Theory(Skip = "あとで")]\n    // DT-WRK-001: N')
-        self.assertEqual(5, len(skipped), skipped)
+        self.assertEqual(7, len(skipped), skipped)
 
 
 class DecisionCoverageTest(unittest.TestCase):
@@ -339,7 +339,7 @@ class DecisionCoverageTest(unittest.TestCase):
         cases = [
             (schedule, "| 下書き | N | 不可 | WRK-E012 |\n", "", "当てはまる行がない条件があります: DT-WRK-002 状態=下書き、明細が1件以上ある=N"),
             # 片方の値がすべて消えても、Y / N と あり / なし は組とみなす
-            (schedule, "| N | - | - | - | 不可 | WRK-E001 |\n", "", "DT-WRK-001 開始が終了より前=N、"),
+            (schedule, "| N | - | - | - | - | - | 不可 | WRK-E001 |\n", "", "DT-WRK-001 開始が終了より前=N、"),
             (actual, "| 予定外・超過・不足 | 200文字以内 | 可 |", "| 予定外・不足 | 200文字以内 | 可 |", "差異区分=超過、理由=200文字以内"),
             (actual, "| 予定外・超過・不足 | なし |", "| 予定外・超過 | なし |", "差異区分=不足"),
             (schedule, "| 確定 | Y | 不可 | WRK-E014 |", "| 確定 | - | 不可 | WRK-E014 |", "結果の異なる行が当てはまります: DT-WRK-003 「確定 | N | 可 | -」"),
@@ -404,8 +404,8 @@ class InvariantTest(unittest.TestCase):
 
     def test_invariants_need_running_tests(self) -> None:
         line = f"- INV-WRK-001: {self.SENTENCE}\n"
-        added = self._messages("AGG-WRK-002", line, line + "- INV-WRK-003: 新しい条件\n")
-        self.assertEqual(["不変条件に対応するテストがありません: // INV-WRK-003: 新しい条件"], added)
+        added = self._messages("AGG-WRK-002", line, line + "- INV-WRK-099: 新しい条件\n")
+        self.assertEqual(["不変条件に対応するテストがありません: // INV-WRK-099: 新しい条件"], added)
         changed = self._messages("AGG-WRK-002", self.SENTENCE, "別の条件")
         self.assertIn("不変条件に対応するテストがありません: // INV-WRK-001: 別の条件", changed)
         self.assertTrue(any("テストに書かれた不変条件が設計書にありません" in m for m in changed), changed)
@@ -837,10 +837,9 @@ class AgreementTest(unittest.TestCase):
         content, issues = self._generate()
         self.assertEqual([], issues)
         self.assertIsNone(re.search(r"WRK-E\d|OP-WRK|HTTP|WORK_SCHEDULE|ROW_VERSION|`WorkSchedule|Draft|\.md", content))
-        self.assertIn("| いいえ | 問わない | 問わない | 問わない | 不可 | 開始時刻は終了時刻より前にしてください |", content)
+        self.assertIn("| いいえ | 問わない | 問わない | 問わない | 問わない | 問わない | 不可 | 開始時刻は終了時刻より前にしてください |", content)
         self.assertIn("    下書き --> 確定: 確定\n", content)
         self.assertIn("確定した予定は変更できない。「確定済みの予定は変更できません」と表示する", content)
-        self.assertIn("| OPEN-WRK-003 |", content)
 
     def test_problems_are_reported(self) -> None:
         cases = (
@@ -866,13 +865,30 @@ class AgreementTest(unittest.TestCase):
         self.assertEqual([], issues)
         schedule, actual = (next(text for path, text in files.items() if path.name.startswith(prefix)) for prefix in ("AGR-WRK-001", "AGR-WRK-002"))
         self.assertIsNone(re.search(r"WRK-E\d|OP-WRK|HTTP|WORK_ACTUAL|`WorkActual|\.md", actual))
-        # ほかの塊の未確定事項も、本文で触れていれば載せる。触れていなければ載せない
-        row = next(line for line in actual.splitlines() if line.startswith("| OPEN-WRK-003 |"))
-        self.assertTrue(row.endswith("| 勤務予定の登録・勤務予定の変更・登録・変更 |"), row)
-        self.assertNotIn("| OPEN-WRK-006 |", schedule)
         self.assertIn("| 全従業員を対象にできる操作 | 役割 |\n|---|---|\n| 登録, 変更, 詳細取得, 一覧取得 | admin |", schedule)
         self.assertIn("## 関係する業務\n", actual)
         self.assertIn("## 操作ごとの決まり\n\n名前が「DT-」で始まる表は、", actual)
+
+    def test_open_items_of_other_aggregates_are_shown_only_when_mentioned(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            docs_root = Path(temp_dir) / "design"
+            shutil.copytree(DOCS_ROOT, docs_root)
+            schedule = docs_root / "ssot" / "aggregates" / AGG1
+            schedule.write_text(with_open_item(schedule.read_text(encoding="utf-8")), encoding="utf-8")
+            actual = next((docs_root / "ssot" / "aggregates").glob("AGG-WRK-002*.md"))
+
+            def open_items(prefix: str) -> list[str]:
+                files, _ = agreement_files(load_docs(docs_root)[0], docs_root)
+                text = next(text for path, text in files.items() if path.name.startswith(prefix))
+                return [line for line in text.splitlines() if line.startswith("| OPEN-WRK-002 |")]
+
+            self.assertEqual(1, len(open_items("AGR-WRK-001")))
+            self.assertEqual([], open_items("AGR-WRK-002"))
+            text = actual.read_text(encoding="utf-8")
+            actual.write_text(text.replace("#### 業務ルール\n", "#### 業務ルール\n- 決まりは未確定(OPEN-WRK-002)\n", 1), encoding="utf-8")
+            self.assertEqual(1, len(open_items("AGR-WRK-002")))
+            # ほかの塊の操作は、同じ名前の操作と区別できるように塊の名前を付ける
+            self.assertIn("勤務予定の登録", open_items("AGR-WRK-002")[0])
 
     def test_stale_document_is_detected_and_fixed(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -892,7 +908,8 @@ class AgreementTest(unittest.TestCase):
             design = docs_root / "ssot" / "aggregates" / AGG1
             document = next((docs_root / "agreements").glob("AGR-WRK-001*.md"))
             # 実際の設計書が合意済みになっても、このテストが変わらないようにする
-            design.write_text(re.sub(r"^agreement:.*$", "agreement: draft", design.read_text(encoding="utf-8"), count=1, flags=re.M), encoding="utf-8")
+            original = re.sub(r"^agreement:.*$", "agreement: draft", design.read_text(encoding="utf-8"), count=1, flags=re.M)
+            design.write_text(with_open_item(original), encoding="utf-8")
 
             def expand() -> tuple[str, str]:
                 self.assertEqual(0, docsync_main(["expand", "--docs", str(docs_root)]))
@@ -930,6 +947,11 @@ class AgreementTest(unittest.TestCase):
             self.assertEqual(1, agree(version))
             self.assertEqual(0, agree(changed))
             self.assertTrue(expand()[0].startswith("合意済み"))
+
+            # 未確定事項がなければ、ただし書きを付けない
+            design.write_text(re.sub(r"^## 未確定事項\n.*?(?=^## )", "", original, flags=re.M | re.S), encoding="utf-8")
+            self.assertEqual(0, agree(expand()[1]))
+            self.assertEqual("合意済み", expand()[0])
 
     def test_unknown_aggregate_is_rejected(self) -> None:
         self.assertEqual(1, docsync_main(["agree", "AGG-XXX-999", "--version", "v00000000"]))

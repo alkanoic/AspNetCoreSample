@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
+using AspNetCoreSample.WebApi.Features.WorkTimes;
 using AspNetCoreSample.WebApi.Services.Keycloak.Token;
 
 using Microsoft.AspNetCore.Authorization;
@@ -116,7 +117,7 @@ public sealed class WorkScheduleAuthorizationTest : IClassFixture<WebApplication
         using var request = new HttpRequestMessage(HttpMethod.Post, "api/work-schedules")
         {
             Content = JsonContent.Create(new RegisterWorkScheduleRequest(
-                int.MaxValue, new DateOnly(2026, 4, 1), [new WorkScheduleDetailInput(new TimeOnly(9, 0), new TimeOnly(12, 0))])),
+                int.MaxValue, new DateOnly(2026, 4, 1), [new WorkScheduleDetailInput(WorkTime.At(9, 0), WorkTime.At(12, 0))])),
         };
         if (token is not null)
         {

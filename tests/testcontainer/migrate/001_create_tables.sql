@@ -162,8 +162,8 @@ CREATE INDEX work_schedule_fk
 CREATE TABLE work_schedule_detail (
   id serial NOT NULL
   , work_schedule_id int NOT NULL
-  , start_time time NOT NULL
-  , end_time time NOT NULL
+  , start_minutes int NOT NULL
+  , end_minutes int NOT NULL
   , create_at timestamp NOT NULL
   , create_user varchar(255) NOT NULL
   , update_at timestamp NOT NULL
@@ -208,8 +208,8 @@ CREATE INDEX work_actual_fk2
 CREATE TABLE work_actual_detail (
   id serial NOT NULL
   , work_actual_id int NOT NULL
-  , start_time time NOT NULL
-  , end_time time NOT NULL
+  , start_minutes int NOT NULL
+  , end_minutes int NOT NULL
   , create_at timestamp NOT NULL
   , create_user varchar(255) NOT NULL
   , update_at timestamp NOT NULL
@@ -331,8 +331,8 @@ COMMENT ON COLUMN work_schedule.update_user IS '更新ユーザー';
 COMMENT ON TABLE work_schedule_detail IS '勤務予定明細';
 COMMENT ON COLUMN work_schedule_detail.id IS '勤務予定明細Id';
 COMMENT ON COLUMN work_schedule_detail.work_schedule_id IS '勤務予定Id';
-COMMENT ON COLUMN work_schedule_detail.start_time IS '開始時刻';
-COMMENT ON COLUMN work_schedule_detail.end_time IS '終了時刻';
+COMMENT ON COLUMN work_schedule_detail.start_minutes IS '勤務日の0時から開始までの分数';
+COMMENT ON COLUMN work_schedule_detail.end_minutes IS '勤務日の0時から終了までの分数';
 COMMENT ON COLUMN work_schedule_detail.create_at IS '作成日時';
 COMMENT ON COLUMN work_schedule_detail.create_user IS '作成ユーザー';
 COMMENT ON COLUMN work_schedule_detail.update_at IS '更新日時';
@@ -357,8 +357,8 @@ COMMENT ON COLUMN work_actual.update_user IS '更新ユーザー';
 COMMENT ON TABLE work_actual_detail IS '勤務実績明細';
 COMMENT ON COLUMN work_actual_detail.id IS '勤務実績明細Id';
 COMMENT ON COLUMN work_actual_detail.work_actual_id IS '勤務実績Id';
-COMMENT ON COLUMN work_actual_detail.start_time IS '開始時刻';
-COMMENT ON COLUMN work_actual_detail.end_time IS '終了時刻';
+COMMENT ON COLUMN work_actual_detail.start_minutes IS '勤務日の0時から開始までの分数';
+COMMENT ON COLUMN work_actual_detail.end_minutes IS '勤務日の0時から終了までの分数';
 COMMENT ON COLUMN work_actual_detail.create_at IS '作成日時';
 COMMENT ON COLUMN work_actual_detail.create_user IS '作成ユーザー';
 COMMENT ON COLUMN work_actual_detail.update_at IS '更新日時';

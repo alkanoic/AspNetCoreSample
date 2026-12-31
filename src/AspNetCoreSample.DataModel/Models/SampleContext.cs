@@ -426,12 +426,12 @@ public partial class SampleContext : DbContext
                 .HasMaxLength(255)
                 .HasComment("作成ユーザー")
                 .HasColumnName("create_user");
-            entity.Property(e => e.EndTime)
-                .HasComment("終了時刻")
-                .HasColumnName("end_time");
-            entity.Property(e => e.StartTime)
-                .HasComment("開始時刻")
-                .HasColumnName("start_time");
+            entity.Property(e => e.EndMinutes)
+                .HasComment("勤務日の0時から終了までの分数")
+                .HasColumnName("end_minutes");
+            entity.Property(e => e.StartMinutes)
+                .HasComment("勤務日の0時から開始までの分数")
+                .HasColumnName("start_minutes");
             entity.Property(e => e.UpdateAt)
                 .HasComment("更新日時")
                 .HasColumnType("timestamp without time zone")
@@ -526,12 +526,12 @@ public partial class SampleContext : DbContext
                 .HasMaxLength(255)
                 .HasComment("作成ユーザー")
                 .HasColumnName("create_user");
-            entity.Property(e => e.EndTime)
-                .HasComment("終了時刻")
-                .HasColumnName("end_time");
-            entity.Property(e => e.StartTime)
-                .HasComment("開始時刻")
-                .HasColumnName("start_time");
+            entity.Property(e => e.EndMinutes)
+                .HasComment("勤務日の0時から終了までの分数")
+                .HasColumnName("end_minutes");
+            entity.Property(e => e.StartMinutes)
+                .HasComment("勤務日の0時から開始までの分数")
+                .HasColumnName("start_minutes");
             entity.Property(e => e.UpdateAt)
                 .HasComment("更新日時")
                 .HasColumnType("timestamp without time zone")

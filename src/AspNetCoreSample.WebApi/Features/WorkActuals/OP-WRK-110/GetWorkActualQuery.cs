@@ -1,6 +1,7 @@
 using AspNetCoreSample.DataModel.Models;
 using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
+using AspNetCoreSample.WebApi.Features.WorkTimes;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -44,8 +45,8 @@ public sealed class GetWorkActualQuery
                 a.UpdateAt,
                 a.UpdateUser,
                 Details = a.WorkActualDetails
-                    .OrderBy(d => d.StartTime)
-                    .Select(d => new WorkActualDetailLine(d.StartTime, d.EndTime))
+                    .OrderBy(d => d.StartMinutes)
+                    .Select(d => new WorkActualDetailLine(new WorkTime(d.StartMinutes), new WorkTime(d.EndMinutes)))
                     .ToList(),
             })
             .SingleOrDefaultAsync(cancellationToken)
@@ -61,8 +62,8 @@ public sealed class GetWorkActualQuery
             .Where(d => d.WorkSchedule.EmployeeId == view.EmployeeId
                 && d.WorkSchedule.WorkDate == view.WorkDate
                 && d.WorkSchedule.Status == WorkScheduleStatus.Confirmed)
-            .OrderBy(d => d.StartTime)
-            .Select(d => new WorkActualDetailLine(d.StartTime, d.EndTime))
+            .OrderBy(d => d.StartMinutes)
+            .Select(d => new WorkActualDetailLine(new WorkTime(d.StartMinutes), new WorkTime(d.EndMinutes)))
             .ToListAsync(cancellationToken);
 
         var differenceType = view.Status == WorkActualStatus.InProgress

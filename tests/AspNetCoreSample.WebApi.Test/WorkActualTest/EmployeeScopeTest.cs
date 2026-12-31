@@ -26,7 +26,7 @@ public sealed class EmployeeScopeTest : IClassFixture<WebApplicationFactoryFixtu
     private const string Actuals = "work-actuals";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly DateOnly Date = new(2026, 4, 1);
-    private static readonly object[] Details = [new { startTime = "09:00:00", endTime = "12:00:00" }];
+    private static readonly object[] Details = [new { startTime = "09:00", endTime = "12:00" }];
 
     private readonly WebApplicationFactoryFixture<Program> _factory;
     private readonly HttpClient _client;

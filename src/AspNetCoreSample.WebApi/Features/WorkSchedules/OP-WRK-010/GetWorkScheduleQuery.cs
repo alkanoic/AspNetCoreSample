@@ -1,5 +1,6 @@
 using AspNetCoreSample.DataModel.Models;
 using AspNetCoreSample.WebApi.Features.EmployeeScopes;
+using AspNetCoreSample.WebApi.Features.WorkTimes;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -38,8 +39,8 @@ public sealed class GetWorkScheduleQuery
                 s.UpdateAt,
                 s.UpdateUser,
                 Details = s.WorkScheduleDetails
-                    .OrderBy(d => d.StartTime)
-                    .Select(d => new WorkScheduleDetailLine(d.Id, d.StartTime, d.EndTime))
+                    .OrderBy(d => d.StartMinutes)
+                    .Select(d => new WorkScheduleDetailLine(d.Id, new WorkTime(d.StartMinutes), new WorkTime(d.EndMinutes)))
                     .ToList(),
             })
             .SingleOrDefaultAsync(cancellationToken)

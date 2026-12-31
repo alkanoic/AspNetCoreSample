@@ -4516,12 +4516,10 @@
         "type": "object",
         "properties": {
           "startTime": {
-            "type": "string",
-            "format": "time"
+            "$ref": "#/components/schemas/WorkTime"
           },
           "endTime": {
-            "type": "string",
-            "format": "time"
+            "$ref": "#/components/schemas/WorkTime"
           }
         },
         "description": "勤務実績明細の入力(時間帯)。登録・変更の Command で共有する。"
@@ -4534,12 +4532,10 @@
         "type": "object",
         "properties": {
           "startTime": {
-            "type": "string",
-            "format": "time"
+            "$ref": "#/components/schemas/WorkTime"
           },
           "endTime": {
-            "type": "string",
-            "format": "time"
+            "$ref": "#/components/schemas/WorkTime"
           }
         }
       },
@@ -4787,12 +4783,10 @@
         "type": "object",
         "properties": {
           "startTime": {
-            "type": "string",
-            "format": "time"
+            "$ref": "#/components/schemas/WorkTime"
           },
           "endTime": {
-            "type": "string",
-            "format": "time"
+            "$ref": "#/components/schemas/WorkTime"
           }
         },
         "description": "勤務予定明細の入力(時間帯)。登録・変更の Command で共有する。"
@@ -4814,12 +4808,10 @@
             "format": "int32"
           },
           "startTime": {
-            "type": "string",
-            "format": "time"
+            "$ref": "#/components/schemas/WorkTime"
           },
           "endTime": {
-            "type": "string",
-            "format": "time"
+            "$ref": "#/components/schemas/WorkTime"
           }
         }
       },
@@ -5033,6 +5025,11 @@
             "format": "int32"
           }
         }
+      },
+      "WorkTime": {
+        "pattern": "^[0-9]{1,2}:[0-5][0-9]$",
+        "type": "string",
+        "description": "勤務日の 0:00 から数えた時刻（時:分）。翌日の時刻は 24 時を超えて書く（翌 5:00 は 29:00）"
       }
     },
     "securitySchemes": {

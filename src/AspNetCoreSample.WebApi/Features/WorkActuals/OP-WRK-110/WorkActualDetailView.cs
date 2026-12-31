@@ -1,3 +1,5 @@
+using AspNetCoreSample.WebApi.Features.WorkTimes;
+
 namespace AspNetCoreSample.WebApi.Features.WorkActuals;
 
 /// <summary>
@@ -22,4 +24,4 @@ public sealed record WorkActualDetailView(
     IReadOnlyList<WorkActualDetailLine> Details,
     IReadOnlyList<WorkActualDetailLine> ScheduledDetails);
 
-public sealed record WorkActualDetailLine(TimeOnly StartTime, TimeOnly EndTime);
+public sealed record WorkActualDetailLine(WorkTime StartTime, WorkTime EndTime);

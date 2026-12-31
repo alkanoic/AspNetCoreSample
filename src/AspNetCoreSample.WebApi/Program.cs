@@ -6,6 +6,7 @@ using AspNetCoreSample.WebApi.Endpoints;
 using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 using AspNetCoreSample.WebApi.Features.WorkActuals;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
+using AspNetCoreSample.WebApi.Features.WorkTimes;
 using AspNetCoreSample.WebApi.Hubs;
 using AspNetCoreSample.WebApi.Logging;
 using AspNetCoreSample.WebApi.OpenApiTransformers;
@@ -78,6 +79,7 @@ try
     builder.Services.AddSingleton(TimeProvider.System);
     builder.Services.AddScoped<EmployeeScopeResolver>();
     builder.Services.AddScoped<EmployeeScopeGuard>();
+    builder.Services.AddScoped<EmployeeWorkLock>();
     builder.Services.AddWorkSchedules();
     builder.Services.AddWorkActuals();
 
@@ -110,6 +112,7 @@ try
         options.AddOperationTransformer<JwtSecurityRequirementTransformer>();
         // OpenAPIでAccept-Languageを切り替える設定を追加
         options.AddOperationTransformer<AcceptLanguageHeaderParameter>();
+        options.AddSchemaTransformer<WorkTimeSchemaTransformer>();
     });
 
     // Localizationを有効化

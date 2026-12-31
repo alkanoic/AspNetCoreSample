@@ -2,6 +2,7 @@ using System.Globalization;
 
 using AspNetCoreSample.DataModel.Models;
 using AspNetCoreSample.WebApi.Features.WorkActuals;
+using AspNetCoreSample.WebApi.Features.WorkTimes;
 
 using FluentValidation;
 
@@ -29,18 +30,23 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
 
     // DT-WRK-103 登録可否。優先順(E101 → E104 → E102 → E103)を、他の条件も不成立側にして確かめる
     [Theory]
-    // DT-WRK-103: N | - | - | - | 不可 | WRK-E101
-    [InlineData(false, true, true, true, "WRK-E101")]
-    // DT-WRK-103: Y | N | - | - | 不可 | WRK-E104
-    [InlineData(true, false, false, true, "WRK-E104")]
-    // DT-WRK-103: Y | Y | Y | - | 不可 | WRK-E102
-    [InlineData(true, true, true, true, "WRK-E102")]
-    // DT-WRK-103: Y | Y | N | Y | 不可 | WRK-E103
-    [InlineData(true, true, false, true, "WRK-E103")]
-    // DT-WRK-103: Y | Y | N | N | 可 | -
-    [InlineData(true, true, false, false, null)]
+    // DT-WRK-103: N | - | - | - | - | - | 不可 | WRK-E101
+    [InlineData(false, false, true, true, true, true, "WRK-E101")]
+    // DT-WRK-103: Y | N | - | - | - | - | 不可 | WRK-E105
+    [InlineData(true, false, false, false, true, false, "WRK-E105")]
+    // DT-WRK-103: Y | Y | N | - | - | - | 不可 | WRK-E104
+    [InlineData(true, true, false, false, true, false, "WRK-E104")]
+    // DT-WRK-103: Y | Y | Y | Y | - | - | 不可 | WRK-E102
+    [InlineData(true, true, true, true, true, true, "WRK-E102")]
+    // DT-WRK-103: Y | Y | Y | N | Y | - | 不可 | WRK-E103
+    [InlineData(true, true, true, false, true, true, "WRK-E103")]
+    // DT-WRK-103: Y | Y | Y | N | N | Y | 不可 | WRK-E106
+    [InlineData(true, true, true, false, false, true, "WRK-E106")]
+    // DT-WRK-103: Y | Y | Y | N | N | N | 可 | -
+    [InlineData(true, true, true, false, false, false, null)]
     public async Task DT_WRK_103_登録可否(
-        bool startBeforeEnd, bool employeeExists, bool sameDayExists, bool overlapped, string? expectedCode)
+        bool startBeforeEnd, bool endsByLatest, bool employeeExists, bool sameDayExists, bool overlapped, bool overlapsAdjacentDay,
+        string? expectedCode)
     {
         var employeeId = employeeExists ? await CreateEmployeeAsync() : int.MaxValue;
         if (sameDayExists)
@@ -48,11 +54,19 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
             await RegisterActualAsync(employeeId, Date, ActualMorning);
         }
 
-        var details = new List<WorkActualDetailInput> { overlapped ? new(new TimeOnly(9, 0), new TimeOnly(12, 0)) : ActualMorning };
-        details.Add(overlapped ? new(new TimeOnly(11, 0), new TimeOnly(15, 0)) : ActualAfternoon);
-        if (!startBeforeEnd)
+        if (overlapsAdjacentDay)
         {
-            details[0] = new WorkActualDetailInput(new TimeOnly(10, 0), new TimeOnly(9, 0));
+            await RegisterActualAsync(employeeId, Date.AddDays(-1), new WorkActualDetailInput(WorkTime.At(22, 0), WorkTime.At(29, 0)));
+        }
+
+        var details = new List<WorkActualDetailInput>
+        {
+            startBeforeEnd ? ActualMorning : new(WorkTime.At(10, 0), WorkTime.At(9, 0)),
+            new(WorkTime.At(overlapped ? 11 : 13, 0), endsByLatest ? WorkTime.At(18, 0) : WorkTime.At(29, 1)),
+        };
+        if (overlapsAdjacentDay)
+        {
+            details.Add(new WorkActualDetailInput(WorkTime.At(4, 0), WorkTime.At(6, 0)));
         }
 
         Task<int> Act() => RegisterActualAsync(employeeId, Date, [.. details]);
@@ -138,8 +152,8 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         var id = await RegisterActualAsync(
             employeeId,
             Date,
-            new WorkActualDetailInput(new TimeOnly(s1, 0), new TimeOnly(e1, 0)),
-            new WorkActualDetailInput(new TimeOnly(s2, 0), new TimeOnly(e2, 0)));
+            new WorkActualDetailInput(WorkTime.At(s1, 0), WorkTime.At(e1, 0)),
+            new WorkActualDetailInput(WorkTime.At(s2, 0), WorkTime.At(e2, 0)));
 
         var saved = await LoadActualAsync(id);
         Assert.Equal(expected, saved.DifferenceType);
@@ -166,7 +180,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         var details = input.Split(' ')
             .Select(range => range.Split('-'))
             .Select(times => new WorkActualDetailInput(
-                TimeOnly.Parse(times[0], CultureInfo.InvariantCulture), TimeOnly.Parse(times[1], CultureInfo.InvariantCulture)))
+                WorkTime.Parse(times[0]), WorkTime.Parse(times[1])))
             .ToArray();
 
         var id = await RegisterActualAsync(employeeId, Date, details);
@@ -180,6 +194,37 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         {
             await ConfirmActualAsync(id, 1);
         }
+    }
+
+    // 設計書(OP-WRK-101)の「具体例」(予定が 22:00〜29:00 のとき)の表と同じ例
+    [Theory]
+    [InlineData(22, 0, 29, 0, WorkActualDifferenceType.None)]
+    [InlineData(21, 54, 29, 0, WorkActualDifferenceType.Over)]
+    [InlineData(22, 0, 28, 54, WorkActualDifferenceType.Insufficient)]
+    public async Task OP_WRK_101_具体例_日をまたぐ予定(int startHour, int startMinute, int endHour, int endMinute, string expected)
+    {
+        var employeeId = await CreateEmployeeAsync();
+        await ConfirmAsync(await RegisterAsync(employeeId, Date, Night), 1);
+
+        var id = await RegisterActualAsync(
+            employeeId, Date, new WorkActualDetailInput(WorkTime.At(startHour, startMinute), WorkTime.At(endHour, endMinute)));
+
+        Assert.Equal(expected, (await LoadActualAsync(id)).DifferenceType);
+    }
+
+    [Fact]
+    public async Task 次の日の実績と重なる登録と変更はWRK_E106()
+    {
+        var employeeId = await CreateEmployeeAsync();
+        await RegisterActualAsync(employeeId, Date.AddDays(1), new WorkActualDetailInput(WorkTime.At(4, 0), WorkTime.At(12, 0)));
+
+        await AssertSingleErrorAsync("WRK-E106", () => RegisterActualAsync(employeeId, Date, ActualNight));
+        var id = await RegisterActualAsync(employeeId, Date, ActualMorning);
+        await AssertSingleErrorAsync("WRK-E105", () => ChangeActualAsync(id, 1, new WorkActualDetailInput(WorkTime.At(22, 0), WorkTime.At(29, 1))));
+        await AssertSingleErrorAsync("WRK-E106", () => ChangeActualAsync(id, 1, ActualNight));
+
+        // 予定どうし・実績どうしだけを比べる
+        await RegisterAsync(employeeId, Date, Night);
     }
 
     [Fact]
@@ -196,7 +241,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         Assert.Equal(2, saved.RowVersion);
         Assert.Equal(WorkActualDifferenceType.Insufficient, saved.DifferenceType);
         var detail = Assert.Single(saved.WorkActualDetails);
-        Assert.Equal(ActualMorning.StartTime, detail.StartTime);
+        Assert.Equal(ActualMorning.StartTime.Minutes, detail.StartMinutes);
     }
 
     [Fact]
@@ -209,7 +254,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
 
         Assert.Equal("WRK-E111", ex.ErrorCode);
         var saved = await LoadActualAsync(id);
-        Assert.Equal(ActualAfternoon.StartTime, Assert.Single(saved.WorkActualDetails).StartTime); // 先の更新内容のまま
+        Assert.Equal(ActualAfternoon.StartTime.Minutes, Assert.Single(saved.WorkActualDetails).StartMinutes); // 先の更新内容のまま
     }
 
     [Fact]
@@ -250,10 +295,10 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         var id = await RegisterActualAsync(await CreateEmployeeAsync(), Date, ActualMorning);
 
         await AssertSingleErrorAsync(
-            "WRK-E101", () => ChangeActualAsync(id, 1, new WorkActualDetailInput(new TimeOnly(10, 0), new TimeOnly(9, 0))));
+            "WRK-E101", () => ChangeActualAsync(id, 1, new WorkActualDetailInput(WorkTime.At(10, 0), WorkTime.At(9, 0))));
         await AssertSingleErrorAsync(
             "WRK-E103",
-            () => ChangeActualAsync(id, 1, ActualMorning, new WorkActualDetailInput(new TimeOnly(11, 0), new TimeOnly(15, 0))));
+            () => ChangeActualAsync(id, 1, ActualMorning, new WorkActualDetailInput(WorkTime.At(11, 0), WorkTime.At(15, 0))));
     }
 
     [Fact]
@@ -324,7 +369,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         var employeeId = await CreateEmployeeAsync();
         await CreateConfirmedScheduleAsync(employeeId, Date);
         var id = await RegisterActualAsync(
-            employeeId, Date, ActualMorning, new WorkActualDetailInput(new TimeOnly(13, 0), new TimeOnly(endHour, 0)));
+            employeeId, Date, ActualMorning, new WorkActualDetailInput(WorkTime.At(13, 0), WorkTime.At(endHour, 0)));
 
         await AssertSingleErrorAsync("WRK-E113", () => ConfirmActualAsync(id, 1));
         await ConfirmActualAsync(id, 1, "事情あり");
@@ -435,7 +480,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         var confirmed = await LoadActualAsync(id);
         Assert.Equal(WorkActualStatus.Confirmed, confirmed.Status);
         Assert.Equal("急な出勤(午後)", confirmed.Reason);
-        Assert.Equal(ActualAfternoon.StartTime, Assert.Single(confirmed.WorkActualDetails).StartTime);
+        Assert.Equal(ActualAfternoon.StartTime.Minutes, Assert.Single(confirmed.WorkActualDetails).StartMinutes);
     }
 
     // DT-WRK-104: 入力中 | 不可 | WRK-E116

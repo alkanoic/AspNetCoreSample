@@ -4,11 +4,12 @@
  * AspNetCoreSample WebApi
  * OpenAPI spec version: 1.0.0
  */
+import type { WorkTime } from './workTime.ts';
 
 /**
  * 勤務予定明細の入力(時間帯)。登録・変更の Command で共有する。
  */
 export interface WorkScheduleDetailInput {
-  startTime: string;
-  endTime: string;
+  startTime: WorkTime;
+  endTime: WorkTime;
 }

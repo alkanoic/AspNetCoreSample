@@ -21,6 +21,12 @@ public static class WorkActualErrors
     public const string EmployeeNotFound = "WRK-E104";
     public const string EmployeeNotFoundMessage = "従業員が存在しません";
 
+    public const string EndTooLate = "WRK-E105";
+    public const string EndTooLateMessage = "終了時刻は29:00までにしてください";
+
+    public const string OverlappedAdjacentDay = "WRK-E106";
+    public const string OverlappedAdjacentDayMessage = "前後の日の実績と時間帯が重複しています";
+
     public const string AlreadyConfirmedCannotChange = "WRK-E110";
     public const string AlreadyConfirmedCannotChangeMessage = "確定済みの実績は変更できません";
 

@@ -26,8 +26,8 @@
         <dd data-testid="scheduled-details">
           <ul v-if="view.scheduledDetails.length > 0">
             <li v-for="(line, index) in view.scheduledDetails" :key="index">
-              {{ toInputTime(line.startTime) }} -
-              {{ toInputTime(line.endTime) }}
+              {{ line.startTime }} -
+              {{ line.endTime }}
             </li>
           </ul>
           <template v-else>確定済みの予定はありません</template>
@@ -37,10 +37,15 @@
           <dd data-testid="confirmed-by">{{ view.confirmedBy }}</dd>
         </template>
       </dl>
-      <fieldset>
-        <legend class="mb-1 text-sm font-medium">明細(開始・終了)</legend>
-        <WorkScheduleDetailsEditor v-model="details" :readonly="!isEditable" />
-      </fieldset>
+      <form ref="detailsForm" @submit.prevent>
+        <fieldset>
+          <legend class="mb-1 text-sm font-medium">明細(開始・終了)</legend>
+          <WorkScheduleDetailsEditor
+            v-model="details"
+            :readonly="!isEditable"
+          />
+        </fieldset>
+      </form>
       <UFormField label="理由" name="reason">
         <UInput
           v-model="reason"
@@ -84,7 +89,6 @@
     type WorkActualDetailView,
     type WorkActualError,
   } from "~/composables/useWorkActualApi";
-  import { toInputTime } from "~/composables/useWorkScheduleApi";
   import {
     WorkActualErrors,
     WorkActualPolicies,
@@ -104,6 +108,7 @@
   const errors = ref<WorkActualError[]>([]);
   const conflict = ref(false);
   const busy = ref(false);
+  const detailsForm = useTemplateRef<HTMLFormElement>("detailsForm");
 
   const isEditable = computed(
     () => view.value?.status === WorkActualStatus.InProgress
@@ -133,8 +138,8 @@
     }
     view.value = result.data;
     details.value = result.data.details.map((d) => ({
-      startTime: toInputTime(d.startTime),
-      endTime: toInputTime(d.endTime),
+      startTime: d.startTime,
+      endTime: d.endTime,
     }));
     savedDetails.value = JSON.stringify(details.value);
     reason.value = result.data.reason ?? "";
@@ -166,14 +171,17 @@
   }
 
   // 保存ボタン(OP-WRK-102)
-  const save = () =>
-    run(() =>
+  async function save() {
+    // 時刻の書き方が違う欄があれば、保存せずにその欄を示す
+    if (!detailsForm.value?.reportValidity()) return;
+    await run(() =>
       api.change(id, {
         rowVersion: view.value!.rowVersion,
         details: details.value,
         reason: reason.value || null,
       })
     );
+  }
 
   // 確定ボタン(OP-WRK-103)。理由は保存していなくても、入力した内容で確定する
   const confirm = () =>

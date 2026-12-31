@@ -22,6 +22,8 @@ export const WorkScheduleErrors = {
   DuplicatedSchedule: "WRK-E002",
   OverlappedDetails: "WRK-E003",
   EmployeeNotFound: "WRK-E004",
+  EndTooLate: "WRK-E005",
+  OverlappedAdjacentDay: "WRK-E006",
   AlreadyConfirmedCannotChange: "WRK-E010",
   ConcurrencyConflict: "WRK-E011",
   ConfirmRequiresDetail: "WRK-E012",

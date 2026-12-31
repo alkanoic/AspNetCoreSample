@@ -305,6 +305,57 @@ public sealed class SpaWorkActualTest
         await Expect(page.GetByLabel("従業員ID")).ToHaveValueAsync("999999");
     }
 
+    [Fact(Timeout = 240_000)]
+    [Trait("Category", nameof(SpaWorkActualTest))]
+    public async ValueTask 日をまたぐ実績を登録でき_時刻の書き方が違えば登録も保存もしない()
+    {
+        var employeeId = await _fixture.CreateEmployeeAsync("夜勤太郎");
+
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(PlaywrightSettings.DefaultBrowserTypeLaunchOptions());
+        await using var context = await browser.NewContextAsync(PlaywrightSettings.DefaultBrowserNewContextOptions());
+        PlaywrightSettings.SetDefaultBrowserContext(context);
+        var page = await context.NewPageAsync();
+        var start = page.GetByLabel("開始時刻 1");
+        var end = page.GetByLabel("終了時刻 1");
+        var register = page.GetByRole(AriaRole.Button, new() { Name = "登録", Exact = true });
+
+        await LoginAsync(page, _fixture.SpaUrl, "admin", "admin");
+        await page.GetByRole(AriaRole.Link, new() { Name = "勤務実績の登録" }).ClickAsync();
+        await page.GetByLabel("従業員ID").FillAsync(employeeId.ToString(CultureInfo.InvariantCulture));
+        await page.GetByLabel("勤務日").FillAsync("2026-04-10");
+        await page.GetByRole(AriaRole.Button, new() { Name = "行追加" }).ClickAsync();
+        await start.FillAsync("22:00");
+        await end.FillAsync("29時");
+        await register.ClickAsync();
+
+        // SCR-WRK-110-23: 明細の時刻が「時:分」の形でないときは、登録と保存をせず、直す欄を示す
+        await Expect(page.Locator("input:invalid")).ToHaveCountAsync(1);
+        await Expect(end).ToBeFocusedAsync();
+        Assert.EndsWith("/work-actuals/new", page.Url, StringComparison.Ordinal);
+
+        await end.FillAsync("29:01");
+        await register.ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("終了時刻は29:00までにしてください");
+        await end.FillAsync("29:00");
+        await register.ClickAsync();
+
+        // SCR-WRK-110-22: 明細の時刻は、翌日の時刻を 24 時を超えて入力できる(例: 翌 5:00 は 29:00)
+        await Expect(page.GetByTestId("status")).ToHaveTextAsync("入力中");
+        await Expect(start).ToHaveValueAsync("22:00");
+        await Expect(end).ToHaveValueAsync("29:00");
+
+        await end.FillAsync("");
+        await page.GetByRole(AriaRole.Button, new() { Name = "保存" }).ClickAsync();
+
+        // SCR-WRK-110-23: 明細の時刻が「時:分」の形でないときは、登録と保存をせず、直す欄を示す
+        await Expect(end).ToBeFocusedAsync();
+        await end.FillAsync("28:30");
+        await page.GetByRole(AriaRole.Button, new() { Name = "保存" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "確定", Exact = true })).ToBeEnabledAsync();
+        await Expect(end).ToHaveValueAsync("28:30");
+    }
+
     /// <summary>
     /// 新規モードで 9:00-12:00 の実績を登録し、詳細モードが表示されるまで待つ。
     /// employeeId が null なら、最初から入っている従業員 ID のまま登録する。

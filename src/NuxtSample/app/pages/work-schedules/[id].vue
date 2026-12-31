@@ -23,10 +23,12 @@
           <dd data-testid="confirmed-by">{{ view.confirmedBy }}</dd>
         </template>
       </dl>
-      <fieldset>
-        <legend class="mb-1 text-sm font-medium">明細(開始・終了)</legend>
-        <WorkScheduleDetailsEditor v-model="details" :readonly="!isDraft" />
-      </fieldset>
+      <form ref="detailsForm" @submit.prevent>
+        <fieldset>
+          <legend class="mb-1 text-sm font-medium">明細(開始・終了)</legend>
+          <WorkScheduleDetailsEditor v-model="details" :readonly="!isDraft" />
+        </fieldset>
+      </form>
       <div class="flex gap-2">
         <UButton
           color="neutral"
@@ -58,7 +60,6 @@
 <script setup lang="ts">
   import {
     statusLabel,
-    toInputTime,
     type WorkScheduleDetailInput,
     type WorkScheduleDetailView,
     type WorkScheduleError,
@@ -81,6 +82,7 @@
   const errors = ref<WorkScheduleError[]>([]);
   const conflict = ref(false);
   const busy = ref(false);
+  const detailsForm = useTemplateRef<HTMLFormElement>("detailsForm");
 
   const isDraft = computed(
     () => view.value?.status === WorkScheduleStatus.Draft
@@ -110,8 +112,8 @@
     }
     view.value = result.data;
     details.value = result.data.details.map((d) => ({
-      startTime: toInputTime(d.startTime),
-      endTime: toInputTime(d.endTime),
+      startTime: d.startTime,
+      endTime: d.endTime,
     }));
     savedDetails.value = JSON.stringify(details.value);
   }
@@ -142,13 +144,16 @@
   }
 
   // 保存ボタン(OP-WRK-002)
-  const save = () =>
-    run(() =>
+  async function save() {
+    // 時刻の書き方が違う欄があれば、保存せずにその欄を示す
+    if (!detailsForm.value?.reportValidity()) return;
+    await run(() =>
       api.change(id, {
         rowVersion: view.value!.rowVersion,
         details: details.value,
       })
     );
+  }
 
   // 確定ボタン(OP-WRK-003)
   const confirm = () =>

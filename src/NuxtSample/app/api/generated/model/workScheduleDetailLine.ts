@@ -4,9 +4,10 @@
  * AspNetCoreSample WebApi
  * OpenAPI spec version: 1.0.0
  */
+import type { WorkTime } from './workTime.ts';
 
 export interface WorkScheduleDetailLine {
   id: number;
-  startTime: string;
-  endTime: string;
+  startTime: WorkTime;
+  endTime: WorkTime;
 }
