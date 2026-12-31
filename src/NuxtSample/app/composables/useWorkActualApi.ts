@@ -4,11 +4,13 @@ import {
   workActualsGet,
   workActualsList,
   workActualsRegister,
+  workActualsUnconfirm,
 } from "~/api/generated/endpoints";
 import type {
   ChangeWorkActualRequest,
   ConfirmWorkActualRequest,
   RegisterWorkActualRequest,
+  UnconfirmWorkActualRequest,
   WorkActualsListParams,
 } from "~/api/generated/model";
 import { toResult, type ApiErrorItem } from "~/api/apiResult";
@@ -62,6 +64,9 @@ export function useWorkActualApi() {
     /** OP-WRK-103 確定 */
     confirm: (id: number, body: ConfirmWorkActualRequest) =>
       toResult(workActualsConfirm(id, body)),
+    /** OP-WRK-104 確定解除 */
+    unconfirm: (id: number, body: UnconfirmWorkActualRequest) =>
+      toResult(workActualsUnconfirm(id, body)),
     /** OP-WRK-110 詳細取得(予定との対比) */
     get: (id: number) => toResult(workActualsGet(id)),
     /** OP-WRK-111 一覧取得 */

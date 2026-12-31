@@ -59,6 +59,15 @@
         <UButton :disabled="!canConfirm || busy" @click="confirm">
           確定
         </UButton>
+        <UButton
+          v-if="view.status === WorkActualStatus.Confirmed"
+          color="warning"
+          variant="outline"
+          :disabled="busy"
+          @click="unconfirm"
+        >
+          確定解除
+        </UButton>
       </div>
     </template>
     <UButton to="/work-actuals" color="neutral" variant="outline">
@@ -116,14 +125,15 @@
       errors.value = result.errors;
       return;
     }
+    const isFirstLoad = !view.value;
     view.value = result.data;
     details.value = result.data.details.map((d) => ({
       startTime: toInputTime(d.startTime),
       endTime: toInputTime(d.endTime),
     }));
     savedDetails.value = JSON.stringify(details.value);
-    // 入力中は理由が保存されていないため、保存や再読込で入力を消さない
-    if (result.data.status !== WorkActualStatus.InProgress) {
+    // 理由は確定するまで保存しないため、入力中の保存や再読込で入力を消さない
+    if (isFirstLoad || result.data.status !== WorkActualStatus.InProgress) {
       reason.value = result.data.reason ?? "";
     }
   }
@@ -170,4 +180,8 @@
         reason: reason.value || null,
       })
     );
+
+  // 確定解除ボタン(OP-WRK-104)。権限の有無は WebApi が判定する
+  const unconfirm = () =>
+    run(() => api.unconfirm(id, { rowVersion: view.value!.rowVersion }));
 </script>

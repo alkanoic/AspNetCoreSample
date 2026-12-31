@@ -7,6 +7,8 @@ namespace AspNetCoreSample.WebApi.Features.WorkActuals;
 
 /// <summary>
 /// AGG-WRK-002 勤務実績の API。操作 1 つにつき Handler / Query 1 つへ委譲する。
+/// 確定解除は、ポリシー <see cref="WorkActualPolicies.Unconfirm"/> を満たすロールを持つユーザーだけが行える
+/// (ポリシーとロールの対応は role_policies テーブルで管理する)。
 /// 例外は <see cref="WorkActualExceptionEndpointFilter"/> が HTTP 応答へ変換する。
 /// </summary>
 public static class WorkActualsEndpoints
@@ -26,6 +28,10 @@ public static class WorkActualsEndpoints
         group.MapPost("/", Register).WithName("WorkActuals_Register");
         group.MapPut("/{id:int}", Change).WithName("WorkActuals_Change");
         group.MapPost("/{id:int}/confirm", Confirm).WithName("WorkActuals_Confirm");
+        group.MapPost("/{id:int}/unconfirm", Unconfirm)
+            .WithName("WorkActuals_Unconfirm")
+            .RequireAuthorization(WorkActualPolicies.Unconfirm)
+            .WithMetadata(new ProducesResponseTypeMetadata(StatusCodes.Status403Forbidden, typeof(void)));
         group.MapGet("/{id:int}", Get).WithName("WorkActuals_Get");
         group.MapGet("/", List).WithName("WorkActuals_List");
 
@@ -81,6 +87,21 @@ public static class WorkActualsEndpoints
         return TypedResults.NoContent();
     }
 
+    /// <summary>OP-WRK-104 確定解除</summary>
+    /// <param name="id">勤務実績 ID</param>
+    /// <param name="request">排他制御用の行バージョン</param>
+    /// <returns>成功時は 204。権限がない場合は 403、排他競合は 409、対象なしは 404、検証・業務エラーは 422</returns>
+    internal static async Task<NoContent> Unconfirm(
+        int id,
+        UnconfirmWorkActualRequest request,
+        ClaimsPrincipal user,
+        UnconfirmWorkActualHandler handler,
+        CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(new UnconfirmWorkActualCommand(id, request.RowVersion, UserName(user)), cancellationToken);
+        return TypedResults.NoContent();
+    }
+
     /// <summary>OP-WRK-110 詳細取得（予定との対比）</summary>
     /// <param name="id">勤務実績 ID</param>
     /// <returns>勤務実績の詳細と、確定済みの予定の時間帯。対象なしは 404</returns>
@@ -106,5 +127,7 @@ public sealed record RegisterWorkActualRequest(
 public sealed record ChangeWorkActualRequest(int RowVersion, IReadOnlyList<WorkActualDetailInput> Details);
 
 public sealed record ConfirmWorkActualRequest(int RowVersion, string? Reason);
+
+public sealed record UnconfirmWorkActualRequest(int RowVersion);
 
 public sealed record WorkActualCreated(int Id);

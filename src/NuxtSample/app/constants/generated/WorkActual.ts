@@ -46,4 +46,5 @@ export const WorkActualErrors = {
   ConfirmRequiresReason: "WRK-E113",
   AlreadyConfirmed: "WRK-E114",
   ReasonTooLong: "WRK-E115",
+  NotConfirmed: "WRK-E116",
 } as const;

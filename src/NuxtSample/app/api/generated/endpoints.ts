@@ -10,6 +10,7 @@ import type {
   ConfirmWorkActualRequest,
   RegisterWorkActualRequest,
   RegisterWorkScheduleRequest,
+  UnconfirmWorkActualRequest,
   WorkActualCreated,
   WorkActualDetailView,
   WorkActualListResult,
@@ -313,6 +314,29 @@ export const workActualsConfirm = async (id: number,
   {
     ...options,
     ...jsonRequestOptions('POST', confirmWorkActualRequest, options?.headers)
+  }
+);}
+
+
+
+export const getWorkActualsUnconfirmUrl = (id: number,) => {
+
+
+
+
+  return `/api/work-actuals/${id}/unconfirm`
+}
+
+/**
+ * @summary OP-WRK-104 確定解除
+ */
+export const workActualsUnconfirm = async (id: number,
+    unconfirmWorkActualRequest: UnconfirmWorkActualRequest, options?: Parameters<typeof webApiFetch>[1]): Promise<void> => {
+
+  return webApiFetch<void>(getWorkActualsUnconfirmUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', unconfirmWorkActualRequest, options?.headers)
   }
 );}
 

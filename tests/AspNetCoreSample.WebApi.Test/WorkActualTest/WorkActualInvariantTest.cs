@@ -39,6 +39,7 @@ public sealed class WorkActualInvariantTest : WorkActualTestBase, IClassFixture<
         RegisterActual,
         ChangeActual,
         ConfirmActual,
+        UnconfirmActual,
     }
 
     // INV-WRK-001: 実績が参照する予定は、確定している
@@ -196,6 +197,7 @@ public sealed class WorkActualInvariantTest : WorkActualTestBase, IClassFixture<
             Operation.RegisterActual => RegisterActualAsync(employeeId, Date, actualDetails),
             Operation.ChangeActual => ChangeActualAsync(actual?.Id ?? 0, actual?.RowVersion ?? 0, actualDetails),
             Operation.ConfirmActual => ConfirmActualAsync(actual?.Id ?? 0, actual?.RowVersion ?? 0, reason),
+            Operation.UnconfirmActual => UnconfirmActualAsync(actual?.Id ?? 0, actual?.RowVersion ?? 0),
             _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, null),
         });
     }

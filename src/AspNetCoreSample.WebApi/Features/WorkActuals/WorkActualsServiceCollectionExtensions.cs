@@ -14,6 +14,7 @@ public static class WorkActualsServiceCollectionExtensions
         services.AddScoped<RegisterWorkActualHandler>();
         services.AddScoped<ChangeWorkActualHandler>();
         services.AddScoped<ConfirmWorkActualHandler>();
+        services.AddScoped<UnconfirmWorkActualHandler>();
         services.AddScoped<GetWorkActualQuery>();
         services.AddScoped<ListWorkActualsQuery>();
         return services;

@@ -5,12 +5,14 @@
 INSERT INTO policies(
     policy_name
 )VALUES
-('WorkSchedule.Register')
+('WorkSchedule.Register'),
+('WorkActual.Unconfirm')
 ;
 
 INSERT INTO role_policies(
     policy_name, role_name
 )VALUES
 ('WorkSchedule.Register', 'admin'),
-('WorkSchedule.Register', 'user')
+('WorkSchedule.Register', 'user'),
+('WorkActual.Unconfirm', 'admin')
 ;

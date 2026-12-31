@@ -68,7 +68,6 @@ related:
 | OPEN-WRK-005 | 実績の登録・変更・確定・閲覧ができる人を限るか。限る場合は、操作ごとに誰ができるかを決める(例: 登録と変更は本人だけ、確定は上長だけ)。今は、ログインしていれば誰でも、全従業員の実績を操作できる | OP-WRK-101〜103, OP-WRK-110, OP-WRK-111 | [AGG-WRK-002](ssot/aggregates/AGG-WRK-002_勤務実績.md) |
 | OPEN-WRK-006 | 予定との差を「差異なし」とみなす時間は、5 分でよいか。今は、予定の時間外に働いた分の合計と、予定の時間の中に働いていない分の合計を、それぞれ 5 分まで許す | OP-WRK-101〜103 | [AGG-WRK-002](ssot/aggregates/AGG-WRK-002_勤務実績.md) |
 | OPEN-WRK-008 | 「不足」の確定にも、理由を求めるか。今は「予定外」と「超過」だけに求める | OP-WRK-103 | [AGG-WRK-002](ssot/aggregates/AGG-WRK-002_勤務実績.md) |
-| OPEN-WRK-009 | 確定した実績を直す手段を設けるか。今は、確定すると変更も取り消しもできない | OP-WRK-103 | [AGG-WRK-002](ssot/aggregates/AGG-WRK-002_勤務実績.md) |
 <!-- docsync:open-items:end -->
 
 (上記は `docsync expand` が各設計書の表から自動生成する。手編集禁止)

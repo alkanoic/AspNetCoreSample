@@ -20,6 +20,7 @@ public sealed class WorkActualTableAccessTest : WorkActualTestBase, IClassFixtur
     [InlineData("OP-WRK-101")]
     [InlineData("OP-WRK-102")]
     [InlineData("OP-WRK-103")]
+    [InlineData("OP-WRK-104")]
     [InlineData("OP-WRK-110")]
     [InlineData("OP-WRK-111")]
     public async Task 更新仕様の表と実際のテーブルアクセスが一致する(string operationId)
@@ -66,6 +67,12 @@ public sealed class WorkActualTableAccessTest : WorkActualTestBase, IClassFixtur
                 var toConfirm = await RegisterActualAsync(employeeId, Date, ActualMorning, ActualAfternoon);
                 Recorder = recorder;
                 await ConfirmActualAsync(toConfirm, 1);
+                break;
+            case "OP-WRK-104":
+                var toUnconfirm = await RegisterActualAsync(employeeId, Date, ActualMorning, ActualAfternoon);
+                await ConfirmActualAsync(toUnconfirm, 1);
+                Recorder = recorder;
+                await UnconfirmActualAsync(toUnconfirm, 2);
                 break;
             case "OP-WRK-110":
                 var toGet = await RegisterActualAsync(employeeId, Date, ActualMorning, ActualAfternoon);

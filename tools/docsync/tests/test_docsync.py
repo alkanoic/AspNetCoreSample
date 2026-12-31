@@ -427,7 +427,7 @@ class GenerateTest(unittest.TestCase):
         aggregates, _ = load_docs(DOCS_ROOT)
         files, issues = generated_files(aggregates, self.CODE_ROOT, self.ROOT_NAMESPACE)
         self.assertEqual([], issues)
-        self.assertEqual(6, len(files))  # 勤務予定・勤務実績 × エラー・状態 + 勤務予定の権限 + 勤務実績の差異区分
+        self.assertEqual(7, len(files))  # 勤務予定・勤務実績 × エラー・状態・権限 + 勤務実績の差異区分
         for path, content in files.items():
             self.assertEqual(content, path.read_text(encoding="utf-8"), str(path))
         self.assertEqual(0, docsync_main(self._generate_args(self.CODE_ROOT, check=True)))
@@ -573,11 +573,11 @@ class PolicyTest(unittest.TestCase):
         self.assertEqual(2, len(seeds))
         for path, content in seeds.items():
             self.assertEqual(content, path.read_text(encoding="utf-8"), str(path))
-            self.assertIn("('WorkSchedule.Register', 'admin'),\n('WorkSchedule.Register', 'user')\n;", content)
+            self.assertIn("('WorkSchedule.Register', 'admin'),\n('WorkSchedule.Register', 'user'),\n", content)
 
     def test_removed_policy_leaves_no_grant(self) -> None:
         files, _ = generated_files(self._load(""), self.CODE_ROOT, "X", [Path("seed")])
-        self.assertNotIn("INSERT", files[Path("seed") / "102_policies.generated.sql"])
+        self.assertNotIn("WorkSchedule.Register", files[Path("seed") / "102_policies.generated.sql"])
 
     def test_invalid_table_is_reported_and_not_generated(self) -> None:
         cases = {
