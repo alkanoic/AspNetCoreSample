@@ -4,6 +4,8 @@ related:
     note: "`Name` エンティティの一覧取得と登録"
   - path: webapi.md
     note: "Minimal API プロジェクトの構成と起動"
+  - path: ../operations/employee-login.md
+    note: "従業員を Keycloak のユーザーに結び付ける手順"
   - path: ../architecture/index.md
     note: "全体構成図"
 ---
@@ -100,11 +102,7 @@ Enum カラムの使用例を示すエンティティ。
 
 `Employee`、`WorkSchedule` / `WorkScheduleDetail`、`WorkActual` / `WorkActualDetail` は、勤務予定と勤務実績の機能で使うエンティティです。項目の意味は [設計書](../design/index.md) を参照してください。
 
-`Employee` の `LoginUserName` は、従業員と結び付ける Keycloak のユーザー名です。設定する画面はないため、データベースに直接書き込みます。設定しない従業員のデータは、管理者だけが操作できます。
-
-```sql
-UPDATE employee SET login_user_name = 'user' WHERE id = 1;
-```
+`Employee` の `LoginUserName` は、従業員と結び付ける Keycloak のユーザー名です。設定する画面はないため、データベースに直接書き込みます。設定しない従業員のデータは、管理者だけが操作できます。手順は [従業員とログインユーザーの結び付け](../operations/employee-login.md) を参照してください。
 
 ## スキーマの変更
 
@@ -123,5 +121,6 @@ DDL とエンティティは手で編集しません。食い違いは、コミ�
 
 - [データベース API](../api/database.md) — `Name` エンティティの一覧取得と登録
 - [Web API](webapi.md) — Minimal API プロジェクトの構成と起動
+- [従業員とログインユーザーの結び付け](../operations/employee-login.md) — 従業員を Keycloak のユーザーに結び付ける手順
 - [アーキテクチャ概要](../architecture/index.md) — 全体構成図
 <!-- related:end -->
