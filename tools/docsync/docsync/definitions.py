@@ -12,6 +12,8 @@ STATE_HEADERS = ["状態", "識別子", "DB 保存値"]
 POLICY_HEADERS = ["ポリシー", "識別子", "対象操作", "ロール"]
 # 操作を呼べるかどうかではなく、本人以外の従業員も対象にできるかどうかを決めるポリシーの表
 ALL_EMPLOYEES_HEADERS = ["ポリシー", "識別子", "全従業員を対象にできる操作", "ロール"]
+# 設計書の index.md に書く、役割の業務上の名前とロールの対応表
+ROLE_HEADERS = ["役割", "ロール"]
 # 「## 値の集合」の節の見出し。 ### DifferenceType 差異区分
 VALUE_SET_SECTION = re.compile(r"^## 値の集合\s*$(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 VALUE_SET_HEADING = re.compile(r"^###[ \t]+(\S+)[ \t]+(.+?)[ \t]*$", re.MULTILINE)
@@ -100,6 +102,11 @@ def parse_policy_definitions(text: str) -> list[PolicyDefinition]:
                 for row in rows
             )
     return definitions
+
+
+def parse_role_names(text: str) -> list[tuple[str, str]]:
+    """「役割 | ロール」の表から、(ロール, 業務上の名前)を返す。"""
+    return [(row["ロール"].strip("`"), row["役割"]) for headers, rows in extract_tables(text) if headers == ROLE_HEADERS for row in rows]
 
 
 def parse_value_sets(text: str) -> list[ValueSetDefinition]:
