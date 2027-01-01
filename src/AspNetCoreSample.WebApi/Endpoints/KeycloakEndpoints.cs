@@ -1,5 +1,6 @@
 using AspNetCoreSample.WebApi.Models;
 using AspNetCoreSample.WebApi.Models.Keycloak;
+using AspNetCoreSample.WebApi.Options;
 using AspNetCoreSample.WebApi.Services.Keycloak.Admin;
 
 using FluentValidation;
@@ -7,13 +8,15 @@ using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace AspNetCoreSample.WebApi.Endpoints;
 
 /// <summary>
 /// Keycloak 管理系エンドポイント（/api/Keycloak、既定で <see cref="AdminPolicy"/> ポリシー必須）。
 /// どの操作もサーバーの管理者トークンで Keycloak を呼ぶため、呼び出し元の権限をここで確認する。
-/// 例外は CreateUserAdmin だけで、MVC の自己登録デモ（KeycloakUser 画面）から匿名で呼ばれる
+/// 例外は CreateUserAdmin だけで、MVC の自己登録デモ（KeycloakUser 画面）から匿名で呼ばれる。
+/// <see cref="KeycloakOptions.EnableCreateUserAdmin"/> を false にすると登録せず、404 になる
 /// </summary>
 public static class KeycloakEndpoints
 {
@@ -29,7 +32,11 @@ public static class KeycloakEndpoints
 
         group.MapGet("/FetchUser", FetchUser).WithName("Keycloak_FetchUser");
         group.MapPost("/CreateUser", CreateUser).WithName("Keycloak_CreateUser");
-        group.MapPost("/CreateUserAdmin", CreateUserAdmin).WithName("Keycloak_CreateUserAdmin").AllowAnonymous();
+        if (app.ServiceProvider.GetRequiredService<IOptions<KeycloakOptions>>().Value.EnableCreateUserAdmin)
+        {
+            group.MapPost("/CreateUserAdmin", CreateUserAdmin).WithName("Keycloak_CreateUserAdmin").AllowAnonymous();
+        }
+
         group.MapPut("/UpdateUser", UpdateUser).WithName("Keycloak_UpdateUser");
         group.MapPut("/UpdateUserByUsername", UpdateUserByUsername).WithName("Keycloak_UpdateUserByUsername");
         group.MapPut("/ChangePassword", ChangePassword).WithName("Keycloak_ChangePassword");

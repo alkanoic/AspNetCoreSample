@@ -13,4 +13,7 @@ public class KeycloakOptions
     public required string AdminTokenEndpoint { get; set; }
     public required string AdminBaseAddress { get; set; }
     public required string TargetRealmName { get; set; }
+
+    /// <summary>ログインせずにユーザーを作成できる CreateUserAdmin を公開するか。本番の Keycloak に接続する環境では false にする</summary>
+    public bool EnableCreateUserAdmin { get; set; } = true;
 }

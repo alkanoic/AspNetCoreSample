@@ -53,6 +53,7 @@ Azure Web Apps に必要なアプリケーション設定は次のとおりで�
 | `KeycloakOptions__Authority` | (Keycloak URL) | 認証サーバー |
 | `KeycloakOptions__ClientId` | `test-client` | クライアント ID |
 | `KeycloakOptions__ClientSecret` | (シークレット) | クライアントシークレット |
+| `KeycloakOptions__EnableCreateUserAdmin` | `false` | ログインなしでユーザーを作成できる API を無効にする。詳細は [Keycloak 管理 API](../api/keycloak.md) を参照 |
 
 ## CI/CD 自動デプロイ
 
