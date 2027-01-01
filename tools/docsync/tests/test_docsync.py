@@ -860,12 +860,32 @@ class AgreementTest(unittest.TestCase):
                 messages = self._generate(old, new)[1]
                 self.assertTrue(any(expected in message for message in messages), messages)
 
+    def test_role_name_problems_are_reported(self) -> None:
+        row = "| 一般の従業員 | user |\n"
+        cases = (
+            ("", "ロールの業務上の名前がありません。index.md の「役割」の表に追加してください: user"),
+            (row + row.replace("user", "guest"), "役割が重複しています: 一般の従業員"),
+            (row + row.replace("一般の", "ほかの"), "ロールが重複しています: user"),
+        )
+        for new, expected in cases:
+            with self.subTest(expected), tempfile.TemporaryDirectory() as temp_dir:
+                docs_root = Path(temp_dir) / "design"
+                shutil.copytree(DOCS_ROOT, docs_root)
+                index = docs_root / "index.md"
+                text = index.read_text(encoding="utf-8")
+                self.assertIn(row, text)
+                index.write_text(text.replace(row, new, 1), encoding="utf-8")
+                messages = [message for _, message in agreement_files(load_docs(docs_root)[0], docs_root)[1]]
+                self.assertTrue(any(expected in message for message in messages), messages)
+
     def test_other_aggregates_are_referenced(self) -> None:
         files, issues = agreement_files(load_docs(DOCS_ROOT)[0], DOCS_ROOT)
         self.assertEqual([], issues)
         schedule, actual = (next(text for path, text in files.items() if path.name.startswith(prefix)) for prefix in ("AGR-WRK-001", "AGR-WRK-002"))
         self.assertIsNone(re.search(r"WRK-E\d|OP-WRK|HTTP|WORK_ACTUAL|`WorkActual|\.md", actual))
-        self.assertIn("| 全従業員を対象にできる操作 | 役割 |\n|---|---|\n| 登録, 変更, 詳細取得, 一覧取得 | admin |", schedule)
+        self.assertIn("| 全従業員を対象にできる操作 | 役割 |\n|---|---|\n| 登録, 変更, 詳細取得, 一覧取得 | 管理者 |", schedule)
+        self.assertIn("| 登録 | 管理者, 一般の従業員 |", schedule)
+        self.assertIsNone(re.search(r"\b(?:admin|user)\b", schedule + actual, re.ASCII))
         self.assertIn("## 関係する業務\n", actual)
         self.assertIn("## 操作ごとの決まり\n\n名前が「DT-」で始まる表は、", actual)
 

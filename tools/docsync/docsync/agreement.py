@@ -1,7 +1,7 @@
 """塊の設計書から、顧客と業務ルールを合意するための文書を生成する。
 
 front matter に agreement を書いた塊だけを対象にする。業務の節だけを抜き出し、
-エラーコードは画面のメッセージに、操作 ID は操作名に、判定表の記号は言葉に置き換える。
+エラーコードは画面のメッセージに、操作 ID は操作名に、ロールは業務上の名前に、判定表の記号は言葉に置き換える。
 技術の話が業務の節に混ざっていれば、顧客に見せる前に気づけるようエラーにする。
 
 合意の経緯(日付・出席者・議事録)は外部で管理し、ここでは持たない。front matter の agreement には、
@@ -15,7 +15,7 @@ import hashlib
 from pathlib import Path
 import re
 
-from .definitions import ALL_EMPLOYEES_HEADERS, ERROR_HEADERS, POLICY_HEADERS, STATE_HEADERS, parse_error_definitions
+from .definitions import ALL_EMPLOYEES_HEADERS, ERROR_HEADERS, POLICY_HEADERS, STATE_HEADERS, parse_error_definitions, parse_role_names
 from .openitems import OPEN_ID, STATUS_OPEN, expand_operations, parse_open_items
 from .parser import DT_DEFINITION, ERROR_CODE, OPERATION_ID, AggregateDoc, parse_markdown_table
 
@@ -85,10 +85,11 @@ def _table(headers: list[str], rows: list[list[str]]) -> list[str]:
 
 
 class _Renderer:
-    def __init__(self, aggregate: AggregateDoc, operation_names: dict[str, str], messages: dict[str, str]) -> None:
+    def __init__(self, aggregate: AggregateDoc, operation_names: dict[str, str], messages: dict[str, str], role_names: dict[str, str]) -> None:
         self.aggregate = aggregate
         self.operation_names = operation_names
         self.messages = messages
+        self.role_names = role_names
         self.issues: list[str] = []
 
     def replace_ids(self, text: str) -> str:
@@ -98,16 +99,24 @@ class _Renderer:
         text = ERROR_CODE.sub(lambda m: f"「{self.messages.get(m.group(0), m.group(0))}」", text).replace("」 と表示する", "」と表示する")
         return OPERATION_ID.sub(lambda m: self.operation_names.get(m.group(0), m.group(0)), text)
 
+    def role_name(self, role: str) -> str:
+        if role not in self.role_names:
+            self.issues.append(f"ロールの業務上の名前がありません。index.md の「役割」の表に追加してください: {role}")
+        return self.role_names.get(role, role)
+
     def render_table(self, lines: list[str], is_decision: bool) -> list[str]:
         headers, rows = parse_markdown_table(lines)
         if headers == ERROR_HEADERS:
             return []  # メッセージは、判定表と本文のエラーコードの位置に書く
         result = headers.index(RESULT_HEADER) if RESULT_HEADER in headers else len(headers) - 1
+        is_policy = headers in (POLICY_HEADERS, ALL_EMPLOYEES_HEADERS)
         columns = [i for i, header in enumerate(headers) if header not in HIDDEN_COLUMNS]
 
         def cell(i: int, value: str) -> str:
             if headers[i] == CODE_HEADER:
                 return self.messages.get(value, "") if value != "-" else ""
+            if is_policy and headers[i] == "ロール":
+                return ", ".join(self.role_name(role.strip().strip("`")) for role in value.split(","))
             if is_decision and i < result:
                 return {"Y": "はい", "N": "いいえ", "-": "問わない"}.get(value, value)
             return self.replace_ids(value)
@@ -115,7 +124,7 @@ class _Renderer:
         titles = {CODE_HEADER: "表示するメッセージ", "対象操作": "操作", "ロール": "役割"}
         if headers == STATE_HEADERS:
             return []  # 状態の意味は用語の表に書く
-        if headers in (POLICY_HEADERS, ALL_EMPLOYEES_HEADERS):
+        if is_policy:
             columns = [2, headers.index("ロール")]
         return _table([titles.get(headers[i], headers[i]) for i in columns], [[cell(i, row[headers[i]]) for i in columns] for row in rows])
 
@@ -151,12 +160,26 @@ class _Renderer:
         return rendered
 
 
+def _role_names(aggregate: AggregateDoc) -> tuple[dict[str, str], list[str]]:
+    """ロールの業務上の名前と、問題のメッセージを返す。名前は塊をまたいで同じため、設計書の index.md に書く。"""
+    index = aggregate.path.parents[2] / "index.md"
+    pairs = parse_role_names(index.read_text(encoding="utf-8")) if index.is_file() else []
+    issues = [
+        f"index.md の「役割」の表で、{title}が重複しています: {value}"
+        for title, values in (("ロール", [role for role, _ in pairs]), ("役割", [name for _, name in pairs]))
+        for value in sorted({v for v in values if values.count(v) > 1})
+    ]
+    return dict(pairs), issues
+
+
 def render_agreement(aggregate: AggregateDoc, aggregates: list[AggregateDoc]) -> Agreement:
     """合意用の文書を作る。問題のメッセージは issues に入れる。"""
     # ほかの塊の操作は、同じ名前の操作と区別できるように塊の名前を付ける
     names = {op.id: op.name if a.id == aggregate.id else f"{a.meta.get('name', a.id)}の{op.name}" for a in aggregates for op in a.operations.values()}
     messages = {e.code: e.message for a in aggregates for e in parse_error_definitions(a.text)}
-    renderer = _Renderer(aggregate, names, messages)
+    role_names, role_issues = _role_names(aggregate)
+    renderer = _Renderer(aggregate, names, messages, role_names)
+    renderer.issues += role_issues
     agreed = None if aggregate.meta["agreement"] == NOT_AGREED else aggregate.meta["agreement"]
     if agreed is not None and not VERSION.fullmatch(agreed):
         renderer.issues.append(f"front matter の agreement は {NOT_AGREED} か、合意した内容の版(例: v0123abcd)です: {agreed}")
