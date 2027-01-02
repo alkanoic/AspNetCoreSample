@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 import re
 
-# COM は、共通の決まりの組(ssot/screens-common.md と ssot/updates-common.md)
+# COM は、共通の決まりの組(ssot/*-common.md)
 OPERATION_HEADING = re.compile(r"^###\s+((?:OP|COM)-[A-Z0-9]+-\d+)\s+(.+?)\s*$")
 SECTION_HEADING = re.compile(r"^####\s+(.+?)\s*$")
 MARKER_BEGIN = re.compile(r"<!--\s*ssot:begin\s+((?:OP|COM)-[A-Z0-9]+-\d+)#([^>]+?)\s*-->")
@@ -63,6 +63,12 @@ class AggregateDoc:
     errors: list[ErrorDefinition] = field(default_factory=list)
     # 更新に共通の決まり(ssot/updates-common.md)
     common: AggregateDoc | None = None
+    # front matter の applies にこの塊を書いた、いくつかの塊に共通の決まり(ssot/work-common.md など)
+    shared: list[AggregateDoc] = field(default_factory=list)
+
+    @property
+    def applies(self) -> list[str]:
+        return [item.strip() for item in self.meta.get("applies", "").strip("[]").split(",") if item.strip()]
 
     @property
     def id(self) -> str:
@@ -223,6 +229,9 @@ def parse_aggregate(path: Path) -> AggregateDoc:
             flush_section()
             current_op = None
             continue
+        # 塊の節に展開したマーカーの行は除く。その節を画面に展開したときに、マーカーが入れ子にならないようにする
+        if MARKER_BEGIN.search(line) or MARKER_END.match(line):
+            continue
         if current_op is not None and current_section is not None:
             buffer.append(line)
     flush_section()
@@ -298,6 +307,12 @@ def parse_error_list(text: str) -> dict[str, list[ErrorDefinition]]:
     return result
 
 
+def load_shared(docs_root: Path) -> list[AggregateDoc]:
+    """いくつかの塊に共通の決まりの文書(front matter に applies があるもの)を返す。"""
+    docs = [parse_aggregate(path) for path in sorted((docs_root / "ssot").glob("*-common.md"))]
+    return [doc for doc in docs if "applies" in doc.meta]
+
+
 def load_docs(docs_root: Path) -> tuple[list[AggregateDoc], list[ScreenDoc]]:
     aggregates_dir = docs_root / "ssot" / "aggregates"
     screens_dir = docs_root / "screens"
@@ -319,6 +334,10 @@ def load_docs(docs_root: Path) -> tuple[list[AggregateDoc], list[ScreenDoc]]:
         updates = parse_aggregate(updates_path)
         for aggregate in aggregates:
             aggregate.common = updates
+    for shared in load_shared(docs_root):
+        for aggregate in aggregates:
+            if aggregate.id in shared.applies:
+                aggregate.shared.append(shared)
     common_path = docs_root / "ssot" / "screens-common.md"
     if common_path.is_file():
         common = parse_aggregate(common_path)

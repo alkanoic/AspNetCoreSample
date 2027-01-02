@@ -8,6 +8,8 @@ agreement: draft
 related:
   - path: ../updates-common.md
     note: "作成者・更新者の記録と排他の決まり"
+  - path: ../work-common.md
+    note: "「本人」の意味と、操作できる人の決まり"
   - path: ../errors.md
     note: "エラーコードとメッセージの一覧"
   - path: ../../screens/SCR-EMP-010_従業員登録.md
@@ -71,7 +73,7 @@ related:
 ## 実装への注記
 - 権限の表は、コードのポリシー定数(`EmployeePolicies`)と、初期データ(`policies`・`role_policies` テーブル)の生成元。ロールは Keycloak のクライアントロール名を書く。
 - 退職したかどうかは保存せず、読み取るときに RETIREMENT_DATE と今日の日付を比べる。今日の日付は、サーバーのタイムゾーンで決める。
-- 本人として扱うかどうかの決まりは、勤務予定([AGG-WRK-001](AGG-WRK-001_勤務予定.md))の「権限」に書く。
+- 本人として扱うかどうかの決まりは、[勤務予定と勤務実績に共通の決まり](../work-common.md) の「権限」に書く。
 - ユーザー名は Keycloak で管理する。本塊では、結び付けるときに存在を確認し、Keycloak が保存している表記で保存する。Keycloak でユーザー名を変更しても、EMPLOYEE には反映されない。
 
 ## 操作
@@ -223,6 +225,7 @@ related:
 ## 関連文書
 
 - [更新に共通の決まり](../updates-common.md) — 作成者・更新者の記録と排他の決まり
+- [勤務予定と勤務実績に共通の決まり](../work-common.md) — 「本人」の意味と、操作できる人の決まり
 - [エラーコードの一覧](../errors.md) — エラーコードとメッセージの一覧
 - [SCR-EMP-010 従業員の登録画面](../../screens/SCR-EMP-010_従業員登録.md) — 操作の仕様を展開した画面設計
 - [SCR-EMP-011 従業員の一覧画面](../../screens/SCR-EMP-011_従業員一覧.md) — 一覧取得を使う画面設計

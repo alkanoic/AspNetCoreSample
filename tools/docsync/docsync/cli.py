@@ -15,7 +15,7 @@ from .identifiers import check_identifiers, load_index
 from .abbreviations import abbreviations_path, render_abbreviations
 from .checks import Issue, check_code_root, check_docs, check_er, check_screens_impl, check_tests, expand_aggregate, expand_screen
 from .openitems import count_open, expand_index
-from .parser import ParseError, load_docs
+from .parser import ParseError, load_docs, parse_aggregate
 from .schema import check_schema
 from .screenfields import check_screen_fields
 from .screenitems import check_e2e
@@ -103,6 +103,8 @@ def _run_expand(args: argparse.Namespace) -> int:
             else:
                 aggregate.path.write_text(expanded, encoding="utf-8")
                 aggregate.text = expanded
+                # 展開した節を、画面設計書にも展開するため
+                aggregate.operations = parse_aggregate(aggregate.path).operations
     for screen in screens:
         expanded, expand_issues = expand_screen(screen, aggregates)
         issues.extend(expand_issues)
