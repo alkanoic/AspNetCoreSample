@@ -1,0 +1,16 @@
+@{
+    ViewData["Title"] = "マイページ";
+}
+
+<h1>マイページ</h1>
+
+<dl class="row">
+    <dt class="col-sm-3">名前</dt>
+    <dd class="col-sm-9">@User.FindFirst("family_name")?.Value @User.FindFirst("given_name")?.Value</dd>
+    <dt class="col-sm-3">メールアドレス</dt>
+    <dd class="col-sm-9">@User.FindFirst("email")?.Value</dd>
+</dl>
+
+<form method="post" asp-action="Logout">
+    <button type="submit" class="btn btn-outline-secondary">ログアウト</button>
+</form>

@@ -42,6 +42,7 @@ Docker Compose で以下のサービスが起動します。
 | MSSQL | 1433 | 追加 DB（sqldef 検証用） |
 | pgadmin4 | 8081 | PostgreSQL 管理 UI |
 | nginx | 80 | リバースプロキシ |
+| mailpit | 8025 | Keycloak が送るメールの確認 |
 
 ## Keycloak 設定
 
@@ -51,6 +52,7 @@ Docker Compose で以下のサービスが起動します。
   - `test` / `test`（一般ユーザー）
   - `admin` / `passwd`（管理者）
 - 設定ファイル: `keycloak/` ディレクトリ
+- 一般利用者向けのサンプルは、別の Realm `Consumer` を使う。詳細は [ユーザー登録の方式](../architecture/user-registration.md) を参照
 
 ### トークン取得（動作確認）
 
