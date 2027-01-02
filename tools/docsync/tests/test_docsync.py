@@ -84,8 +84,8 @@ class DocSyncTest(unittest.TestCase):
             text = aggregate_path.read_text(encoding="utf-8")
             aggregate_path.write_text(
                 text.replace(
-                    "| WORK_SCHEDULE | UPDATE | 状態=確定、確定日時・確定者を設定 |",
-                    "| UNKNOWN_TABLE | UPDATE | 状態=確定、確定日時・確定者を設定 |",
+                    "| WORK_SCHEDULE | UPDATE | 状態=確定",
+                    "| UNKNOWN_TABLE | UPDATE | 状態=確定",
                 ),
                 encoding="utf-8",
             )

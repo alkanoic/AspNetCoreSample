@@ -8,7 +8,7 @@ namespace AspNetCoreSample.WebApi.Features.WorkSchedules;
 
 /// <summary>
 /// OP-WRK-002 の事前条件(下書きのみ変更可)と DT-WRK-001 のうち明細に関するルール。
-/// 従業員・勤務日は変更不可のため、DT-WRK-001 の WRK-E004 / WRK-E002 は評価しない。
+/// 従業員・勤務日は変更不可のため、DT-WRK-001 の WRK-E004 / WRK-E007 / WRK-E002 は評価しない。
 /// </summary>
 public sealed class ChangeWorkScheduleValidator : AbstractValidator<ChangeWorkScheduleCommand>
 {

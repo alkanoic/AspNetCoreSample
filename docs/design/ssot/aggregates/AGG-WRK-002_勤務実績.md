@@ -225,7 +225,7 @@ stateDiagram-v2
 | WRK-E111 | ConcurrencyConflict | 他のユーザーにより更新されています |
 
 #### 実装への注記
-- 従業員・勤務日は変更不可のため、DT-WRK-103 のうち WRK-E101、WRK-E105、WRK-E103、WRK-E106 だけを、この順に評価する。WRK-E104、WRK-E107、WRK-E102 は評価しない
+- 従業員・勤務日は変更不可のため、DT-WRK-103 のうち WRK-E101、WRK-E105、WRK-E103、WRK-E106 だけを、この順に評価する。理由(WRK-E115)は、その後に評価する。WRK-E104、WRK-E107、WRK-E102 は評価しない
 - 対象の範囲: ポリシー `WorkActual.AllEmployees` を満たさない場合は、入力の検証より先に、本人の実績かどうかを確認する
 
 #### データ更新仕様
@@ -279,7 +279,7 @@ stateDiagram-v2
 #### データ更新仕様
 | テーブル | 操作 | 内容 |
 |---|---|---|
-| WORK_ACTUAL | UPDATE | 状態=確定、差異区分・勤務予定 ID、理由、確定日時・確定者を設定 |
+| WORK_ACTUAL | UPDATE | 状態=確定、差異区分・勤務予定 ID、理由、確定日時・確定者を設定。ROW_VERSION を加算し、更新者・更新日時を設定 |
 | WORK_ACTUAL_DETAIL | SELECT | 件数確認と差異判定用 |
 | WORK_SCHEDULE | SELECT | 差異判定用(確定済みの予定のみ対象) |
 | WORK_SCHEDULE_DETAIL | SELECT | 差異判定用(予定の時間帯) |
@@ -315,7 +315,7 @@ stateDiagram-v2
 #### データ更新仕様
 | テーブル | 操作 | 内容 |
 |---|---|---|
-| WORK_ACTUAL | UPDATE | 状態=入力中、確定日時・確定者をクリア |
+| WORK_ACTUAL | UPDATE | 状態=入力中、確定日時・確定者をクリア。ROW_VERSION を加算し、更新者・更新日時を設定 |
 
 #### 事後条件・排他
 - 楽観排他: WORK_ACTUAL.ROW_VERSION
@@ -340,7 +340,7 @@ stateDiagram-v2
 | EMPLOYEE | 氏名 |
 
 #### 事後条件・排他
-- 予定がない場合は予定欄を空で返す。読み取り専用
+- 実績が存在しない場合は、対象なしのエラーにする。予定がない場合は予定欄を空で返す。読み取り専用
 
 ### OP-WRK-111 一覧取得
 #### 業務ルール

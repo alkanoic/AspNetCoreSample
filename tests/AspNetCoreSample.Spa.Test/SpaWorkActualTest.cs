@@ -58,7 +58,7 @@ public sealed class SpaWorkActualTest
         await _fixture.CreateConfirmedWorkScheduleAsync(employeeId, new DateOnly(2026, 4, 1));
         await AddDetailAsync(page, 2, "13:00", "15:00");
 
-        // SCR-WRK-110-09: 未保存の変更がある間は非活性(保存を先に促す)
+        // SCR-WRK-110-09: 明細に未保存の変更がある間は非活性(保存を先に促す)。理由は、保存しなくても入力した内容で確定できる
         await Expect(confirm).ToBeDisabledAsync();
 
         await page.GetByLabel("理由").FillAsync("残業");

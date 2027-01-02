@@ -219,7 +219,7 @@ stateDiagram-v2
 #### データ更新仕様
 | テーブル | 操作 | 内容 |
 |---|---|---|
-| WORK_SCHEDULE | UPDATE | 状態=確定、確定日時・確定者を設定 |
+| WORK_SCHEDULE | UPDATE | 状態=確定、確定日時・確定者を設定。ROW_VERSION を加算し、更新者・更新日時を設定 |
 | WORK_SCHEDULE_DETAIL | SELECT | 件数確認のみ |
 
 #### 事後条件・排他
@@ -252,7 +252,7 @@ stateDiagram-v2
 #### データ更新仕様
 | テーブル | 操作 | 内容 |
 |---|---|---|
-| WORK_SCHEDULE | UPDATE | 状態=下書き、確定日時・確定者をクリア |
+| WORK_SCHEDULE | UPDATE | 状態=下書き、確定日時・確定者をクリア。ROW_VERSION を加算し、更新者・更新日時を設定 |
 | WORK_ACTUAL | SELECT | 存在確認のみ(他塊参照) |
 
 #### 事後条件・排他
