@@ -163,27 +163,59 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         Assert.Equal(scheduleId, saved.WorkScheduleId);
     }
 
-    // 設計書(OP-WRK-101)の「具体例」の表と同じ例。表を直したら、ここも直す
+    // EX-WRK-101: 前提: 確定した予定が 9:00〜12:00 と 13:00〜18:00 の、合計 8 時間のとき
     [Theory]
+    // EX-WRK-101: 9:00〜12:00 と 13:00〜18:00 | なし | いいえ
     [InlineData("9:00-12:00 13:00-18:00", WorkActualDifferenceType.None, false)]
+    // EX-WRK-101: 9:00〜12:00 と 13:00〜18:05 | なし | いいえ
     [InlineData("9:00-12:00 13:00-18:05", WorkActualDifferenceType.None, false)]
+    // EX-WRK-101: 9:00〜12:00 と 13:00〜18:06 | 超過 | はい
     [InlineData("9:00-12:00 13:00-18:06", WorkActualDifferenceType.Over, true)]
+    // EX-WRK-101: 8:55〜12:00 と 13:00〜18:05 | 超過 | はい
     [InlineData("8:55-12:00 13:00-18:05", WorkActualDifferenceType.Over, true)]
+    // EX-WRK-101: 9:00〜12:00 と 13:00〜17:55 | なし | いいえ
     [InlineData("9:00-12:00 13:00-17:55", WorkActualDifferenceType.None, false)]
+    // EX-WRK-101: 9:00〜12:00 と 13:00〜17:54 | 不足 | はい
     [InlineData("9:00-12:00 13:00-17:54", WorkActualDifferenceType.Insufficient, true)]
+    // EX-WRK-101: 9:05〜12:00 と 13:00〜18:05 | なし | いいえ
     [InlineData("9:05-12:00 13:00-18:05", WorkActualDifferenceType.None, false)]
+    // EX-WRK-101: 10:00〜12:00 と 13:00〜19:00 | 超過 | はい
     [InlineData("10:00-12:00 13:00-19:00", WorkActualDifferenceType.Over, true)]
+    // EX-WRK-101: 8:00〜12:00 と 13:00〜17:00 | 超過 | はい
     [InlineData("8:00-12:00 13:00-17:00", WorkActualDifferenceType.Over, true)]
+    // EX-WRK-101: 9:00〜18:00 | 超過 | はい
     [InlineData("9:00-18:00", WorkActualDifferenceType.Over, true)]
+    // EX-WRK-101: 9:00〜10:00 と 10:00〜12:00 と 13:00〜18:00 | なし | いいえ
     [InlineData("9:00-10:00 10:00-12:00 13:00-18:00", WorkActualDifferenceType.None, false)]
     public async Task OP_WRK_101_具体例(string input, string differenceType, bool requiresReason)
     {
         var employeeId = await CreateEmployeeAsync();
         await CreateConfirmedScheduleAsync(employeeId, Date);
+        await AssertExampleAsync(employeeId, input, differenceType, requiresReason);
+    }
+
+    // EX-WRK-102: 前提: 確定した予定が、日をまたぐ 22:00〜29:00 のとき
+    [Theory]
+    // EX-WRK-102: 22:00〜29:00 | なし | いいえ
+    [InlineData("22:00-29:00", WorkActualDifferenceType.None, false)]
+    // EX-WRK-102: 21:54〜29:00 | 超過 | はい
+    [InlineData("21:54-29:00", WorkActualDifferenceType.Over, true)]
+    // EX-WRK-102: 22:00〜28:54 | 不足 | はい
+    [InlineData("22:00-28:54", WorkActualDifferenceType.Insufficient, true)]
+    public async Task OP_WRK_101_具体例_日をまたぐ予定(string input, string differenceType, bool requiresReason)
+    {
+        var employeeId = await CreateEmployeeAsync();
+        await ConfirmAsync(await RegisterAsync(employeeId, Date, Night), 1);
+
+        await AssertExampleAsync(employeeId, input, differenceType, requiresReason);
+    }
+
+    /// <summary>実績を登録し、差異区分と、確定に理由が必要かどうかを確かめる。</summary>
+    private async Task AssertExampleAsync(int employeeId, string input, string differenceType, bool requiresReason)
+    {
         var details = input.Split(' ')
             .Select(range => range.Split('-'))
-            .Select(times => new WorkActualDetailInput(
-                WorkTime.Parse(times[0]), WorkTime.Parse(times[1])))
+            .Select(times => new WorkActualDetailInput(WorkTime.Parse(times[0]), WorkTime.Parse(times[1])))
             .ToArray();
 
         var id = await RegisterActualAsync(employeeId, Date, details);
@@ -199,20 +231,28 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         }
     }
 
-    // 設計書(OP-WRK-101)の「具体例」(予定が 22:00〜29:00 のとき)の表と同じ例
-    [Theory]
-    [InlineData(22, 0, 29, 0, WorkActualDifferenceType.None)]
-    [InlineData(21, 54, 29, 0, WorkActualDifferenceType.Over)]
-    [InlineData(22, 0, 28, 54, WorkActualDifferenceType.Insufficient)]
-    public async Task OP_WRK_101_具体例_日をまたぐ予定(int startHour, int startMinute, int endHour, int endMinute, string expected)
+    [Fact]
+    public async Task 変更と確定と確定解除は_更新した人と日時を記録する()
     {
         var employeeId = await CreateEmployeeAsync();
-        await ConfirmAsync(await RegisterAsync(employeeId, Date, Night), 1);
+        var id = await RegisterActualAsync(employeeId, Date, ActualMorning);
 
-        var id = await RegisterActualAsync(
-            employeeId, Date, new WorkActualDetailInput(WorkTime.At(startHour, startMinute), WorkTime.At(endHour, endMinute)));
-
-        Assert.Equal(expected, (await LoadActualAsync(id)).DifferenceType);
+        await AssertRecordsUpdaterAsync(
+            async () =>
+            {
+                await using var db = NewContext();
+                await db.WorkActuals.Where(x => x.Id == id).ExecuteUpdateAsync(
+                    s => s.SetProperty(x => x.UpdateAt, LongAgo), TestContext.Current.CancellationToken);
+            },
+            async () =>
+            {
+                await using var db = NewContext();
+                var saved = await db.WorkActuals.AsNoTracking().SingleAsync(x => x.Id == id, TestContext.Current.CancellationToken);
+                return (saved.CreateUser, saved.UpdateUser, saved.UpdateAt);
+            },
+            () => ChangeActualAsync(id, 1, ActualMorning),
+            () => ConfirmActualAsync(id, 2, "急な出勤"),
+            () => UnconfirmActualAsync(id, 3));
     }
 
     [Fact]

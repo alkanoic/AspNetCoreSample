@@ -1,10 +1,13 @@
-"""設計書の判定表(DT)の行・不変条件(INV)と、テストケースの対応を照合する。
+"""設計書の判定表(DT)の行・不変条件(INV)・具体例(EX)の行と、テストケースの対応を照合する。
 
 テストには、確かめる行をそのままコメントで書く。行を足したときだけでなく、条件や結果を変えたときも検出できる。
     // DT-WRK-002: 下書き | N | 不可 | WRK-E012
     [Fact]
 不変条件も同じ書き方で、設計書の文をそのまま書く。
     // INV-WRK-001: 実績が参照する予定は、確定している
+具体例の表も同じ書き方にする。「理由」の列は書かない。表に前提があれば、前提も 1 行として書く。
+    // EX-WRK-002: 前提: 4 月 1 日に 22:00〜29:00 の予定があるとき
+    // EX-WRK-002: 5:00〜12:00 | 登録できる
 """
 
 from __future__ import annotations
@@ -15,10 +18,14 @@ import re
 
 from .parser import DT_DEFINITION, ERROR_CODE, extract_tables
 
-ROW_COMMENT = re.compile(r"^\s*//\s*((?:DT|INV)-[A-Z0-9]+-\d+):\s*(.*?)\s*$")
+ROW_COMMENT = re.compile(r"^\s*//\s*((?:DT|INV|EX)-[A-Z0-9]+-\d+):\s*(.*?)\s*$")
 INVARIANT_HEADING = "## 不変条件"
 INVARIANT = re.compile(r"^- (INV-[A-Z0-9]+-\d+): (\S.*?)\s*$")
 INVARIANT_ID = re.compile(r"\bINV-[A-Z0-9]+-\d+\b")
+EXAMPLE_HEADING = re.compile(r"^\*\*(?:(EX-[A-Z0-9]+-\d+) )?具体例\*\*(?:\((.+)\))?\s*$")
+EXAMPLE_REASON = "理由"
+EXAMPLE_PREMISE = "前提: "
+EXAMPLE_VALUE = re.compile(r"[0-9A-Za-z][0-9A-Za-z:-]*")
 TEST_ATTRIBUTE = re.compile(r"^\s*\[(?:Fact|Theory|InlineData)\b")
 SKIPPED = re.compile(r"\bSkip\s*=")
 
@@ -49,19 +56,24 @@ def parse_decision_tables(text: str) -> dict[str, list[Row]]:
     return {dt_id: rows for dt_id, (_, rows) in parse_decision_tables_with_headers(text).items()}
 
 
+def _following_table(lines: list[str], index: int) -> list[str]:
+    """index の行の直後にある表の行。間に空行以外があれば、表はないとみなす。"""
+    block: list[str] = []
+    for following in lines[index + 1:]:
+        if following.startswith("|"):
+            block.append(following)
+        elif block or following.strip():
+            break
+    return block
+
+
 def parse_decision_tables_with_headers(text: str) -> dict[str, tuple[list[str], list[Row]]]:
     tables: dict[str, tuple[list[str], list[Row]]] = {}
     lines = text.splitlines()
     for index, line in enumerate(lines):
         if not (match := DT_DEFINITION.match(line)):
             continue
-        block: list[str] = []
-        for following in lines[index + 1:]:
-            if following.startswith("|"):
-                block.append(following)
-            elif block or following.strip():
-                break
-        extracted = extract_tables("\n".join(block))
+        extracted = extract_tables("\n".join(_following_table(lines, index)))
         tables[match.group(1)] = (
             (extracted[0][0], [tuple(row.values()) for row in extracted[0][1]]) if extracted else ([], [])
         )
@@ -82,6 +94,41 @@ def parse_invariants(text: str) -> tuple[list[tuple[str, str]], list[str]]:
             else:
                 invalid.append(line)
     return invariants, invalid
+
+
+def parse_examples(text: str) -> tuple[list[tuple[str, list[Row]]], list[str]]:
+    """**EX-xxx-nnn 具体例**(前提) の直後にある表の (ID, 行) と、書式に合わない行を返す。"""
+    examples: list[tuple[str, list[Row]]] = []
+    invalid: list[str] = []
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        if not line.startswith("**") or "具体例**" not in line:
+            continue
+        match = EXAMPLE_HEADING.match(line)
+        if match is None or match.group(1) is None:
+            invalid.append(line)
+            continue
+        extracted = extract_tables("\n".join(_following_table(lines, index)))
+        rows = [
+            tuple(value for header, value in row.items() if header != EXAMPLE_REASON)
+            for row in (extracted[0][1] if extracted else [])
+        ]
+        if rows and match.group(2):
+            rows.insert(0, (EXAMPLE_PREMISE + match.group(2),))
+        examples.append((match.group(1), rows))
+    return examples, invalid
+
+
+def missing_example_values(row: Row, body: str) -> list[str]:
+    """具体例の最初の列の値(時刻・番号)のうち、テストに書かれていないもの。コメントだけを直した場合を見つける。"""
+    if row[0].startswith(EXAMPLE_PREMISE):
+        return []  # 前提は準備の処理で作るため、値の書き方が決まらない
+    code = "\n".join(line for line in body.splitlines() if not line.lstrip().startswith("//"))
+    return [
+        value
+        for value in dict.fromkeys(EXAMPLE_VALUE.findall(row[0]))
+        if not re.search(rf"(?<![0-9A-Za-z:]){re.escape(value)}(?![0-9A-Za-z:])", code)
+    ]
 
 
 def invariant_row(sentence: str) -> Row:

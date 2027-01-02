@@ -322,6 +322,37 @@ class CodeAlignmentTest(unittest.TestCase):
         skipped = self._test_messages("    [Theory]\n    // DT-WRK-001: N", '    [Theory(Skip = "あとで")]\n    // DT-WRK-001: N')
         self.assertEqual(8, len(skipped), skipped)
 
+    def test_examples_need_tests(self) -> None:
+        row = "| 22:00〜29:01 | 登録できない |"
+        comment = "    // EX-WRK-001: 22:00〜29:01 | 登録できない\n"
+        premise = "(4 月 1 日に 22:00〜29:00 の予定があるとき)"
+        for name, edit, expected in (
+            ("行を変える", ("", "", row, "| 22:00〜29:01 | 登録できる |"), ["対応するテストがありません: // EX-WRK-001: 22:00〜29:01 | 登録できる", "テストに書かれた具体例が設計書にありません"]),
+            ("前提を変える", ("", "", premise, premise.replace("29:00", "28:00")), ["// EX-WRK-002: 前提: 4 月 1 日に 22:00〜28:00", "テストに書かれた具体例が設計書にありません"]),
+            ("理由だけを変える", ("", "", "| 翌日の 5:00 を過ぎる |", "| 5:00 を過ぎる |"), []),
+            ("コメントを消す", (comment, "", "", ""), ["具体例に対応するテストがありません"]),
+            # コメントだけを設計書に合わせ、テストの値を直し忘れた場合
+            ("テストの値が違う", ('"22:00-29:01"', '"22:00-29:10"', "", ""), ["テストが具体例の値を使っていません(29:01)"]),
+        ):
+            with self.subTest(name):
+                messages = self._test_messages(*edit)
+                self.assertEqual(len(expected), len(messages), messages)
+                for text, message in zip(expected, messages):
+                    self.assertIn(text, message)
+
+    def test_example_heading_needs_unique_id(self) -> None:
+        heading = "**EX-WRK-002 具体例**"
+        for new, expected in (("**具体例**", "の形で書いてください"), ("**EX-WRK-001 具体例**", "具体例の ID が重複しています: EX-WRK-001")):
+            with self.subTest(expected), tempfile.TemporaryDirectory() as temp_dir:
+                docs_root = Path(temp_dir) / "design"
+                shutil.copytree(DOCS_ROOT, docs_root)
+                path = next(docs_root.rglob("AGG-WRK-001_*.md"))
+                text = path.read_text(encoding="utf-8")
+                self.assertIn(heading, text)
+                path.write_text(text.replace(heading, new, 1), encoding="utf-8")
+                messages = [issue.message for issue in check_docs(*load_docs(docs_root))]
+                self.assertTrue(any(expected in message for message in messages), messages)
+
 
 class DecisionCoverageTest(unittest.TestCase):
     """判定表の条件の組の漏れと重複。"""

@@ -91,24 +91,27 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         }
     }
 
-    // 設計書(OP-WRK-001)の「具体例」の表と同じ例。表を直したら、ここも直す
     [Theory]
+    // EX-WRK-001: 9:00〜12:00 と 12:00〜15:00 | 登録できる
     [InlineData("9:00-12:00 12:00-15:00", null)]
+    // EX-WRK-001: 9:00〜12:00 と 11:00〜15:00 | 登録できない
     [InlineData("9:00-12:00 11:00-15:00", "WRK-E003")]
+    // EX-WRK-001: 9:00〜9:00 | 登録できない
     [InlineData("9:00-9:00", "WRK-E001")]
+    // EX-WRK-001: 22:00〜29:00 | 登録できる
     [InlineData("22:00-29:00", null)]
+    // EX-WRK-001: 22:00〜25:00 と 26:00〜29:00 | 登録できる
     [InlineData("22:00-25:00 26:00-29:00", null)]
+    // EX-WRK-001: 22:00〜29:01 | 登録できない
     [InlineData("22:00-29:01", "WRK-E005")]
+    // EX-WRK-001: 22:00〜5:00 | 登録できない
     [InlineData("22:00-5:00", "WRK-E001")]
+    // EX-WRK-001: なし | 登録できる
     [InlineData("", null)]
     public async Task OP_WRK_001_具体例(string input, string? expectedCode)
     {
         var employeeId = await CreateEmployeeAsync();
-        var details = input.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Select(range => range.Split('-'))
-            .Select(times => new WorkScheduleDetailInput(
-                WorkTime.Parse(times[0]), WorkTime.Parse(times[1])))
-            .ToArray();
+        var details = ParseDetails(input);
 
         if (expectedCode is null)
         {
@@ -120,15 +123,17 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         }
     }
 
-    // 設計書(OP-WRK-001)の「具体例」(4 月 1 日に 22:00〜29:00 の予定があるとき)の表と同じ例
+    // EX-WRK-002: 前提: 4 月 1 日に 22:00〜29:00 の予定があるとき
     [Theory]
-    [InlineData(5, null)]
-    [InlineData(4, "WRK-E006")]
-    public async Task OP_WRK_001_具体例_前の日の予定と重なる(int startHour, string? expectedCode)
+    // EX-WRK-002: 5:00〜12:00 | 登録できる
+    [InlineData("5:00-12:00", null)]
+    // EX-WRK-002: 4:00〜12:00 | 登録できない
+    [InlineData("4:00-12:00", "WRK-E006")]
+    public async Task OP_WRK_001_具体例_前の日の予定と重なる(string input, string? expectedCode)
     {
         var employeeId = await CreateEmployeeAsync();
         await RegisterAsync(employeeId, Date, Night);
-        Task<int> Act() => RegisterAsync(employeeId, Date.AddDays(1), new WorkScheduleDetailInput(WorkTime.At(startHour, 0), WorkTime.At(12, 0)));
+        Task<int> Act() => RegisterAsync(employeeId, Date.AddDays(1), ParseDetails(input));
 
         if (expectedCode is null)
         {
@@ -138,6 +143,36 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         {
             await AssertSingleErrorAsync(expectedCode, Act);
         }
+    }
+
+    private static WorkScheduleDetailInput[] ParseDetails(string input) =>
+        input.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(range => range.Split('-'))
+            .Select(times => new WorkScheduleDetailInput(WorkTime.Parse(times[0]), WorkTime.Parse(times[1])))
+            .ToArray();
+
+    [Fact]
+    public async Task 変更と確定と確定解除は_更新した人と日時を記録する()
+    {
+        var employeeId = await CreateEmployeeAsync();
+        var id = await RegisterAsync(employeeId, Date, Morning);
+
+        await AssertRecordsUpdaterAsync(
+            async () =>
+            {
+                await using var db = NewContext();
+                await db.WorkSchedules.Where(x => x.Id == id).ExecuteUpdateAsync(
+                    s => s.SetProperty(x => x.UpdateAt, LongAgo), TestContext.Current.CancellationToken);
+            },
+            async () =>
+            {
+                await using var db = NewContext();
+                var saved = await db.WorkSchedules.AsNoTracking().SingleAsync(x => x.Id == id, TestContext.Current.CancellationToken);
+                return (saved.CreateUser, saved.UpdateUser, saved.UpdateAt);
+            },
+            () => ChangeAsync(id, 1, Morning),
+            () => ConfirmAsync(id, 2),
+            () => UnconfirmAsync(id, 3));
     }
 
     [Fact]

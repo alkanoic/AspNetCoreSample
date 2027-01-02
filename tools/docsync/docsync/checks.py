@@ -23,7 +23,9 @@ from .decisions import (
     error_codes,
     format_row,
     invariant_row,
+    missing_example_values,
     parse_decision_tables,
+    parse_examples,
     parse_invariants,
     parse_test_cases,
 )
@@ -510,12 +512,26 @@ def _check_invariants(aggregates: list[AggregateDoc]) -> list[Issue]:
     return issues
 
 
+def _check_examples(aggregates: list[AggregateDoc]) -> list[Issue]:
+    """具体例(EX-xxx)の書式と、ID の重複の検査。"""
+    issues: list[Issue] = []
+    defined: set[str] = set()
+    for aggregate in aggregates:
+        examples, invalid = parse_examples(aggregate.text)
+        issues.extend(Issue(aggregate.path, f"具体例は「**EX-xxx-nnn 具体例**(前提)」の形で書いてください: {line}") for line in invalid)
+        for example_id, _ in examples:
+            if example_id in defined:
+                issues.append(Issue(aggregate.path, f"具体例の ID が重複しています: {example_id}"))
+            defined.add(example_id)
+    return issues
+
+
 def _row_label(row_id: str) -> str:
-    return "不変条件" if row_id.startswith("INV-") else "判定表の行"
+    return {"INV": "不変条件", "EX": "具体例"}.get(row_id.split("-")[0], "判定表の行")
 
 
 def check_tests(aggregates: list[AggregateDoc], test_root: Path) -> list[Issue]:
-    """設計書の判定表(DT-xxx)の行と不変条件(INV-xxx)ごとに、テストケースがあることを検査する。"""
+    """設計書の判定表(DT-xxx)の行・不変条件(INV-xxx)・具体例(EX-xxx)の行ごとに、テストケースがあることを検査する。"""
     cases = [
         case
         for path in sorted(test_root.rglob("*.cs"))
@@ -526,12 +542,13 @@ def check_tests(aggregates: list[AggregateDoc], test_root: Path) -> list[Issue]:
     for aggregate in aggregates:
         tables = parse_decision_tables(aggregate.text)
         tables.update({key: [invariant_row(sentence)] for key, sentence in parse_invariants(aggregate.text)[0]})
+        tables.update(parse_examples(aggregate.text)[0])
         defined.update(tables)
         if aggregate.meta.get("code-status") == "planned":
             continue  # 未実装の塊はテストもない
         for dt_id, rows in tables.items():
             if not rows:
-                issues.append(Issue(aggregate.path, f"判定表に行がありません: {dt_id}"))
+                issues.append(Issue(aggregate.path, f"{'具体例の表' if dt_id.startswith('EX-') else '判定表'}に行がありません: {dt_id}"))
             covered = {case.row for case in cases if case.dt_id == dt_id}
             issues.extend(
                 Issue(aggregate.path, f"{_row_label(dt_id)}に対応するテストがありません: {format_row(dt_id, row)}")
@@ -541,7 +558,8 @@ def check_tests(aggregates: list[AggregateDoc], test_root: Path) -> list[Issue]:
     for case in cases:
         comment = f"{case.line} 行目: {format_row(case.dt_id, case.row)}"
         if case.row not in defined.get(case.dt_id, []):
-            message = "テストに書かれた不変条件が設計書にありません" if case.dt_id.startswith("INV-") else "テストに書かれた行が判定表にありません"
+            label = _row_label(case.dt_id)
+            message = "テストに書かれた行が判定表にありません" if label == "判定表の行" else f"テストに書かれた{label}が設計書にありません"
             issues.append(Issue(case.path, f"{message}: {comment}"))
         elif case.body is None:
             issues.append(Issue(case.path, f"{_row_label(case.dt_id)}のコメントは、[Fact] / [Theory] / [InlineData] の直前に書いてください: {comment}"))
@@ -552,6 +570,11 @@ def check_tests(aggregates: list[AggregateDoc], test_root: Path) -> list[Issue]:
                 Issue(case.path, f"テストが判定表の結果を確かめていません({code}): {comment}")
                 for code in sorted(error_codes(" ".join(case.row)) - error_codes(case.body))
             )
+            if case.dt_id.startswith("EX-"):
+                issues.extend(
+                    Issue(case.path, f"テストが具体例の値を使っていません({value}): {comment}")
+                    for value in missing_example_values(case.row, case.body)
+                )
     return issues
 
 
@@ -754,5 +777,6 @@ def check_docs(aggregates: list[AggregateDoc], screens: list[ScreenDoc]) -> list
     issues.extend(_check_screens(aggregates, screens))
     issues.extend(check_open_items(aggregates))
     issues.extend(_check_invariants(aggregates))
+    issues.extend(_check_examples(aggregates))
     issues.extend(_check_independence(aggregates, screens))
     return issues

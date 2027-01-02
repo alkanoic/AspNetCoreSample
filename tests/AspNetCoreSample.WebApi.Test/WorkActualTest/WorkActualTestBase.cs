@@ -53,7 +53,7 @@ public abstract class WorkActualTestBase : WorkScheduleTest.WorkScheduleTestBase
             new EmployeeScopeGuard(db), new ChangeWorkActualValidator(db), new WorkActualLoader(db), new WorkActualDifferenceResolver(db),
             new WorkActualSaver(db), new WorkScheduleLock(db), new EmployeeWorkLock(db), TimeProvider.System);
         await handler.HandleAsync(
-            new ChangeWorkActualCommand(id, rowVersion, details, reason, User, Scope), TestContext.Current.CancellationToken);
+            new ChangeWorkActualCommand(id, rowVersion, details, reason, Operator, Scope), TestContext.Current.CancellationToken);
     }
 
     protected async Task ConfirmActualAsync(int id, int rowVersion, string? reason = null)
@@ -63,7 +63,7 @@ public abstract class WorkActualTestBase : WorkScheduleTest.WorkScheduleTestBase
             new ConfirmWorkActualValidator(db, new WorkActualDifferenceResolver(db)), new WorkActualLoader(db),
             new WorkActualDifferenceResolver(db), new WorkActualSaver(db), new WorkScheduleLock(db), TimeProvider.System);
         await handler.HandleAsync(
-            new ConfirmWorkActualCommand(id, rowVersion, reason, User), TestContext.Current.CancellationToken);
+            new ConfirmWorkActualCommand(id, rowVersion, reason, Operator), TestContext.Current.CancellationToken);
     }
 
     protected async Task UnconfirmActualAsync(int id, int rowVersion)
@@ -71,7 +71,7 @@ public abstract class WorkActualTestBase : WorkScheduleTest.WorkScheduleTestBase
         await using var db = NewContext();
         var handler = new UnconfirmWorkActualHandler(
             new UnconfirmWorkActualValidator(db), new WorkActualLoader(db), new WorkActualSaver(db), TimeProvider.System);
-        await handler.HandleAsync(new UnconfirmWorkActualCommand(id, rowVersion, User), TestContext.Current.CancellationToken);
+        await handler.HandleAsync(new UnconfirmWorkActualCommand(id, rowVersion, Operator), TestContext.Current.CancellationToken);
     }
 
     protected async Task<WorkActual> LoadActualAsync(int id)

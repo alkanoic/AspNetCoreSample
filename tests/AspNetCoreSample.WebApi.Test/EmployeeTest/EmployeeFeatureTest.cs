@@ -3,6 +3,8 @@ using AspNetCoreSample.WebApi.Test.WorkScheduleTest;
 
 using FluentValidation;
 
+using Microsoft.EntityFrameworkCore;
+
 namespace AspNetCoreSample.WebApi.Test.EmployeeTest;
 
 /// <summary>
@@ -59,12 +61,16 @@ public sealed class EmployeeFeatureTest : EmployeeTestBase, IClassFixture<DbFixt
         Assert.Null(saved.LoginUserName);
     }
 
-    // 設計書(OP-EMP-001)の「具体例」の表と同じ例と、長さの境界。表を直したら、ここも直す
+    // 設計書の具体例に、長さの境界と書き方の誤りを加える
     [Theory]
+    // EX-EMP-001: 0012 | 登録できる
     [InlineData("0012", true)]
     [InlineData("12", true)]
+    // EX-EMP-001: A-0012 | 登録できる
     [InlineData("A-0012", true)]
+    // EX-EMP-001: a-0012 | 登録できない
     [InlineData("a-0012", false)]
+    // EX-EMP-001: 空欄 | 登録できない
     [InlineData("", false)]
     [InlineData("12345678901234567890", true)]
     [InlineData("123456789012345678901", false)]
@@ -148,6 +154,31 @@ public sealed class EmployeeFeatureTest : EmployeeTestBase, IClassFixture<DbFixt
 
         var saved = await LoadEmployeeAsync(id);
         Assert.Equal(("テスト太郎", user, 2), (saved.EmployeeName, saved.LoginUserName, saved.RowVersion));
+    }
+
+    [Fact]
+    public async Task 変更と結び付けと解除は_更新した人と日時を記録する()
+    {
+        var number = TestEmployeeNumber.Next();
+        var id = await RegisterEmployeeAsync(number);
+        var user = NewUserName();
+
+        await AssertRecordsUpdaterAsync(
+            async () =>
+            {
+                await using var db = NewContext();
+                await db.Employees.Where(x => x.Id == id).ExecuteUpdateAsync(
+                    s => s.SetProperty(x => x.UpdateAt, LongAgo), TestContext.Current.CancellationToken);
+            },
+            async () =>
+            {
+                await using var db = NewContext();
+                var saved = await db.Employees.AsNoTracking().SingleAsync(x => x.Id == id, TestContext.Current.CancellationToken);
+                return (saved.CreateUser, saved.UpdateUser, saved.UpdateAt);
+            },
+            () => ChangeEmployeeAsync(id, 1, number),
+            () => LinkUserAsync(id, 2, user, user),
+            () => UnlinkUserAsync(id, 3));
     }
 
     [Fact]
