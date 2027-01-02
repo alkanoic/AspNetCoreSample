@@ -43,7 +43,7 @@ public sealed class SpaWorkScheduleTest
         await page.GetByLabel("終了時刻 1").FillAsync("12:00");
         await page.GetByRole(AriaRole.Button, new() { Name = "登録" }).ClickAsync();
 
-        // SCR-WRK-010-05: 成功時は詳細モード(OP-WRK-010)へ遷移する
+        // SCR-WRK-010/COM-SCR-001-04: 登録に成功したときは、登録した内容の詳細モードへ遷移する
         await page.WaitForURLAsync(new Regex(@"/work-schedules/\d+$"), new() { Timeout = 30000 });
         await Expect(page.GetByTestId("employee")).ToHaveTextAsync("画面太郎");
         await Expect(page.GetByTestId("status")).ToHaveTextAsync("下書き");
@@ -70,7 +70,7 @@ public sealed class SpaWorkScheduleTest
         await Expect(page.GetByLabel("開始時刻 2")).ToHaveValueAsync("13:00");
         await Expect(page.GetByTestId("confirmed-by")).ToHaveTextAsync("admin");
 
-        // SCR-WRK-010-10: 確定後は全項目を読み取り専用で表示する
+        // SCR-WRK-010/COM-SCR-002-09: 確定後は全項目を読み取り専用で表示する
         foreach (var label in new[] { "開始時刻 1", "終了時刻 1", "開始時刻 2", "終了時刻 2" })
         {
             await Expect(page.GetByLabel(label)).ToBeDisabledAsync();
@@ -115,7 +115,7 @@ public sealed class SpaWorkScheduleTest
         await Expect(page.GetByLabel("開始時刻 1")).ToBeEnabledAsync();
         await Expect(page.GetByTestId("confirmed-by")).ToHaveCountAsync(0);
 
-        // SCR-WRK-010-12: 状態=確定のときのみ表示する
+        // SCR-WRK-010/COM-SCR-002-10: 確定解除ボタンは、状態が確定のときだけ表示する
         await Expect(unconfirm).ToHaveCountAsync(0);
         await confirm.ClickAsync();
         await Expect(unconfirm).ToBeVisibleAsync();
@@ -143,18 +143,18 @@ public sealed class SpaWorkScheduleTest
         await page.GetByRole(AriaRole.Link, new() { Name = "勤務予定の登録" }).ClickAsync();
         await WaitForMountAsync(page);
 
-        // SCR-WRK-010-03: 新規モードのみ表示する
+        // SCR-WRK-010/COM-SCR-001-06: 登録ボタンは、新規モードだけに表示する
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = "登録", Exact = true })).ToBeVisibleAsync();
         await SelectEmployeeAsync(page, employeeId);
         await page.GetByLabel("勤務日").FillAsync("2026-04-01");
         await page.GetByRole(AriaRole.Button, new() { Name = "登録", Exact = true }).ClickAsync();
 
-        // SCR-WRK-010-04: 明細0件でも登録できる(確定時に検証)
+        // SCR-WRK-010/COM-SCR-002-08: 明細が 0 件でも登録できる(確定するときに検証する)
         await page.WaitForURLAsync(new Regex(@"/work-schedules/\d+$"), new() { Timeout = 30000 });
         await Expect(page.GetByTestId("status")).ToHaveTextAsync("下書き");
         await Expect(page.GetByText("明細はありません")).ToBeVisibleAsync();
 
-        // SCR-WRK-010-03: 新規モードのみ表示する
+        // SCR-WRK-010/COM-SCR-001-06: 登録ボタンは、新規モードだけに表示する
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = "登録", Exact = true })).ToHaveCountAsync(0);
 
         // SCR-WRK-010-08: 状態=下書き、かつ明細1件以上で活性
@@ -167,7 +167,7 @@ public sealed class SpaWorkScheduleTest
         await page.GetByLabel("終了時刻 1").FillAsync("12:00");
         await page.GetByRole(AriaRole.Button, new() { Name = "保存" }).ClickAsync();
 
-        // SCR-WRK-010-07: WRK-E011(排他エラー)時は再読込を促すダイアログを表示する
+        // SCR-WRK-010/COM-SCR-001-03: 排他エラー(ほかの人が先に更新していた)のときは、再読込を促すダイアログを表示する
         var dialog = page.GetByRole(AriaRole.Alertdialog);
         await Expect(dialog).ToContainTextAsync("再読込してください");
         await dialog.GetByRole(AriaRole.Button, new() { Name = "再読込" }).ClickAsync();
@@ -195,7 +195,7 @@ public sealed class SpaWorkScheduleTest
         await page.GetByLabel("勤務日").FillAsync("2026-04-02");
         await page.GetByRole(AriaRole.Button, new() { Name = "登録" }).ClickAsync();
 
-        // SCR-WRK-010-01: 業務エラーは、エラーコードとメッセージをそのまま画面上部に表示する(画面側で文言を持たない)
+        // SCR-WRK-010/COM-SCR-001-01: 業務エラーは、エラーコードとメッセージをそのまま画面上部に表示する(画面側で文言を持たない)
         await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("WRK-E002");
         await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("同一従業員・勤務日の予定が既に存在します");
     }
@@ -219,7 +219,7 @@ public sealed class SpaWorkScheduleTest
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = "登録", Exact = true })).ToBeDisabledAsync();
         await OpenAndWaitForPermissionsAsync(page, "戻る");
 
-        // SCR-WRK-011-10: 登録画面の登録ボタンが非活性になる人には、新規登録も非活性にする
+        // SCR-WRK-011/COM-SCR-003-10: 登録画面の登録ボタンが非活性になる人には、新規登録も非活性にする
         await Expect(page.GetByRole(AriaRole.Link, new() { Name = "新規登録" })).ToBeDisabledAsync();
 
         await _fixture.UnlinkEmployeesAsync("test");
@@ -242,10 +242,10 @@ public sealed class SpaWorkScheduleTest
         await LoginAsync(page, _fixture.SpaUrl, "user", "user");
         await OpenAndWaitForPermissionsAsync(page, "勤務予定の登録");
 
-        // SCR-WRK-010-16: 予定を登録できる従業員がいない人(全従業員を対象にできる役割がなく、本人もいない人)には、非活性にする
+        // SCR-WRK-010/COM-SCR-002-07: 登録できる従業員がいない人(全従業員を対象にできる役割がなく、本人もいない人)には、登録ボタンを非活性にする
         await Expect(register).ToBeDisabledAsync();
 
-        // SCR-WRK-010-17: 新規モードの従業員には、最初から本人を入れる。本人がいないときは空にする
+        // SCR-WRK-010/COM-SCR-002-01: 新規モードの従業員には、最初から本人を入れる。本人がいないときは空にする
         await Expect(EmployeeSelect(page)).ToHaveTextAsync("選択してください");
 
         var employeeId = await _fixture.CreateEmployeeAsync("予定本人", "user");
@@ -253,7 +253,7 @@ public sealed class SpaWorkScheduleTest
         await OpenAndWaitForPermissionsAsync(page, "新規登録");
         await Expect(EmployeeSelect(page)).ToHaveTextAsync($"SPA-{employeeId} 予定本人");
 
-        // SCR-WRK-010-20: 従業員は、従業員番号か氏名で検索して選ぶ。検索できるのは従業員を管理できる役割の人だけで、ほかの人は本人だけを選べる
+        // SCR-WRK-010/COM-SCR-002-02: 従業員は、従業員番号か氏名で検索して選ぶ。検索できるのは従業員を管理できる役割の人だけで、ほかの人は本人だけを選べる
         await EmployeeSelect(page).ClickAsync();
         await Expect(page.GetByRole(AriaRole.Option)).ToHaveTextAsync([$"SPA-{employeeId} 予定本人"]);
         await Expect(page.GetByPlaceholder("従業員番号か氏名で検索")).ToHaveCountAsync(0);
@@ -282,7 +282,7 @@ public sealed class SpaWorkScheduleTest
         await _fixture.UnlinkEmployeesAsync("user");
         await register.ClickAsync();
 
-        // SCR-WRK-010-02: 権限エラーのときは、操作する権限がないことを画面上部に表示する
+        // SCR-WRK-010/COM-SCR-001-02: 権限エラーのときは、操作する権限がないことを画面上部に表示する
         await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("この操作を行う権限がありません");
     }
 
@@ -306,13 +306,13 @@ public sealed class SpaWorkScheduleTest
         await page.GetByLabel("勤務日").FillAsync("2026-04-20");
         await page.GetByRole(AriaRole.Button, new() { Name = "登録", Exact = true }).ClickAsync();
 
-        // SCR-WRK-010-22: 従業員を選んでいないときは、登録をせず、直す欄を示す
+        // SCR-WRK-010/COM-SCR-002-04: 従業員を選んでいないときは、登録をせず、直す欄を示す
         await Expect(page.GetByText("従業員を選択してください")).ToBeVisibleAsync();
         Assert.EndsWith("/new", page.Url, StringComparison.Ordinal);
 
         await SearchEmployeeAsync(page, "予定選択");
 
-        // SCR-WRK-010-21: 退職した従業員は、「退職した従業員も含める」を選んだときだけ選択肢に表示する
+        // SCR-WRK-010/COM-SCR-002-03: 退職した従業員は、「退職した従業員も含める」を選んだときだけ選択肢に表示する
         await Expect(options).ToHaveTextAsync([$"SPA-{employeeId} 予定選択太郎"]);
         await page.Keyboard.PressAsync("Escape");
         await page.GetByLabel("退職した従業員も含める").ClickAsync();
@@ -320,7 +320,7 @@ public sealed class SpaWorkScheduleTest
         await Expect(options).ToHaveCountAsync(2);
         await Expect(options.Filter(new() { HasText = "予定選択花子" })).ToContainTextAsync("退職日 2026-03-31");
 
-        // SCR-WRK-010-20: 従業員は、従業員番号か氏名で検索して選ぶ。検索できるのは従業員を管理できる役割の人だけで、ほかの人は本人だけを選べる
+        // SCR-WRK-010/COM-SCR-002-02: 従業員は、従業員番号か氏名で検索して選ぶ。検索できるのは従業員を管理できる役割の人だけで、ほかの人は本人だけを選べる
         await options.Filter(new() { HasText = "予定選択太郎" }).ClickAsync();
         await Expect(EmployeeSelect(page)).ToHaveTextAsync($"SPA-{employeeId} 予定選択太郎");
         await Expect(page.GetByText("従業員を選択してください")).ToHaveCountAsync(0);
@@ -350,7 +350,7 @@ public sealed class SpaWorkScheduleTest
         await end.FillAsync("29時");
         await register.ClickAsync();
 
-        // SCR-WRK-010-19: 明細の時刻が「時:分」の形でないときは、登録と保存をせず、直す欄を示す
+        // SCR-WRK-010/COM-SCR-002-06: 明細の時刻が「時:分」の形でないときは、登録と保存をせず、直す欄を示す
         await Expect(page.Locator("input:invalid")).ToHaveCountAsync(1);
         await Expect(end).ToBeFocusedAsync();
         Assert.EndsWith("/work-schedules/new", page.Url, StringComparison.Ordinal);
@@ -361,7 +361,7 @@ public sealed class SpaWorkScheduleTest
         await end.FillAsync("29:00");
         await register.ClickAsync();
 
-        // SCR-WRK-010-18: 明細の時刻は、翌日の時刻を 24 時を超えて入力できる(例: 翌 5:00 は 29:00)
+        // SCR-WRK-010/COM-SCR-002-05: 明細の時刻は、翌日の時刻を 24 時を超えて入力できる(例: 翌 5:00 は 29:00)
         await Expect(page.GetByTestId("status")).ToHaveTextAsync("下書き");
         await Expect(start).ToHaveValueAsync("22:00");
         await Expect(end).ToHaveValueAsync("29:00");
@@ -369,7 +369,7 @@ public sealed class SpaWorkScheduleTest
         await end.FillAsync("");
         await page.GetByRole(AriaRole.Button, new() { Name = "保存" }).ClickAsync();
 
-        // SCR-WRK-010-19: 明細の時刻が「時:分」の形でないときは、登録と保存をせず、直す欄を示す
+        // SCR-WRK-010/COM-SCR-002-06: 明細の時刻が「時:分」の形でないときは、登録と保存をせず、直す欄を示す
         await Expect(end).ToBeFocusedAsync();
         await end.FillAsync("28:30");
         await page.GetByRole(AriaRole.Button, new() { Name = "保存" }).ClickAsync();

@@ -44,7 +44,7 @@ public sealed class SpaWorkScheduleListTest
         await LoginAsync(page, _fixture.SpaUrl, "admin", "admin");
         await OpenListAsync(page);
 
-        // SCR-WRK-011-02: 初期表示では、検索条件なしで1ページ目を表示する
+        // SCR-WRK-011/COM-SCR-003-02: 初期表示では、検索条件なしで1ページ目を表示する
         await Expect(pageNumber).ToHaveTextAsync(new Regex(@"^1 / \d+$"));
         await Expect(rows.First).ToContainTextAsync("2199-01-21");
         await Expect(rows.First).ToContainTextAsync("一覧太郎");
@@ -60,15 +60,15 @@ public sealed class SpaWorkScheduleListTest
         await SelectEmployeeAsync(page, employeeId);
         await search.ClickAsync();
 
-        // SCR-WRK-011-04: 入力した条件で絞り込み、1ページ目から表示する
+        // SCR-WRK-011/COM-SCR-003-04: 検索ボタンを押すと、入力した条件で絞り込み、1ページ目から表示する
         await Expect(pageNumber).ToHaveTextAsync("1 / 2");
         await Expect(rows.Filter(new() { HasText = "一覧太郎" })).ToHaveCountAsync(20);
 
-        // SCR-WRK-011-05: 1ページに20件を表示し、総件数を表示する
+        // SCR-WRK-011/COM-SCR-003-05: 1ページに20件を表示し、総件数を表示する
         await Expect(rows).ToHaveCountAsync(20);
         await Expect(totalCount).ToHaveTextAsync("21件");
 
-        // SCR-WRK-011-11: 従業員は、登録画面と同じ方法で選ぶ。「すべて」は条件なし
+        // SCR-WRK-011/COM-SCR-004-01: 従業員は、登録画面と同じ方法で選ぶ。「すべて」は条件なし
         await EmployeeSelect(page).ClickAsync();
         await page.GetByRole(AriaRole.Option, new() { Name = "すべて", Exact = true }).ClickAsync();
         await search.ClickAsync();
@@ -77,7 +77,7 @@ public sealed class SpaWorkScheduleListTest
         await search.ClickAsync();
         await Expect(totalCount).ToHaveTextAsync("21件");
 
-        // SCR-WRK-011-06: 先頭のページでは「前へ」、最後のページでは「次へ」を非活性にする
+        // SCR-WRK-011/COM-SCR-003-06: 先頭のページでは「前へ」、最後のページでは「次へ」を非活性にする
         await Expect(previous).ToBeDisabledAsync();
         await Expect(next).ToBeEnabledAsync();
 
@@ -85,18 +85,18 @@ public sealed class SpaWorkScheduleListTest
         await SelectStatusAsync(page, "確定");
         await next.ClickAsync();
 
-        // SCR-WRK-011-07: ページ送りでは、最後に検索した条件を使う(検索していない入力の変更は反映しない)
+        // SCR-WRK-011/COM-SCR-003-07: ページ送りでは、最後に検索した条件を使う(検索していない入力の変更は反映しない)
         await Expect(pageNumber).ToHaveTextAsync("2 / 2");
         await Expect(totalCount).ToHaveTextAsync("21件");
         await Expect(rows).ToHaveCountAsync(1);
         await Expect(rows.First).ToContainTextAsync("2199-01-01");
         await Expect(rows.First).ToContainTextAsync("下書き");
 
-        // SCR-WRK-011-06: 先頭のページでは「前へ」、最後のページでは「次へ」を非活性にする
+        // SCR-WRK-011/COM-SCR-003-06: 先頭のページでは「前へ」、最後のページでは「次へ」を非活性にする
         await Expect(previous).ToBeEnabledAsync();
         await Expect(next).ToBeDisabledAsync();
 
-        // SCR-WRK-011-04: 入力した条件で絞り込み、1ページ目から表示する
+        // SCR-WRK-011/COM-SCR-003-04: 検索ボタンを押すと、入力した条件で絞り込み、1ページ目から表示する
         await search.ClickAsync();
         await Expect(pageNumber).ToHaveTextAsync("1 / 1");
         await Expect(totalCount).ToHaveTextAsync("1件");
@@ -112,7 +112,7 @@ public sealed class SpaWorkScheduleListTest
         await Expect(rows.First).ToContainTextAsync("2199-01-07");
         await Expect(rows.Last).ToContainTextAsync("2199-01-05");
 
-        // SCR-WRK-011-03: 該当する予定がないときは、その旨を表示する
+        // SCR-WRK-011/COM-SCR-003-03: 該当するものがないときは、その旨を表示する
         await page.GetByLabel("勤務日(から)").FillAsync("2199-02-01");
         await page.GetByLabel("勤務日(まで)").FillAsync("2199-02-28");
         await search.ClickAsync();
@@ -140,11 +140,11 @@ public sealed class SpaWorkScheduleListTest
         await OpenListAsync(page);
         await create.ClickAsync();
 
-        // SCR-WRK-011-08: 新規登録から、登録画面の新規モードへ遷移する
+        // SCR-WRK-011/COM-SCR-003-08: 新規登録から、登録画面の新規モードへ遷移する
         await page.WaitForURLAsync("**/work-schedules/new");
         await SelectEmployeeAsync(page, employeeId);
 
-        // SCR-WRK-010-11: 「戻る」は両方のモードに表示し、保存していない入力は破棄して一覧へ遷移する
+        // SCR-WRK-010/COM-SCR-001-05: 「戻る」は両方のモードに表示し、保存していない入力は破棄して一覧へ遷移する
         await back.ClickAsync();
         await page.WaitForURLAsync("**/work-schedules");
         await create.ClickAsync();
@@ -154,12 +154,12 @@ public sealed class SpaWorkScheduleListTest
         await SearchByEmployeeAsync(page, employeeId);
         await schedule.ClickAsync();
 
-        // SCR-WRK-011-09: 勤務日のリンクから、その予定の詳細モードへ遷移する
+        // SCR-WRK-011/COM-SCR-003-09: 一覧の行のリンクから、その内容の詳細モードへ遷移する
         await page.WaitForURLAsync(new Regex(@"/work-schedules/\d+$"));
         await Expect(page.GetByTestId("employee")).ToHaveTextAsync("遷移太郎");
         await Expect(page.GetByTestId("work-date")).ToHaveTextAsync("2100-01-01");
 
-        // SCR-WRK-010-11: 「戻る」は両方のモードに表示し、保存していない入力は破棄して一覧へ遷移する
+        // SCR-WRK-010/COM-SCR-001-05: 「戻る」は両方のモードに表示し、保存していない入力は破棄して一覧へ遷移する
         await page.GetByRole(AriaRole.Button, new() { Name = "行追加" }).ClickAsync();
         await Expect(page.GetByText("明細はありません")).ToHaveCountAsync(0);
         await back.ClickAsync();
@@ -190,7 +190,7 @@ public sealed class SpaWorkScheduleListTest
         await page.RouteAsync(new Regex(@"/api/work-schedules\?"), route => route.AbortAsync());
         await page.GetByRole(AriaRole.Button, new() { Name = "検索" }).ClickAsync();
 
-        // SCR-WRK-011-01: 取得に失敗したときは、エラーを画面上部に表示し、一覧は表示しない
+        // SCR-WRK-011/COM-SCR-003-01: 取得に失敗したときは、エラーを画面上部に表示し、一覧は表示しない
         await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("サーバーに接続できません");
         await Expect(page.GetByTestId("schedule-row")).ToHaveCountAsync(0);
         await Expect(page.GetByTestId("total-count")).ToHaveCountAsync(0);

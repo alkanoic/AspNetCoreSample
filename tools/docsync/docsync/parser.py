@@ -6,9 +6,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 import re
 
-OPERATION_HEADING = re.compile(r"^###\s+(OP-[A-Z0-9]+-\d+)\s+(.+?)\s*$")
+# COM は、複数の画面に共通する振る舞いの組(ssot/screens-common.md)
+OPERATION_HEADING = re.compile(r"^###\s+((?:OP|COM)-[A-Z0-9]+-\d+)\s+(.+?)\s*$")
 SECTION_HEADING = re.compile(r"^####\s+(.+?)\s*$")
-MARKER_BEGIN = re.compile(r"<!--\s*ssot:begin\s+(OP-[A-Z0-9]+-\d+)#([^>]+?)\s*-->")
+MARKER_BEGIN = re.compile(r"<!--\s*ssot:begin\s+((?:OP|COM)-[A-Z0-9]+-\d+)#([^>]+?)\s*-->")
 # tools/doclinks/related.py が末尾に生成する「関連文書」の始まり。操作の節の本文には含めない
 RELATED_BEGIN = "<!-- related:begin"
 MARKER_END = re.compile(r"^\s*<!--\s*ssot:end\s*-->\s*$")
@@ -80,6 +81,7 @@ class ScreenDoc:
     meta: dict[str, str]
     operations: list[str]
     markers: list[Marker]
+    common: AggregateDoc | None = None
 
 
 def parse_frontmatter(lines: list[str]) -> tuple[dict[str, str], int]:
@@ -266,6 +268,11 @@ def load_docs(docs_root: Path) -> tuple[list[AggregateDoc], list[ScreenDoc]]:
         parse_screen(path)
         for path in sorted(screens_dir.glob("*.md"))
     ]
+    common_path = docs_root / "ssot" / "screens-common.md"
+    if common_path.is_file():
+        common = parse_aggregate(common_path)
+        for screen in screens:
+            screen.common = common
     return aggregates, screens
 
 

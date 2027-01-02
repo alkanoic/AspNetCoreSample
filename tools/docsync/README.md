@@ -22,7 +22,7 @@ python3 -m unittest discover -s tools/docsync/tests
 | `docsync/apilist.py` | `swagger.json` から文書の API 一覧を生成し、文書の API のパスを照合 |
 | `docsync/identifiers.py` | 文書に書かれたコードの識別子とパスが、リポジトリに実在することを検査 |
 | `docsync/screenfields.py` | 画面設計書の「画面項目」の表と、画面の文言・`swagger.json` の項目の照合 |
-| `docsync/screenitems.py` | 画面設計書の「画面固有」の振る舞いと、E2E のコメントの照合 |
+| `docsync/screenitems.py` | 画面設計書の「画面固有」と共通の振る舞い（COM）と、E2E のコメントの照合 |
 | `docsync/ddl.py` | ER（`er.a5er`）から、A5:SQL Mk-2 と同じ書式の DDL を生成 |
 | `docsync/schema.py` | DDL・EF モデル・文書の列の表を照合 |
 | `docsync/decisions.py` | 判定表（DT）の行・不変条件（INV）と、テストのコメントの読み取り |
