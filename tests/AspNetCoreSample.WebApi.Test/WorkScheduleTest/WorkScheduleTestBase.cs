@@ -14,6 +14,9 @@ public abstract class WorkScheduleTestBase
 {
     protected const string User = "tester";
 
+    /// <summary>操作した人として渡すユーザー名。操作ごとに変えると、更新者の記録を確かめられる。</summary>
+    protected string Operator { get; set; } = User;
+
     protected static readonly DateOnly Date = new(2026, 4, 1);
     protected static readonly WorkScheduleDetailInput Morning = new(WorkTime.At(9, 0), WorkTime.At(12, 0));
     protected static readonly WorkScheduleDetailInput Afternoon = new(WorkTime.At(13, 0), WorkTime.At(18, 0));
@@ -91,7 +94,7 @@ public abstract class WorkScheduleTestBase
         await using var db = NewContext();
         var handler = new ConfirmWorkScheduleHandler(
             new ConfirmWorkScheduleValidator(db), new WorkScheduleLoader(db), new WorkScheduleSaver(db), TimeProvider.System);
-        await handler.HandleAsync(new ConfirmWorkScheduleCommand(id, rowVersion, User), TestContext.Current.CancellationToken);
+        await handler.HandleAsync(new ConfirmWorkScheduleCommand(id, rowVersion, Operator), TestContext.Current.CancellationToken);
     }
 
     protected async Task UnconfirmAsync(int id, int rowVersion)
@@ -100,7 +103,7 @@ public abstract class WorkScheduleTestBase
         var handler = new UnconfirmWorkScheduleHandler(
             new UnconfirmWorkScheduleValidator(db), new WorkScheduleLoader(db), new WorkScheduleSaver(db),
             new WorkScheduleLock(db), TimeProvider.System);
-        await handler.HandleAsync(new UnconfirmWorkScheduleCommand(id, rowVersion, User), TestContext.Current.CancellationToken);
+        await handler.HandleAsync(new UnconfirmWorkScheduleCommand(id, rowVersion, Operator), TestContext.Current.CancellationToken);
     }
 
     protected async Task ChangeAsync(int id, int rowVersion, params WorkScheduleDetailInput[] details)
@@ -110,6 +113,26 @@ public abstract class WorkScheduleTestBase
             new EmployeeScopeGuard(db), new ChangeWorkScheduleValidator(db), new WorkScheduleLoader(db), new WorkScheduleSaver(db),
             new EmployeeWorkLock(db), TimeProvider.System);
         await handler.HandleAsync(
-            new ChangeWorkScheduleCommand(id, rowVersion, details, User, Scope), TestContext.Current.CancellationToken);
+            new ChangeWorkScheduleCommand(id, rowVersion, details, Operator, Scope), TestContext.Current.CancellationToken);
     }
+
+    /// <summary>
+    /// 操作ごとに人を変えて、更新者と更新日時が記録され、作成者は変わらないことを確かめる。
+    /// </summary>
+    protected async Task AssertRecordsUpdaterAsync(
+        Func<Task> ageUpdateAt, Func<Task<(string CreateUser, string UpdateUser, DateTime UpdateAt)>> load, params Func<Task>[] operations)
+    {
+        for (var i = 0; i < operations.Length; i++)
+        {
+            await ageUpdateAt();
+            Operator = $"operator-{i}";
+            await operations[i]();
+
+            var saved = await load();
+            Assert.Equal((User, Operator), (saved.CreateUser, saved.UpdateUser));
+            Assert.NotEqual(LongAgo, saved.UpdateAt);
+        }
+    }
+
+    protected static readonly DateTime LongAgo = new(2000, 1, 1);
 }

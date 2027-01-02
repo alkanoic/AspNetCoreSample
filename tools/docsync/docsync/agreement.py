@@ -32,6 +32,7 @@ HIDDEN_SECTIONS = ("構成一覧", "値の集合", "実装への注記", "未確
 HIDDEN_COLUMNS = {"識別子", "DB 保存値", "ポリシー"}
 RESULT_HEADER = "結果"
 CODE_HEADER = "エラーコード"
+EXAMPLE_ID = re.compile(r"^\*\*EX-[A-Z0-9]+-\d+ 具体例\*\*")
 LINK = re.compile(r"\[([^\]]+)\]\([^)]+\)")
 # 「条件 → WRK-E001、WRK-E003」の書き方
 ERROR_ARROW = re.compile(rf"\s*→\s*({ERROR_CODE.pattern}(?:、{ERROR_CODE.pattern})*)\s*$")
@@ -147,6 +148,7 @@ class _Renderer:
             elif in_code:
                 output.append(MERMAID_LABEL.sub(r"\1", line))
             else:
+                line = EXAMPLE_ID.sub("**具体例**", line)  # ID はテストとの照合に使うもので、顧客には見せない
                 is_decision = bool(DT_DEFINITION.match(line)) or (is_decision and not line.strip())
                 # エラーの表の見出し。表を出さないため、見出しも出さない
                 if not re.match(r"- (?:追加)?エラーコードとメッセージ\s*$", line):

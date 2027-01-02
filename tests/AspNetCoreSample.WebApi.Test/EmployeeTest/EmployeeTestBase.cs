@@ -32,7 +32,7 @@ public abstract class EmployeeTestBase : WorkScheduleTestBase
         await using var db = NewContext();
         await new ChangeEmployeeHandler(
                 new ChangeEmployeeValidator(db), new EmployeeLoader(db), new EmployeeSaver(db), TimeProvider.System)
-            .HandleAsync(new ChangeEmployeeCommand(id, rowVersion, number, name, retirementDate, User), Ct);
+            .HandleAsync(new ChangeEmployeeCommand(id, rowVersion, number, name, retirementDate, Operator), Ct);
     }
 
     /// <summary>ユーザーを結び付ける。existingUser に渡した名前のユーザーだけが存在することにする。</summary>
@@ -41,7 +41,7 @@ public abstract class EmployeeTestBase : WorkScheduleTestBase
         await using var db = NewContext();
         await new LinkEmployeeUserHandler(
                 new StubUserDirectory(existingUser), new LinkEmployeeUserValidator(db), new EmployeeLoader(db), new EmployeeSaver(db), TimeProvider.System)
-            .HandleAsync(new LinkEmployeeUserCommand(id, rowVersion, input, User), Ct);
+            .HandleAsync(new LinkEmployeeUserCommand(id, rowVersion, input, Operator), Ct);
     }
 
     protected async Task UnlinkUserAsync(int id, int rowVersion)
@@ -49,7 +49,7 @@ public abstract class EmployeeTestBase : WorkScheduleTestBase
         await using var db = NewContext();
         await new UnlinkEmployeeUserHandler(
                 new UnlinkEmployeeUserValidator(db), new EmployeeLoader(db), new EmployeeSaver(db), TimeProvider.System)
-            .HandleAsync(new UnlinkEmployeeUserCommand(id, rowVersion, User), Ct);
+            .HandleAsync(new UnlinkEmployeeUserCommand(id, rowVersion, Operator), Ct);
     }
 
     protected async Task<Employee> LoadEmployeeAsync(int id)
