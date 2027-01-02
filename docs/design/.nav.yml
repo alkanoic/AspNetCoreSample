@@ -2,6 +2,7 @@ nav:
   - index.md
   - 塊(AGG): ssot/aggregates
   - 更新の共通(COM): ssot/updates-common.md
+  - 勤務の共通(COM): ssot/work-common.md
   - エラーコード: ssot/errors.md
   - 画面(SCR): screens
   - 画面の共通(COM): ssot/screens-common.md

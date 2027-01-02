@@ -43,6 +43,7 @@ from .parser import (
     ScreenDoc,
     extract_tables,
     get_section,
+    load_shared,
     parse_markers,
     primary_table_name,
 )
@@ -113,9 +114,9 @@ def expand_screen(
 
 
 def expand_aggregate(aggregate: AggregateDoc) -> tuple[str, list[Issue]]:
-    """塊の設計書の ssot マーカーを、更新に共通の決まりで展開したテキストを返す。"""
+    """塊の設計書の ssot マーカーを、共通の決まりで展開したテキストを返す。"""
     markers = parse_markers(aggregate.path, aggregate.text.splitlines())
-    return _expand_markers(aggregate.path, aggregate.text, markers, [aggregate.common] if aggregate.common else [])
+    return _expand_markers(aggregate.path, aggregate.text, markers, [*([aggregate.common] if aggregate.common else []), *aggregate.shared])
 
 
 def _expand_markers(path: Path, text: str, markers: list[Marker], sources: list[AggregateDoc]) -> tuple[str, list[Issue]]:
@@ -777,6 +778,59 @@ def _check_common_updates(aggregates: list[AggregateDoc]) -> list[Issue]:
     return issues
 
 
+def _heading_of(lines: list[str], index: int) -> str:
+    """その行を含む節(## か ####)の名前を返す。"""
+    for line in reversed(lines[:index]):
+        if match := re.match(r"^(?:##|####) (.+?)\s*$", line):
+            return match.group(1)
+    return ""
+
+
+def _comparable(line: str) -> str:
+    """書き写しを見つけるための形。塊ごとに言い換えた語をそろえ、用語の表の行は用語だけで比べる。"""
+    if line.startswith("|"):
+        return f"用語: {line.split('|')[1].strip()}"
+    return re.sub(r"勤務予定|勤務実績|予定|実績", "勤務", line.strip())
+
+
+def _check_shared(aggregates: list[AggregateDoc]) -> list[Issue]:
+    """いくつかの塊に共通の決まりが、対象の塊にもれなく展開され、書き写されていないことを検査する。"""
+    if not aggregates:
+        return []
+    issues: list[Issue] = []
+    known = {aggregate.id for aggregate in aggregates}
+    for shared in load_shared(aggregates[0].path.parents[2]):
+        if not shared.applies:
+            issues.append(Issue(shared.path, "front matter の applies に、対象の塊の ID を書いてください"))
+        issues.extend(Issue(shared.path, f"applies に書かれた塊がありません: {item}") for item in shared.applies if item not in known)
+        issues.extend(
+            Issue(shared.path, f"画面や API の方式に依存する用語があります: {line} 行目 {word}")
+            for line, word in find_method_terms(shared.text, AGGREGATE_ALLOWED_SECTIONS)
+        )
+    for aggregate in aggregates:
+        lines = aggregate.text.splitlines()
+        markers = parse_markers(aggregate.path, lines)
+        expanded = {i for marker in markers for i in range(marker.start_line, marker.end_line + 1)}
+        placed = {(m.operation_id, m.section) for m in markers if _heading_of(lines, m.start_line) == m.section}
+        for shared in aggregate.shared:
+            for group_id, group in shared.operations.items():
+                for section, body in group.sections.items():
+                    if section == "実装への注記":
+                        continue
+                    if (group_id, section) not in placed:
+                        issues.append(Issue(aggregate.path, f"「{section}」の節に、共通の決まりを展開してください: {group_id}#{section}"))
+                    rows = [line for line in body.splitlines() if line.startswith("- ") or line.startswith("| ")]
+                    copied = {_comparable(line) for line in rows} - {"用語: 用語"}
+                    issues.extend(
+                        Issue(aggregate.path, f"共通の決まりと同じ内容が書かれています。マーカーの外の行を削除してください: {line.strip()}")
+                        for index, line in enumerate(lines)
+                        if index not in expanded
+                        and (line.startswith("- ") or (line.startswith("| ") and _heading_of(lines, index) == "用語"))
+                        and _comparable(line) in copied
+                    )
+    return issues
+
+
 def _check_error_list(aggregates: list[AggregateDoc]) -> list[Issue]:
     """エラーコードの一覧全体で、コードの重複と、対応する塊のない定義がないことを検査する。"""
     if not aggregates:
@@ -916,6 +970,7 @@ def check_docs(aggregates: list[AggregateDoc], screens: list[ScreenDoc]) -> list
     issues.extend(_check_screens(aggregates, screens))
     issues.extend(_check_common(screens))
     issues.extend(_check_common_updates(aggregates))
+    issues.extend(_check_shared(aggregates))
     issues.extend(check_open_items(aggregates))
     issues.extend(_check_invariants(aggregates))
     issues.extend(_check_examples(aggregates))

@@ -419,6 +419,46 @@ class CommonUpdateTest(unittest.TestCase):
                 self.assertNotIn("ssot:", text)
 
 
+class SharedRulesTest(unittest.TestCase):
+    """勤務予定と勤務実績に共通の決まり(ssot/work-common.md)の展開と、書き写しの検査。"""
+
+    _messages = CommonUpdateTest._messages
+
+    def test_problems_are_reported(self) -> None:
+        agg = f"aggregates/{AGG1}"
+        rules = "<!-- ssot:begin COM-WRK-001#業務ルール -->"
+        for name, old, new, expected in (
+            ("work-common.md", "どの勤務も登録・変更・閲覧できない", "どの勤務も登録できない", "展開が最新ではありません"),
+            ("work-common.md", "AGG-WRK-002]", "AGG-WRK-009]", "applies に書かれた塊がありません: AGG-WRK-009"),
+            ("work-common.md", "AGG-WRK-002]", "]", "参照先が見つかりません: COM-WRK-001#用語"),
+            ("work-common.md", "[AGG-WRK-001, AGG-WRK-002]", "", "applies に、対象の塊の ID を書いてください"),
+            ("work-common.md", "本人の勤務だけを登録", "API で本人の勤務だけを登録", "方式に依存する用語"),
+            ("work-common.md", "#### 実装への注記", "#### 状態遷移\n- 状態は 2 つ\n\n#### 実装への注記", "「状態遷移」の節に、共通の決まりを展開してください: COM-WRK-001#状態遷移"),
+            (agg, rules, "<!-- ssot:begin COM-WRK-001#権限 -->", "「業務ルール」の節に、共通の決まりを展開してください: COM-WRK-001#業務ルール"),
+            (agg, rules, "- 明細がなくても登録できる(確定はできない)\n" + rules, "共通の決まりと同じ内容が書かれています"),
+            # 「勤務」を「予定」に言い換えた行も、書き写しとみなす
+            (agg, rules, "- 退職日より後の勤務日は登録できない。退職日までの予定は、退職日を過ぎた後でも登録できる\n" + rules, "共通の決まりと同じ内容が書かれています"),
+            (agg, "| 下書き | 登録した後の", "| 本人 | 別の意味 |\n| 下書き | 登録した後の", "共通の決まりと同じ内容が書かれています。マーカーの外の行を削除してください: | 本人 |"),
+        ):
+            with self.subTest(f"{name} {new}"):
+                messages = self._messages(name, old, new)
+                self.assertTrue(any(expected in message for message in messages), messages)
+
+    def test_expand_reaches_screens_and_agreements_at_once(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            docs_root = Path(temp_dir) / "design"
+            shutil.copytree(DOCS_ROOT, docs_root)
+            common = docs_root / "ssot" / "work-common.md"
+            common.write_text(common.read_text(encoding="utf-8").replace("明細がなくても登録できる", "明細は後からでも書ける", 1), encoding="utf-8")
+            self.assertEqual(0, docsync_main(["expand", "--docs", str(docs_root)]))
+            self.assertEqual(0, docsync_main(["expand", "--check", "--docs", str(docs_root)]))
+            self.assertEqual([], check_docs(*load_docs(docs_root)))
+            for name in ("SCR-WRK-010", "SCR-WRK-110", "AGR-WRK-001", "AGR-WRK-002"):
+                text = next(docs_root.rglob(f"{name}_*.md")).read_text(encoding="utf-8")
+                self.assertIn("明細は後からでも書ける", text)
+                self.assertNotIn("ssot:begin COM-WRK", text)
+
+
 class DecisionCoverageTest(unittest.TestCase):
     """判定表の条件の組の漏れと重複。"""
 

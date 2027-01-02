@@ -4,7 +4,7 @@ related:
     note: "結び付けと退職日の登録に使う画面"
   - path: ../design/ssot/aggregates/AGG-EMP-001_従業員.md
     note: "従業員の登録・退職日・結び付けの決まり"
-  - path: ../design/ssot/aggregates/AGG-WRK-001_勤務予定.md
+  - path: ../design/ssot/work-common.md
     note: "「本人」の意味と、操作できる人の決まり"
   - path: ../projects/datamodel.md
     note: "`employee` テーブルを含むデータモデル"
@@ -112,7 +112,7 @@ Keycloak のユーザーの一覧と従業員を突き合わせ、設定の漏�
 
 - [SCR-EMP-010 従業員の登録画面](../design/screens/SCR-EMP-010_従業員登録.md) — 結び付けと退職日の登録に使う画面
 - [AGG-EMP-001 従業員](../design/ssot/aggregates/AGG-EMP-001_従業員.md) — 従業員の登録・退職日・結び付けの決まり
-- [AGG-WRK-001 勤務予定](../design/ssot/aggregates/AGG-WRK-001_勤務予定.md) — 「本人」の意味と、操作できる人の決まり
+- [勤務予定と勤務実績に共通の決まり](../design/ssot/work-common.md) — 「本人」の意味と、操作できる人の決まり
 - [データモデル](../projects/datamodel.md) — `employee` テーブルを含むデータモデル
 - [Web API 処理方式](../architecture/webapi.md) — API が本人かどうかを判断する方法
 <!-- related:end -->
