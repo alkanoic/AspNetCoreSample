@@ -42,7 +42,7 @@ dotnet run --project src/AspNetCoreSample.AppHost
 
 ## ドキュメント
 
-- [アーキテクチャ](architecture/index.md): 全体構成と処理方式（Web API は [Minimal API の実装規則](architecture/webapi.md)）
+- [アーキテクチャ](architecture/index.md): 全体構成と処理方式（Web API は [Minimal API の実装規則](architecture/webapi.md)、利用者の登録は [ユーザー登録の方式](architecture/user-registration.md)）
 - [従業員とログインユーザーの結び付け](operations/employee-login.md): 一般の従業員が自分の勤務を操作できるようにする運用の手順
 
 ## ディレクトリ構成

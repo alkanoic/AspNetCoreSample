@@ -13,6 +13,8 @@ related:
 
 例外は `/api/Keycloak/CreateUserAdmin` だけで、MVC の自己登録デモ（KeycloakUser 画面）から呼ぶため、認証なしで使えます。誰でもユーザーを作成できるので、本番の Keycloak に接続する環境では公開しないでください。
 
+登録の方式の選び方は [ユーザー登録の方式](../architecture/user-registration.md) を参照してください。
+
 公開しないときは、`KeycloakOptions:EnableCreateUserAdmin` を `false` にします（既定値は `true`）。設定はアプリの起動時に読み込みます。`false` のときは 404 を返し、自己登録デモの画面ではユーザーを作成できません。
 
 作成されるのは、ロールを付けていない一般のユーザーです。ただし、従業員に結び付けたユーザー名が Keycloak にないと、他人がその名前でユーザーを作り、その従業員の勤務を閲覧・変更できてしまいます。結び付けの手順は [従業員とログインユーザーの結び付け](../operations/employee-login.md) を参照してください。

@@ -1,4 +1,5 @@
 using AspNetCoreSample.DataModel.Models;
+using AspNetCoreSample.Mvc.Controllers;
 using AspNetCoreSample.Mvc.Logging;
 using AspNetCoreSample.Mvc.Models;
 using AspNetCoreSample.Mvc.Options;
@@ -6,6 +7,7 @@ using AspNetCoreSample.Mvc.Options;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.EntityFrameworkCore;
@@ -65,6 +67,8 @@ try
     var keycloakOptions = builder.Configuration.GetSection(KeycloakOptions.Position).Get<KeycloakOptions>()
                           ?? new KeycloakOptions();
     builder.Services.Configure<KeycloakOptions>(builder.Configuration.GetSection(KeycloakOptions.Position));
+    var consumerKeycloakOptions = builder.Configuration.GetSection(ConsumerKeycloakOptions.Position).Get<ConsumerKeycloakOptions>()
+                                  ?? new ConsumerKeycloakOptions();
     builder.Services.AddAuthentication(options =>
     {
         options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
@@ -88,21 +92,28 @@ try
           //   };
           // 開発のためHttpを許可する
           options.RequireHttpsMetadata = false;
-          options.Events.OnRemoteFailure = context =>
-          {
-              // ブラウザバック等で signin-oidc に再アクセスした際の Correlation failed は
-              // 既知の無害な事象のため、エラー画面ではなくホームへリダイレクトする
-              if (context.Failure is Exception ex
-                  && ex.Message.Contains("Correlation failed", StringComparison.Ordinal))
-              {
-                  context.Response.Redirect("/");
-                  context.HandleResponse();
-                  return Task.CompletedTask;
-              }
-
-              // それ以外の認証失敗は既定のエラー処理に委ねる
-              return Task.CompletedTask;
-          };
+          options.Events.OnRemoteFailure = RedirectHomeOnCorrelationFailure;
+      })
+      // 一般利用者向け（BtoC）のサンプル。利用者もログインの状態も、社内向けとは分ける
+      .AddCookie(ConsumerController.CookieScheme, options => options.ForwardChallenge = ConsumerController.OidcScheme)
+      .AddOpenIdConnect(ConsumerController.OidcScheme, options =>
+      {
+          options.SignInScheme = ConsumerController.CookieScheme;
+          options.Authority = consumerKeycloakOptions.Authority;
+          options.ClientId = consumerKeycloakOptions.ClientId;
+          options.ClientSecret = consumerKeycloakOptions.ClientSecret;
+          options.ResponseType = OpenIdConnectResponseType.Code;
+          options.Scope.Add("email");
+          options.CallbackPath = "/signin-oidc-consumer";
+          options.SignedOutCallbackPath = "/signout-callback-oidc-consumer";
+          options.RemoteSignOutPath = "/signout-oidc-consumer";
+          // ログアウトのときに、Keycloak に ID トークンを渡すため
+          options.SaveTokens = true;
+          options.MapInboundClaims = false;
+          options.TokenValidationParameters.NameClaimType = "name";
+          // 開発のためHttpを許可する
+          options.RequireHttpsMetadata = false;
+          options.Events.OnRemoteFailure = RedirectHomeOnCorrelationFailure;
       });
     builder.Services.AddAuthorization();
 
@@ -204,6 +215,21 @@ finally
     logger.Log(NLog.LogLevel.Info, "Shutdown application");
     // NLogを適切にシャットダウン
     LogManager.Shutdown();
+}
+
+static Task RedirectHomeOnCorrelationFailure(RemoteFailureContext context)
+{
+    // ブラウザバック等で signin-oidc に再アクセスした際の Correlation failed は
+    // 既知の無害な事象のため、エラー画面ではなくホームへリダイレクトする
+    if (context.Failure is Exception ex
+        && ex.Message.Contains("Correlation failed", StringComparison.Ordinal))
+    {
+        context.Response.Redirect("/");
+        context.HandleResponse();
+    }
+
+    // それ以外の認証失敗は既定のエラー処理に委ねる
+    return Task.CompletedTask;
 }
 
 public partial class Program { }

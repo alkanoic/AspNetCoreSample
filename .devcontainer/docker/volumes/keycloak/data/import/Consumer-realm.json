@@ -1,0 +1,47 @@
+{
+  "realm": "Consumer",
+  "displayName": "一般利用者向けサンプル",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "verifyEmail": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "passwordPolicy": "length(12) and notUsername(undefined) and notEmail(undefined)",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["ja", "en"],
+  "defaultLocale": "ja",
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "consumer@example.com",
+    "fromDisplayName": "一般利用者向けサンプル",
+    "auth": "false",
+    "ssl": "false",
+    "starttls": "false"
+  },
+  "clients": [
+    {
+      "clientId": "consumer-client",
+      "name": "MVC の一般利用者向けサンプル",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "consumer-client-dev-secret",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["https://localhost:7079/signin-oidc-consumer", "http://localhost:5182/signin-oidc-consumer"],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://localhost:7079/signout-callback-oidc-consumer##http://localhost:5182/signout-callback-oidc-consumer"
+      }
+    }
+  ]
+}

@@ -27,7 +27,8 @@ dotnet run --project src/AspNetCoreSample.Mvc
 | `VueController` | `/Vue` | Vue.js デモ |
 | `HtmxController` | `/Htmx` | HTMX デモ |
 | `HtmxApiController` | `/HtmxApi` | HTMX API エンドポイント |
-| `KeycloakUserController` | `/KeycloakUser` | Keycloak ユーザーの自己登録デモ |
+| `KeycloakUserController` | `/KeycloakUser` | Keycloak ユーザーの自己登録デモ（自前の画面） |
+| `ConsumerController` | `/Consumer` | 一般利用者向けの登録とログイン（Keycloak の画面） |
 | `LitController` | `/Lit` | Lit Web Components デモ |
 | `ChatController` | `/Chat` | SignalR チャットデモ |
 | `PushController` | `/Push` | Web Push API（VAPID） |
@@ -50,6 +51,8 @@ Keycloak OIDC 認証を使用します。
 - スキーム: Cookie + OpenID Connect
 - 認可コードフロー
 - スコープ: `openid`, `profile`
+
+一般利用者向けのサンプル（`/Consumer`）は、別の realm と Cookie を使います。設定は `ConsumerKeycloakOptions` です。詳細は [ユーザー登録の方式](../architecture/user-registration.md) を参照してください。
 
 ### 設定 (`appsettings.json`)
 

@@ -42,6 +42,8 @@
     <None Include="../testcontainer/migrate/*" LinkBase="migrate"
       CopyToOutputDirectory="PreserveNewest" />
     <None Include="../testcontainer/Test-realm.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../.devcontainer/docker/volumes/keycloak/data/import/Consumer-realm.json"
+      Link="Consumer-realm.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
