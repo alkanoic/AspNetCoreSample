@@ -1,8 +1,10 @@
-"""画面設計書の「画面固有」の振る舞いと、E2E テストの対応を照合する。
+"""画面設計書の「画面固有」の振る舞いと、画面に共通の振る舞いについて、E2E テストの対応を照合する。
 
 設計書には ID を付けて 1 行で書き、E2E には、確かめる箇所の直前に同じ行をコメントで書く。
     - SCR-WRK-010-08: 状態=下書き、かつ明細1件以上で活性
     // SCR-WRK-010-08: 状態=下書き、かつ明細1件以上で活性
+共通の振る舞い(COM)は、展開した画面ごとに確かめる。コメントには、画面 ID と組の ID を書く。
+    // SCR-WRK-010/COM-SCR-001-02: 権限エラーのときは、操作する権限がないことを画面上部に表示する
 """
 
 from __future__ import annotations
@@ -11,13 +13,13 @@ from dataclasses import dataclass
 from pathlib import Path
 import re
 
-from .checks import Issue
+from .checks import COMMON_ITEM, COMMON_SECTION, Issue
 from .decisions import SKIPPED, TEST_ATTRIBUTE
 from .parser import ScreenDoc
 
 SCREEN_SPECIFIC = "### 画面固有"
 ITEM = re.compile(r"^- (SCR-[A-Z0-9]+-\d+-\d+): (\S.*)$")
-ITEM_COMMENT = re.compile(r"^\s*//\s*(SCR-[A-Z0-9]+-\d+-\d+):\s*(.*?)\s*$")
+ITEM_COMMENT = re.compile(r"^\s*//\s*(SCR-[A-Z0-9]+-\d+(?:-\d+|/COM-[A-Z0-9]+-\d+-\d+)):\s*(.*?)\s*$")
 VERIFICATION = re.compile(r"\bExpect\(|\bAssert\.|\.WaitForURLAsync\(")
 
 
@@ -33,7 +35,7 @@ class ItemComment:
 
 
 def parse_items(screen: ScreenDoc) -> tuple[dict[str, str], list[Issue]]:
-    """「画面固有」の節の箇条書きを、ID → 本文で返す。"""
+    """「画面固有」の節の箇条書きと、展開した共通の振る舞いを、ID → 本文で返す。"""
     screen_id = screen.meta.get("id", "")
     items: dict[str, str] = {}
     issues: list[Issue] = []
@@ -49,6 +51,12 @@ def parse_items(screen: ScreenDoc) -> tuple[dict[str, str], list[Issue]]:
                 issues.append(Issue(screen.path, f"画面固有の振る舞いの ID が重複しています: {match.group(1)}"))
             else:
                 items[match.group(1)] = match.group(2).strip()
+    # 展開した本文ではなく正を読む(展開が古いときも、正しい文で照合するため)
+    for marker in screen.markers:
+        group = screen.common.operations.get(marker.operation_id) if screen.common else None
+        for line in group.sections.get(COMMON_SECTION, "").splitlines() if group else ():
+            if match := COMMON_ITEM.match(line):
+                items[f"{screen_id}/{match.group(1)}"] = match.group(2).strip()
     return items, issues
 
 

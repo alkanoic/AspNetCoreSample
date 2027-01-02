@@ -2,4 +2,5 @@ nav:
   - index.md
   - 塊(AGG): ssot/aggregates
   - 画面(SCR): screens
+  - 画面の共通(COM): ssot/screens-common.md
   - 業務ルールの確認用: agreements

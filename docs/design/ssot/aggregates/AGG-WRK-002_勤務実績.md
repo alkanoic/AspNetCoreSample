@@ -196,7 +196,7 @@ stateDiagram-v2
 #### データ更新仕様
 | テーブル | 操作 | 内容 |
 |---|---|---|
-| WORK_ACTUAL | INSERT | 採番、状態=入力中、差異区分・勤務予定 ID を設定 |
+| WORK_ACTUAL | INSERT | 採番、状態=入力中、差異区分・勤務予定 ID、作成者・作成日時を設定 |
 | WORK_ACTUAL_DETAIL | INSERT | 入力明細を全件。前後の日の明細を、重なりの確認のために読む |
 | WORK_SCHEDULE | SELECT | 差異判定用(確定済みの予定のみ対象) |
 | WORK_SCHEDULE_DETAIL | SELECT | 差異判定用(予定の時間帯) |

@@ -1190,12 +1190,12 @@ class ScreenItemTest(unittest.TestCase):
         self.assertEqual([], [str(i) for i in check_e2e(screens, self.E2E)])
 
     def test_changed_items_need_e2e(self) -> None:
-        item = "- SCR-WRK-010-07: WRK-E011(排他エラー)時は再読込を促すダイアログを表示する"
+        item = "- SCR-WRK-010-09: 未保存の変更がある間は非活性(保存を先に促す)"
         for new, expected in (
             (item + "\n- SCR-WRK-010-99: 新しい振る舞い", ["E2E がありません: // SCR-WRK-010-99: 新しい振る舞い"]),
-            ("- SCR-WRK-010-07: 自動で再読込する", ["E2E がありません: // SCR-WRK-010-07: 自動で再読込する", "画面設計書にありません"]),
+            ("- SCR-WRK-010-09: いつでも活性", ["E2E がありません: // SCR-WRK-010-09: いつでも活性", "画面設計書にありません"]),
             (item + "\n- ID のない振る舞い", ["ID がありません"]),
-            (item + "\n" + item, ["ID が重複しています: SCR-WRK-010-07"]),
+            (item + "\n" + item, ["ID が重複しています: SCR-WRK-010-09"]),
         ):
             with self.subTest(new):
                 messages = self._messages(doc_old=item, doc_new=new)
@@ -1203,14 +1203,55 @@ class ScreenItemTest(unittest.TestCase):
                 for text, message in zip(expected, messages):
                     self.assertIn(text, message)
 
+    def test_common_items_need_e2e_on_each_screen(self) -> None:
+        item = "- COM-SCR-003-05: 1ページに20件を表示し、総件数を表示する"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            docs_root = Path(temp_dir) / "design"
+            shutil.copytree(DOCS_ROOT, docs_root)
+            common = docs_root / "ssot" / "screens-common.md"
+            text = common.read_text(encoding="utf-8")
+            self.assertIn(item, text)
+            common.write_text(text.replace(item, item + "\n- COM-SCR-003-99: 新しい振る舞い"), encoding="utf-8")
+            aggregates, screens = load_docs(docs_root)
+            messages = [issue.message for issue in check_e2e(screens, self.E2E)]
+            # 1 つの画面の E2E だけでは足りず、展開した 3 つの一覧画面のすべてに必要
+            self.assertEqual(
+                [f"画面固有の振る舞いを確かめる E2E がありません: // {screen}/COM-SCR-003-99: 新しい振る舞い" for screen in ("SCR-EMP-011", "SCR-WRK-011", "SCR-WRK-111")],
+                messages,
+            )
+            # 画面設計書の展開が古いことも検出する
+            stale = [issue.message for issue in check_docs(aggregates, screens)]
+            self.assertEqual(3, len(stale), stale)
+            self.assertTrue(all("展開が最新ではありません: COM-SCR-003#振る舞い" in message for message in stale), stale)
+
+    def test_common_items_format(self) -> None:
+        item = "- COM-SCR-004-01: 従業員は、登録画面と同じ方法で選ぶ。「すべて」は条件なし"
+        for new, expected in (
+            ("- 従業員は、登録画面と同じ方法で選ぶ", "の形で書いてください"),
+            ("- COM-SCR-003-11: 組が違う", "の形で書いてください"),
+            (item + "\n" + item, "ID が重複しています: COM-SCR-004-01"),
+            (item + "\n\n### COM-SCR-005 使わない組\n#### 振る舞い\n- COM-SCR-005-01: 内容", "使う画面がありません: COM-SCR-005"),
+            ("- COM-SCR-004-01: API で従業員を選ぶ", "方式に依存する用語"),
+        ):
+            with self.subTest(new), tempfile.TemporaryDirectory() as temp_dir:
+                docs_root = Path(temp_dir) / "design"
+                shutil.copytree(DOCS_ROOT, docs_root)
+                common = docs_root / "ssot" / "screens-common.md"
+                text = common.read_text(encoding="utf-8")
+                self.assertIn(item, text)
+                common.write_text(text.replace(item, new), encoding="utf-8")
+                issues = [i.message for i in check_docs(*load_docs(docs_root)) if i.path == common]
+                self.assertEqual(1, len(issues), issues)
+                self.assertIn(expected, issues[0])
+
     def test_comment_must_be_verified_in_a_running_test(self) -> None:
-        comment = "        // SCR-WRK-010-01: 業務エラーは、エラーコードとメッセージをそのまま画面上部に表示する(画面側で文言を持たない)\n"
+        comment = "        // SCR-WRK-010/COM-SCR-001-01: 業務エラーは、エラーコードとメッセージをそのまま画面上部に表示する(画面側で文言を持たない)\n"
         check = "".join(
             f'        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("{text}");\n' for text in ("WRK-E002", "同一従業員・勤務日の予定が既に存在します")
         )
         fact = "    [Fact(Timeout = 240_000)]\n    [Trait(\"Category\", nameof(SpaWorkScheduleTest))]\n    public async ValueTask 同じ勤務日の登録"
         for old, new, expected in (
-            (comment, "", "E2E がありません: // SCR-WRK-010-01"),
+            (comment, "", "E2E がありません: // SCR-WRK-010/COM-SCR-001-01"),
             (comment + check, comment, "確認(Expect / Assert / WaitForURLAsync)がありません"),
             (fact, fact.replace("240_000", '240_000, Skip = "あとで"'), "スキップされています"),
         ):

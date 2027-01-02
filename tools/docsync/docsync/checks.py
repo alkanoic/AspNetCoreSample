@@ -63,6 +63,9 @@ CODE_MESSAGE_CONSTANTS = re.compile(
 
 # 画面の実装に書く画面 ID(コメントなど)
 SCREEN_ID = re.compile(r"\bSCR-[A-Z0-9]+-\d+\b")
+# 画面に共通の振る舞い(ssot/screens-common.md)
+COMMON_SECTION = "振る舞い"
+COMMON_ITEM = re.compile(r"^- (COM-[A-Z0-9]+-\d+-\d+): (\S.*)$")
 SCREEN_SOURCE_SUFFIXES = {".vue", ".ts", ".cs", ".cshtml", ".razor"}
 SCREEN_SOURCE_EXCLUDED_DIRS = {"node_modules", ".nuxt", ".output", ".data", "bin", "obj", "dist"}
 
@@ -101,8 +104,9 @@ def expand_screen(
     issues: list[Issue] = []
     output: list[str] = []
     cursor = 0
+    sources = [*aggregates, *([screen.common] if screen.common else [])]
     for marker in screen.markers:
-        content = canonical_section(aggregates, marker.operation_id, marker.section)
+        content = canonical_section(sources, marker.operation_id, marker.section)
         if content is None:
             issues.append(
                 Issue(
@@ -253,6 +257,8 @@ def _check_screens(
         for aggregate in aggregates
         for op_id, operation in aggregate.operations.items()
     }
+    if screens and screens[0].common:
+        operations.update({key: (screens[0].common, group) for key, group in screens[0].common.operations.items()})
     for screen in screens:
         if not screen.meta.get("id"):
             issues.append(Issue(screen.path, "frontmatter に id がありません"))
@@ -270,7 +276,7 @@ def _check_screens(
             if marker.section not in target[1].sections:
                 issues.append(Issue(screen.path, f"ssot マーカーの節が未定義です: {ref}"))
                 continue
-            if marker.operation_id not in screen.operations:
+            if marker.operation_id.startswith("OP-") and marker.operation_id not in screen.operations:
                 issues.append(
                     Issue(
                         screen.path,
@@ -758,11 +764,35 @@ def check_policies(aggregates: list[AggregateDoc]) -> list[Issue]:
 def _check_independence(aggregates: list[AggregateDoc], screens: list[ScreenDoc]) -> list[Issue]:
     targets = [(a, AGGREGATE_ALLOWED_SECTIONS, "処理方式の文書") for a in aggregates]
     targets += [(s, SCREEN_ALLOWED_SECTIONS, "「## 実装」の節") for s in screens]
+    if screens and screens[0].common:
+        targets.append((screens[0].common, AGGREGATE_ALLOWED_SECTIONS, "「## 実装」の節"))
     return [
         Issue(doc.path, f"画面や API の方式に依存する用語があります。「権限エラー」のように結果で書くか、{place}に移してください: {line} 行目 {word}")
         for doc, allowed, place in targets
         for line, word in find_method_terms(doc.text, allowed)
     ]
+
+
+def _check_common(screens: list[ScreenDoc]) -> list[Issue]:
+    """画面に共通の振る舞いの書式と、どの画面も使っていない組がないことを検査する。"""
+    common = screens[0].common if screens else None
+    if common is None:
+        return []
+    issues: list[Issue] = []
+    used = {marker.operation_id for screen in screens for marker in screen.markers}
+    seen: set[str] = set()
+    for group_id, group in common.operations.items():
+        if group_id not in used:
+            issues.append(Issue(common.path, f"共通の振る舞いの組を使う画面がありません: {group_id}"))
+        for line in group.sections.get(COMMON_SECTION, "").splitlines():
+            match = COMMON_ITEM.match(line)
+            if line.strip() and (match is None or not match.group(1).startswith(f"{group_id}-")):
+                issues.append(Issue(common.path, f"共通の振る舞いは「- {group_id}-01: 内容」の形で書いてください: {line}"))
+            elif match and match.group(1) in seen:
+                issues.append(Issue(common.path, f"共通の振る舞いの ID が重複しています: {match.group(1)}"))
+            elif match:
+                seen.add(match.group(1))
+    return issues
 
 
 def check_docs(aggregates: list[AggregateDoc], screens: list[ScreenDoc]) -> list[Issue]:
@@ -775,6 +805,7 @@ def check_docs(aggregates: list[AggregateDoc], screens: list[ScreenDoc]) -> list
     issues.extend(_check_aggregate_ids(aggregates))
     issues.extend(_check_tables(aggregates))
     issues.extend(_check_screens(aggregates, screens))
+    issues.extend(_check_common(screens))
     issues.extend(check_open_items(aggregates))
     issues.extend(_check_invariants(aggregates))
     issues.extend(_check_examples(aggregates))
