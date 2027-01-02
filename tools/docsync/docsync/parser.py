@@ -13,6 +13,7 @@ MARKER_BEGIN = re.compile(r"<!--\s*ssot:begin\s+((?:OP|COM)-[A-Z0-9]+-\d+)#([^>]
 # tools/doclinks/related.py が末尾に生成する「関連文書」の始まり。操作の節の本文には含めない
 RELATED_BEGIN = "<!-- related:begin"
 MARKER_END = re.compile(r"^\s*<!--\s*ssot:end\s*-->\s*$")
+ERROR_HEADERS = ["コード", "識別子", "メッセージ"]
 TABLE_TOKEN = re.compile(r"\b[A-Z][A-Z0-9_]{2,}\b")
 DT_DEFINITION = re.compile(r"^\*\*(DT-[A-Z0-9]+-\d+)\s+[^*]+\*\*\s*$")
 ERROR_CODE = re.compile(r"\b([A-Z]{3})-E(\d{3})\b")
@@ -44,6 +45,13 @@ class Operation:
     sections: dict[str, str] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class ErrorDefinition:
+    code: str
+    identifier: str
+    message: str
+
+
 @dataclass
 class AggregateDoc:
     path: Path
@@ -51,6 +59,8 @@ class AggregateDoc:
     meta: dict[str, str]
     tables: list[CompositionTable]
     operations: dict[str, Operation]
+    # エラーコードの一覧(ssot/errors.md)のうち、この塊の節に書かれたもの
+    errors: list[ErrorDefinition] = field(default_factory=list)
 
     @property
     def id(self) -> str:
@@ -257,6 +267,30 @@ def parse_screen(path: Path) -> ScreenDoc:
     return ScreenDoc(path=path, text=text, meta=meta, operations=operations, markers=markers)
 
 
+def parse_error_definitions(text: str) -> list[ErrorDefinition]:
+    """「コード | 識別子 | メッセージ」の表をすべて集め、文書の出現順に返す。"""
+    return [
+        ErrorDefinition(row["コード"], row["識別子"], row["メッセージ"])
+        for headers, rows in extract_tables(text)
+        if headers == ERROR_HEADERS
+        for row in rows
+    ]
+
+
+def error_list_path(docs_root: Path) -> Path:
+    return docs_root / "ssot" / "errors.md"
+
+
+def parse_error_list(text: str) -> dict[str, list[ErrorDefinition]]:
+    """エラーコードの一覧を、塊の ID → 定義で返す。塊の節の外に書かれた定義は、空の ID に入れる。"""
+    parts = re.split(r"^## (.+?)[ \t]*$", text, flags=re.MULTILINE)
+    result = {"": parse_error_definitions(parts[0])}
+    for title, body in zip(parts[1::2], parts[2::2]):
+        match = re.match(r"AGG-[A-Z0-9]+-\d+\b", title)
+        result.setdefault(match.group(0) if match else "", []).extend(parse_error_definitions(body))
+    return result
+
+
 def load_docs(docs_root: Path) -> tuple[list[AggregateDoc], list[ScreenDoc]]:
     aggregates_dir = docs_root / "ssot" / "aggregates"
     screens_dir = docs_root / "screens"
@@ -268,6 +302,11 @@ def load_docs(docs_root: Path) -> tuple[list[AggregateDoc], list[ScreenDoc]]:
         parse_screen(path)
         for path in sorted(screens_dir.glob("*.md"))
     ]
+    errors_path = error_list_path(docs_root)
+    if errors_path.is_file():
+        errors = parse_error_list(errors_path.read_text(encoding="utf-8"))
+        for aggregate in aggregates:
+            aggregate.errors = errors.get(aggregate.id, [])
     common_path = docs_root / "ssot" / "screens-common.md"
     if common_path.is_file():
         common = parse_aggregate(common_path)

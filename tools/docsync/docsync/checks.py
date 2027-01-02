@@ -9,7 +9,6 @@ import re
 
 from .definitions import (
     POLICY_TOKEN,
-    parse_error_definitions,
     parse_policy_definitions,
     parse_state_definitions,
     parse_value_sets,
@@ -33,6 +32,9 @@ from .independence import AGGREGATE_ALLOWED_SECTIONS, SCREEN_ALLOWED_SECTIONS, f
 from .parser import (
     AggregateDoc,
     ERROR_CODE,
+    error_list_path,
+    parse_error_definitions,
+    parse_error_list,
     DT_DEFINITION,
     DT_ID,
     OPERATION_ID,
@@ -375,8 +377,8 @@ def _check_states(aggregate: AggregateDoc, code_dir: Path) -> list[Issue]:
 
 
 def parse_doc_messages(aggregate: AggregateDoc) -> dict[str, str]:
-    """設計書の「コード | 識別子 | メッセージ」の表から、エラーコード→メッセージを抽出する。"""
-    return {e.code: e.message for e in parse_error_definitions(aggregate.text)}
+    """エラーコードの一覧から、エラーコード→メッセージを抽出する。"""
+    return {e.code: e.message for e in aggregate.errors}
 
 
 def parse_code_messages(cs_text: str) -> dict[str, str]:
@@ -596,8 +598,7 @@ def _check_code_root(
         if not code_dir.is_dir():
             issues.append(Issue(aggregate.path, f"コードフォルダがありません: {code_dir}"))
             continue
-        doc_codes = set(ERROR_CODE.findall(aggregate.text))
-        doc_code_tokens = {f"{prefix}-E{number}" for prefix, number in doc_codes}
+        doc_code_tokens = {error.code for error in aggregate.errors}
         cs_text = "\n".join(
             path.read_text(encoding="utf-8", errors="ignore")
             for path in sorted(code_dir.rglob("*.cs"))
@@ -648,27 +649,29 @@ def check_code_root(aggregates: list[AggregateDoc], code_root: Path) -> list[Iss
 
 
 def _check_definitions(aggregate: AggregateDoc) -> list[Issue]:
-    """エラーコード・状態の定義表(コードの生成元)の検査。"""
+    """エラーコードの一覧と、状態の定義表(コードの生成元)の検査。"""
     issues: list[Issue] = []
-    errors = parse_error_definitions(aggregate.text)
-    seen_codes: set[str] = set()
+    # 塊の設計書は <docs>/ssot/aggregates/ にある
+    list_path = error_list_path(aggregate.path.parents[2])
     seen_identifiers: set[str] = set()
-    for error in errors:
+    used = referenced_error_codes("\n".join(operation.sections.get("業務ルール", "") for operation in aggregate.operations.values()))
+    for error in aggregate.errors:
         if not ERROR_CODE.fullmatch(error.code):
-            issues.append(Issue(aggregate.path, f"エラーコードの書式が不正です: {error.code}"))
-        if error.code in seen_codes:
-            issues.append(Issue(aggregate.path, f"エラーコードの定義が重複しています: {error.code}"))
-        seen_codes.add(error.code)
+            issues.append(Issue(list_path, f"エラーコードの書式が不正です: {error.code}"))
+        elif error.code not in used:
+            issues.append(Issue(list_path, f"エラーになる条件が業務ルールに書かれていません: {aggregate.id} {error.code}"))
         if not valid_identifier(error.identifier):
-            issues.append(Issue(aggregate.path, f"エラーの識別子が C# の PascalCase ではありません: {error.code} = {error.identifier!r}"))
+            issues.append(Issue(list_path, f"エラーの識別子が C# の PascalCase ではありません: {error.code} = {error.identifier!r}"))
         if error.identifier in seen_identifiers:
-            issues.append(Issue(aggregate.path, f"エラーの識別子が重複しています: {error.identifier}"))
+            issues.append(Issue(list_path, f"エラーの識別子が重複しています: {error.identifier}"))
         seen_identifiers.add(error.identifier)
         if not error.message:
-            issues.append(Issue(aggregate.path, f"エラーのメッセージが空です: {error.code}"))
-    # 本文(判定表のセルなど)に書かれたエラーコードは、すべて表で定義する
-    for code in sorted(referenced_error_codes(aggregate.text) - seen_codes):
-        issues.append(Issue(aggregate.path, f"表で定義されていないエラーコードです(コード | 識別子 | メッセージ の表に追加してください): {code}"))
+            issues.append(Issue(list_path, f"エラーのメッセージが空です: {error.code}"))
+    # 本文(判定表のセルなど)に書かれたエラーコードは、すべて一覧で定義する
+    for code in sorted(referenced_error_codes(aggregate.text) - {error.code for error in aggregate.errors}):
+        issues.append(Issue(aggregate.path, f"エラーコードの一覧にありません({list_path.name} の {aggregate.id} の節に追加してください): {code}"))
+    if parse_error_definitions(aggregate.text):
+        issues.append(Issue(aggregate.path, f"エラーコードの表は、塊の設計書ではなく {list_path.name} に書いてください"))
 
     states = parse_state_definitions(aggregate.text)
     if states:
@@ -686,6 +689,26 @@ def _check_definitions(aggregate: AggregateDoc) -> list[Issue]:
         for name in sorted(table - diagram):
             issues.append(Issue(aggregate.path, f"状態の表の状態が状態遷移図にありません: {name}"))
     issues.extend(_check_transitions(aggregate))
+    return issues
+
+
+def _check_error_list(aggregates: list[AggregateDoc]) -> list[Issue]:
+    """エラーコードの一覧全体で、コードの重複と、対応する塊のない定義がないことを検査する。"""
+    if not aggregates:
+        return []
+    path = error_list_path(aggregates[0].path.parents[2])
+    if not path.is_file():
+        return [Issue(path, "エラーコードの一覧がありません")]
+    listed = parse_error_list(path.read_text(encoding="utf-8"))
+    known = {aggregate.id for aggregate in aggregates}
+    issues = [
+        Issue(path, f"塊の節(## AGG-xxx-nnn 名前)に書かれていないエラーコードです: {error.code}")
+        for aggregate_id, errors in listed.items()
+        if aggregate_id not in known
+        for error in errors
+    ]
+    codes = [error.code for errors in listed.values() for error in errors]
+    issues.extend(Issue(path, f"エラーコードの定義が重複しています: {code}") for code in sorted({c for c in codes if codes.count(c) > 1}))
     return issues
 
 
@@ -801,6 +824,7 @@ def check_docs(aggregates: list[AggregateDoc], screens: list[ScreenDoc]) -> list
         issues.extend(_check_definitions(aggregate))
         issues.extend(_check_value_sets(aggregate))
         issues.extend(Issue(aggregate.path, message) for message in check_decision_coverage(aggregate.text))
+    issues.extend(_check_error_list(aggregates))
     issues.extend(check_policies(aggregates))
     issues.extend(_check_aggregate_ids(aggregates))
     issues.extend(_check_tables(aggregates))

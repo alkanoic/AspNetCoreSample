@@ -12,6 +12,7 @@ from .apilist import check_api_paths, expand_api_lists, load_operations
 from .ddl import DEFAULT_HEADER, render_ddl, split_header
 from .generate import generated_files
 from .identifiers import check_identifiers, load_index
+from .abbreviations import abbreviations_path, render_abbreviations
 from .checks import Issue, check_code_root, check_docs, check_er, check_screens_impl, check_tests, expand_screen
 from .openitems import count_open, expand_index
 from .parser import ParseError, load_docs
@@ -112,11 +113,12 @@ def _run_expand(args: argparse.Namespace) -> int:
                 index_path.write_text(expanded_index, encoding="utf-8")
     agreements, agreement_issues = agreement_files(aggregates, args.docs)
     issues.extend(Issue(path, message) for path, message in agreement_issues)
-    for path, content in agreements.items():
+    generated = {**agreements, abbreviations_path(args.docs): render_abbreviations(aggregates)}
+    for path, content in generated.items():
         if not path.is_file() or path.read_text(encoding="utf-8") != content:
             changed += 1
             if args.check:
-                issues.append(Issue(path, "合意用の文書が最新ではありません (docsync expand を実行してください)"))
+                issues.append(Issue(path, "設計書から生成した文書が最新ではありません (docsync expand を実行してください)"))
             else:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(content, encoding="utf-8")

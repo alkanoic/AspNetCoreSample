@@ -15,7 +15,7 @@ import hashlib
 from pathlib import Path
 import re
 
-from .definitions import ALL_EMPLOYEES_HEADERS, ERROR_HEADERS, POLICY_HEADERS, STATE_HEADERS, parse_error_definitions, parse_role_names
+from .definitions import ALL_EMPLOYEES_HEADERS, POLICY_HEADERS, STATE_HEADERS, parse_role_names
 from .openitems import OPEN_ID, STATUS_OPEN, expand_operations, parse_open_items
 from .parser import DT_DEFINITION, ERROR_CODE, OPERATION_ID, AggregateDoc, parse_markdown_table
 
@@ -107,8 +107,6 @@ class _Renderer:
 
     def render_table(self, lines: list[str], is_decision: bool) -> list[str]:
         headers, rows = parse_markdown_table(lines)
-        if headers == ERROR_HEADERS:
-            return []  # メッセージは、判定表と本文のエラーコードの位置に書く
         result = headers.index(RESULT_HEADER) if RESULT_HEADER in headers else len(headers) - 1
         is_policy = headers in (POLICY_HEADERS, ALL_EMPLOYEES_HEADERS)
         columns = [i for i, header in enumerate(headers) if header not in HIDDEN_COLUMNS]
@@ -150,9 +148,7 @@ class _Renderer:
             else:
                 line = EXAMPLE_ID.sub("**具体例**", line)  # ID はテストとの照合に使うもので、顧客には見せない
                 is_decision = bool(DT_DEFINITION.match(line)) or (is_decision and not line.strip())
-                # エラーの表の見出し。表を出さないため、見出しも出さない
-                if not re.match(r"- (?:追加)?エラーコードとメッセージ\s*$", line):
-                    output.append(self.replace_ids(line))
+                output.append(self.replace_ids(line))
             index += 1
         rendered = re.sub(r"\n{3,}", "\n\n", "\n".join(output)).strip("\n")
         prose = re.sub(r"```.*?```", "", rendered, flags=re.S)
@@ -178,7 +174,7 @@ def render_agreement(aggregate: AggregateDoc, aggregates: list[AggregateDoc]) ->
     """合意用の文書を作る。問題のメッセージは issues に入れる。"""
     # ほかの塊の操作は、同じ名前の操作と区別できるように塊の名前を付ける
     names = {op.id: op.name if a.id == aggregate.id else f"{a.meta.get('name', a.id)}の{op.name}" for a in aggregates for op in a.operations.values()}
-    messages = {e.code: e.message for a in aggregates for e in parse_error_definitions(a.text)}
+    messages = {e.code: e.message for a in aggregates for e in a.errors}
     role_names, role_issues = _role_names(aggregate)
     renderer = _Renderer(aggregate, names, messages, role_names)
     renderer.issues += role_issues
@@ -211,11 +207,6 @@ def render_agreement(aggregate: AggregateDoc, aggregates: list[AggregateDoc]) ->
             renderer.issues.append(f"合意用の文書に必要な節がありません: {operation.id} #### {RULE_SECTION}")
             continue
         output += ["", f"### {operation.name}", "", renderer.render(operation.id, rule)]
-        # 定義したメッセージが、表を省いたことで抜け落ちないようにする
-        shown = "\n".join(output)
-        for error in parse_error_definitions(rule):
-            if error.message not in shown:
-                renderer.issues.append(f"エラーになる条件が業務ルールに書かれていません: {operation.id} {error.code}")
     # ほかの塊の未確定事項でも、本文で触れていれば載せる
     referenced = set(OPEN_ID.findall("\n".join(output)))
     items = [

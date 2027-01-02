@@ -524,11 +524,11 @@ class GenerateTest(unittest.TestCase):
 class DefinitionTableTest(unittest.TestCase):
     """エラーコード・状態の定義表(生成元)の検査。"""
 
-    def _messages(self, old: str, new: str) -> list[str]:
+    def _messages(self, old: str, new: str, name: str = f"aggregates/{AGG1}") -> list[str]:
         with tempfile.TemporaryDirectory() as temp_dir:
             docs_root = Path(temp_dir) / "design"
             shutil.copytree(DOCS_ROOT, docs_root)
-            path = docs_root / "ssot" / "aggregates" / AGG1
+            path = docs_root / "ssot" / name
             text = path.read_text(encoding="utf-8")
             self.assertIn(old, text)
             path.write_text(text.replace(old, new, 1), encoding="utf-8")
@@ -540,17 +540,46 @@ class DefinitionTableTest(unittest.TestCase):
         self.assertEqual([], [str(i) for i in check_docs(aggregates, screens)])
 
     def test_undefined_error_code_is_reported(self) -> None:
-        messages = self._messages("| WRK-E013 | AlreadyConfirmed | 既に確定済みです |\n", "")
-        self.assertTrue(any("表で定義されていないエラーコードです" in m and "WRK-E013" in m for m in messages))
+        messages = self._messages("| WRK-E013 | AlreadyConfirmed | 既に確定済みです |\n", "", "errors.md")
+        self.assertTrue(any("エラーコードの一覧にありません" in m and "WRK-E013" in m for m in messages))
 
     def test_duplicate_code_and_identifier_are_reported(self) -> None:
-        messages = self._messages("| WRK-E002 | DuplicatedSchedule |", "| WRK-E001 | StartMustBeBeforeEnd |")
+        messages = self._messages("| WRK-E002 | DuplicatedSchedule |", "| WRK-E001 | StartMustBeBeforeEnd |", "errors.md")
         self.assertTrue(any("エラーコードの定義が重複しています: WRK-E001" in m for m in messages))
         self.assertTrue(any("エラーの識別子が重複しています: StartMustBeBeforeEnd" in m for m in messages))
 
     def test_invalid_identifier_is_reported(self) -> None:
-        messages = self._messages("| WRK-E002 | DuplicatedSchedule |", "| WRK-E002 | duplicated_schedule |")
+        messages = self._messages("| WRK-E002 | DuplicatedSchedule |", "| WRK-E002 | duplicated_schedule |", "errors.md")
         self.assertTrue(any("PascalCase ではありません" in m and "WRK-E002" in m for m in messages))
+
+    def test_error_list_problems_are_reported(self) -> None:
+        row = "| WRK-E013 | AlreadyConfirmed | 既に確定済みです |\n"
+        rule = "確定した予定は変更できない → WRK-E010"
+        for name, old, new, expected in (
+            ("errors.md", row, row + "| WRK-E099 | Unused | 使わない |\n", ["エラーになる条件が業務ルールに書かれていません: AGG-WRK-001 WRK-E099"]),
+            (f"aggregates/{AGG1}", rule, "確定した予定は変更できない", ["エラーになる条件が業務ルールに書かれていません: AGG-WRK-001 WRK-E010"]),
+            ("errors.md", "## AGG-WRK-001 勤務予定", "## AGG-WRK-009 勤務予定", ["塊の節(## AGG-xxx-nnn 名前)に書かれていないエラーコードです: WRK-E001"]),
+            # 別の塊の節にも同じコードがある
+            ("errors.md", "| WRK-E101 | StartMustBeBeforeEnd |", "| WRK-E001 | StartMustBeBeforeEnd |", ["エラーコードの定義が重複しています: WRK-E001"]),
+            ("errors.md", "| AlreadyConfirmed | 既に確定済みです |", "| AlreadyConfirmed | |", ["メッセージが空です: WRK-E013"]),
+            (f"aggregates/{AGG1}", "- 判定: DT-WRK-002\n", "- 判定: DT-WRK-002\n\n| コード | 識別子 | メッセージ |\n|---|---|---|\n" + row, ["塊の設計書ではなく errors.md に書いてください"]),
+        ):
+            with self.subTest(expected):
+                messages = self._messages(old, new, name)
+                for text in expected:
+                    self.assertTrue(any(text in message for message in messages), messages)
+
+    def test_tooltips_are_generated(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            docs_root = Path(temp_dir) / "design"
+            shutil.copytree(DOCS_ROOT, docs_root)
+            tooltips = docs_root / "ssot" / "errors.abbr.txt"
+            self.assertIn("*[WRK-E013]: 既に確定済みです\n", tooltips.read_text(encoding="utf-8"))
+            errors = docs_root / "ssot" / "errors.md"
+            errors.write_text(errors.read_text(encoding="utf-8").replace("| 既に確定済みです |", "| 確定済みです |", 1), encoding="utf-8")
+            self.assertEqual(1, docsync_main(["expand", "--check", "--docs", str(docs_root)]))
+            self.assertEqual(0, docsync_main(["expand", "--docs", str(docs_root)]))
+            self.assertIn("*[WRK-E013]: 確定済みです\n", tooltips.read_text(encoding="utf-8"))
 
     def test_state_table_must_match_diagram(self) -> None:
         messages = self._messages("| 確定 | Confirmed | Confirmed |", "| 承認済み | Approved | Approved |")
@@ -880,7 +909,6 @@ class AgreementTest(unittest.TestCase):
             ("- 判定: DT-WRK-001\n", "- 判定: DT-WRK-001。HTTPのエラーにする\n", "技術の用語があります。「実装への注記」に移してください: OP-WRK-001 HTTP"),
             ("- 判定: DT-WRK-001\n", "- work_scheduleに保存する\n", "技術の用語があります。「実装への注記」に移してください: OP-WRK-001 work_schedule"),
             ("- 判定: DT-WRK-001\n", "- work_schedule に保存する\n", "技術の用語があります。「実装への注記」に移してください: OP-WRK-001 work_schedule"),
-            ("確定した予定は変更できない → WRK-E010", "確定した予定は変更できない", "エラーになる条件が業務ルールに書かれていません: OP-WRK-002 WRK-E010"),
             ("## 用語\n", "## 言葉\n", "必要な節がありません: ## 用語"),
             ("### OP-WRK-010 詳細取得\n#### 業務ルール", "### OP-WRK-010 詳細取得\n#### 規則", "必要な節がありません: OP-WRK-010 #### 業務ルール"),
             ("## 権限\n", "## 権限について\n", "必要な節がありません: ## 権限"),

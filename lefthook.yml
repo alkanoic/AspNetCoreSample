@@ -11,7 +11,7 @@ pre-commit:
   parallel: true
   jobs:
     - name: docsync expand (設計書の展開)
-      glob: "{docs/design/**/*.md,tools/docsync/**/*.py}"
+      glob: "{docs/design/**/*.{md,txt},tools/docsync/**/*.py}"
       run: bash tools/docsync/run.sh expand --check
 
     - name: docsync generate (設計書から生成する定数)
