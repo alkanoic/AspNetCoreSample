@@ -69,7 +69,8 @@ try
     builder.Services.Configure<KeycloakOptions>(builder.Configuration.GetSection(KeycloakOptions.Position));
     var consumerKeycloakOptions = builder.Configuration.GetSection(ConsumerKeycloakOptions.Position).Get<ConsumerKeycloakOptions>()
                                   ?? new ConsumerKeycloakOptions();
-    builder.Services.AddAuthentication(options =>
+    builder.Services.Configure<ConsumerKeycloakOptions>(builder.Configuration.GetSection(ConsumerKeycloakOptions.Position));
+    var authentication = builder.Services.AddAuthentication(options =>
     {
         options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
         options.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
@@ -95,26 +96,36 @@ try
           options.Events.OnRemoteFailure = RedirectHomeOnCorrelationFailure;
       })
       // 一般利用者向け（BtoC）のサンプル。利用者もログインの状態も、社内向けとは分ける
-      .AddCookie(ConsumerController.CookieScheme, options => options.ForwardChallenge = ConsumerController.OidcScheme)
-      .AddOpenIdConnect(ConsumerController.OidcScheme, options =>
+      .AddCookie(ConsumerController.CookieScheme, options =>
       {
-          options.SignInScheme = ConsumerController.CookieScheme;
-          options.Authority = consumerKeycloakOptions.Authority;
-          options.ClientId = consumerKeycloakOptions.ClientId;
-          options.ClientSecret = consumerKeycloakOptions.ClientSecret;
-          options.ResponseType = OpenIdConnectResponseType.Code;
-          options.Scope.Add("email");
-          options.CallbackPath = "/signin-oidc-consumer";
-          options.SignedOutCallbackPath = "/signout-callback-oidc-consumer";
-          options.RemoteSignOutPath = "/signout-oidc-consumer";
-          // ログアウトのときに、Keycloak に ID トークンを渡すため
-          options.SaveTokens = true;
-          options.MapInboundClaims = false;
-          options.TokenValidationParameters.NameClaimType = "name";
-          // 開発のためHttpを許可する
-          options.RequireHttpsMetadata = false;
-          options.Events.OnRemoteFailure = RedirectHomeOnCorrelationFailure;
+          // 接続先がない環境では、ログインが必要なページを開いても、使えないことを示すトップに戻す
+          options.LoginPath = "/Consumer";
+          options.ForwardChallenge = consumerKeycloakOptions.IsConfigured ? ConsumerController.OidcScheme : null;
       });
+    // 接続先が空のまま登録すると、ほかのページも含めてすべての要求がエラーになる
+    if (consumerKeycloakOptions.IsConfigured)
+    {
+        authentication.AddOpenIdConnect(ConsumerController.OidcScheme, options =>
+        {
+            options.SignInScheme = ConsumerController.CookieScheme;
+            options.Authority = consumerKeycloakOptions.Authority;
+            options.ClientId = consumerKeycloakOptions.ClientId;
+            options.ClientSecret = consumerKeycloakOptions.ClientSecret;
+            options.ResponseType = OpenIdConnectResponseType.Code;
+            options.Scope.Add("email");
+            options.CallbackPath = "/signin-oidc-consumer";
+            options.SignedOutCallbackPath = "/signout-callback-oidc-consumer";
+            options.RemoteSignOutPath = "/signout-oidc-consumer";
+            // ログアウトのときに、Keycloak に ID トークンを渡すため
+            options.SaveTokens = true;
+            options.MapInboundClaims = false;
+            options.TokenValidationParameters.NameClaimType = "name";
+            // 開発のためHttpを許可する
+            options.RequireHttpsMetadata = false;
+            options.Events.OnRemoteFailure = RedirectHomeOnCorrelationFailure;
+        });
+    }
+
     builder.Services.AddAuthorization();
 
     var vapidSection = builder.Configuration.GetSection(AspNetCoreSample.Mvc.Options.VapidOption.Position);
