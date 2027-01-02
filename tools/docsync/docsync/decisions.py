@@ -10,6 +10,8 @@
     // EX-WRK-002: 5:00〜12:00 | 登録できる
 更新に共通の決まりは、当てはまる操作ごとに書く。
     // OP-WRK-002/COM-UPD-002-02: ROW_VERSION に 1 を加える
+操作の業務ルールは、front matter に rule-tests: required を書いた塊だけ、箇条書きの文ごとに書く。
+    // OP-WRK-011: 勤務日の新しい順に並べる
 """
 
 from __future__ import annotations
@@ -20,7 +22,9 @@ import re
 
 from .parser import DT_DEFINITION, ERROR_CODE, extract_tables
 
-ROW_COMMENT = re.compile(r"^\s*//\s*((?:DT|INV|EX)-[A-Z0-9]+-\d+|OP-[A-Z0-9]+-\d+/COM-[A-Z0-9]+-\d+-\d+):\s*(.*?)\s*$")
+ROW_COMMENT = re.compile(r"^\s*//\s*((?:DT|INV|EX)-[A-Z0-9]+-\d+|OP-[A-Z0-9]+-\d+(?:/COM-[A-Z0-9]+-\d+-\d+)?):\s*(.*?)\s*$")
+# 判定表への参照だけの行。判定表の行ごとにテストと照合するため、業務ルールの文としては数えない
+DECISION_REFERENCE = re.compile(r"[^。]*判定: DT-[A-Z0-9]+-\d+")
 INVARIANT_HEADING = "## 不変条件"
 INVARIANT = re.compile(r"^- (INV-[A-Z0-9]+-\d+): (\S.*?)\s*$")
 INVARIANT_ID = re.compile(r"\bINV-[A-Z0-9]+-\d+\b")
@@ -138,6 +142,12 @@ def invariant_row(sentence: str) -> Row:
     return tuple(cell.strip() for cell in sentence.split("|"))
 
 
+def parse_rules(section: str) -> list[Row]:
+    """操作の「業務ルール」の節の箇条書きを、テストのコメントと比べられる形で返す。"""
+    sentences = [line[2:].strip() for line in section.splitlines() if line.startswith("- ")]
+    return [invariant_row(sentence) for sentence in sentences if not DECISION_REFERENCE.fullmatch(sentence)]
+
+
 def parse_test_cases(path: Path, text: str) -> list[TestCase]:
     lines = text.splitlines()
     cases: list[TestCase] = []
@@ -153,7 +163,9 @@ def parse_test_cases(path: Path, text: str) -> list[TestCase]:
         if start < len(lines) and TEST_ATTRIBUTE.match(lines[start]):
             end = next((i for i in range(start, len(lines)) if lines[i].rstrip() == "    }"), len(lines) - 1)
             method = [item for item in lines[start:end + 1] if not item.lstrip().startswith("//")]
-            body = "\n".join([method[0], *(item for item in method[1:] if "[InlineData" not in item)])
+            # 業務ルールの文は [Theory] 全体で確かめることがあるため、[Theory] の前のコメントには、すべての InlineData を対応させる
+            whole = match.group(1).startswith("OP-") and "[Theory" in method[0]
+            body = "\n".join([method[0], *(item for item in method[1:] if whole or "[InlineData" not in item)])
             # Theory の属性は InlineData より上にある
             first = start
             while first > 0 and lines[first - 1].strip().startswith(("[", "//")):
