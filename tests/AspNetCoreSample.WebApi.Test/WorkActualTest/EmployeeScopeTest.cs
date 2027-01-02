@@ -174,6 +174,8 @@ public sealed class EmployeeScopeTest : IClassFixture<WebApplicationFactoryFixtu
         var user = await PermissionsAsync("user");
         Assert.Equal([WorkSchedulePolicies.Register], user.Policies.Where(p => p.StartsWith("Work", StringComparison.Ordinal)));
         Assert.Equal(own, user.EmployeeId);
+        Assert.Equal("本人", user.EmployeeName);
+        Assert.StartsWith("T-", user.EmployeeNumber, StringComparison.Ordinal);
 
         var test = await PermissionsAsync("test");
         Assert.Empty(test.Policies);

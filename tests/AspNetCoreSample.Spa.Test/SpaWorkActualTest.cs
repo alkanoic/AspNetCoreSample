@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.RegularExpressions;
 
 using Microsoft.Playwright;
@@ -35,7 +34,7 @@ public sealed class SpaWorkActualTest
         var confirm = page.GetByRole(AriaRole.Button, new() { Name = "確定", Exact = true });
 
         await OpenNewAsync(page);
-        await page.GetByLabel("従業員ID").FillAsync(employeeId.ToString(CultureInfo.InvariantCulture));
+        await SelectEmployeeAsync(page, employeeId);
         await page.GetByLabel("勤務日").FillAsync("2026-04-01");
         await AddDetailAsync(page, 1, "09:00", "12:00");
         await page.GetByRole(AriaRole.Button, new() { Name = "登録", Exact = true }).ClickAsync();
@@ -122,13 +121,15 @@ public sealed class SpaWorkActualTest
         await Expect(register).ToBeVisibleAsync();
 
         // SCR-WRK-110-01: 業務エラーは、エラーコードとメッセージをそのまま画面上部に表示する(画面側で文言を持たない)
-        await page.GetByLabel("従業員ID").FillAsync("999999");
+        var duplicatedId = await _fixture.CreateEmployeeAsync("重複花子");
+        await _fixture.CreateWorkActualsAsync(duplicatedId, new DateOnly(2026, 4, 1), 1);
+        await SelectEmployeeAsync(page, duplicatedId);
         await page.GetByLabel("勤務日").FillAsync("2026-04-01");
         await register.ClickAsync();
-        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("WRK-E104");
-        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("従業員が存在しません");
+        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("WRK-E102");
+        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("同一従業員・勤務日の実績が既に存在します");
 
-        await page.GetByLabel("従業員ID").FillAsync(employeeId.ToString(CultureInfo.InvariantCulture));
+        await SelectEmployeeAsync(page, employeeId);
         await register.ClickAsync();
 
         // SCR-WRK-110-03: 明細0件でも登録できる(確定時に検証)
@@ -191,7 +192,7 @@ public sealed class SpaWorkActualTest
         // SCR-WRK-110-17: 理由は、画面を開き直しても保存済みの内容を表示する
         await page.GetByRole(AriaRole.Link, new() { Name = "戻る" }).ClickAsync();
         await Expect(page.GetByTestId("total-count")).ToBeVisibleAsync();
-        await page.GetByLabel("従業員ID").FillAsync(employeeId.ToString(CultureInfo.InvariantCulture));
+        await SelectEmployeeAsync(page, employeeId);
         await page.GetByRole(AriaRole.Button, new() { Name = "検索" }).ClickAsync();
         await page.GetByRole(AriaRole.Link, new() { Name = "2026-08-01" }).ClickAsync();
         await Expect(page.GetByLabel("理由")).ToHaveValueAsync("急な出勤");
@@ -220,8 +221,16 @@ public sealed class SpaWorkActualTest
 
         await OpenNewAsync(page, "user");
 
-        // SCR-WRK-110-21: 新規モードの従業員 ID には、最初から本人の従業員 ID を入れる。本人がいないときは空にする。入れた後も変更できる
-        await Expect(page.GetByLabel("従業員ID")).ToHaveValueAsync(employeeId.ToString(CultureInfo.InvariantCulture));
+        // SCR-WRK-110-21: 新規モードの従業員には、最初から本人を入れる。本人がいないときは空にする
+        await Expect(EmployeeSelect(page)).ToHaveTextAsync($"SPA-{employeeId} 本人三郎");
+
+        // SCR-WRK-110-24: 従業員は、従業員番号か氏名で検索して選ぶ。検索できるのは従業員を管理できる役割の人だけで、ほかの人は本人だけを選べる
+        await EmployeeSelect(page).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Option)).ToHaveTextAsync([$"SPA-{employeeId} 本人三郎"]);
+        await Expect(page.GetByPlaceholder("従業員番号か氏名で検索")).ToHaveCountAsync(0);
+        await Expect(page.GetByLabel("退職した従業員も含める")).ToHaveCountAsync(0);
+        await page.Keyboard.PressAsync("Escape");
+
         await RegisterAsync(page, null, "2026-08-02");
         await page.GetByLabel("理由").FillAsync("急な出勤");
         await page.GetByRole(AriaRole.Button, new() { Name = "保存" }).ClickAsync();
@@ -279,30 +288,42 @@ public sealed class SpaWorkActualTest
 
     [Fact(Timeout = 240_000)]
     [Trait("Category", nameof(SpaWorkActualTest))]
-    public async ValueTask 権限を取得する前に入力した従業員IDは_本人の従業員IDで上書きしない()
+    public async ValueTask 従業員を検索して選べ_選ばなければ登録しない()
     {
-        await _fixture.CreateEmployeeAsync("本人四郎", "user");
+        var employeeId = await _fixture.CreateEmployeeAsync("実績選択太郎");
+        var retiredId = await _fixture.CreateEmployeeAsync("実績選択花子");
+        await _fixture.RetireEmployeeAsync(retiredId, new DateOnly(2026, 3, 31));
 
         using var playwright = await Playwright.CreateAsync();
         await using var browser = await playwright.Chromium.LaunchAsync(PlaywrightSettings.DefaultBrowserTypeLaunchOptions());
         await using var context = await browser.NewContextAsync(PlaywrightSettings.DefaultBrowserNewContextOptions());
         PlaywrightSettings.SetDefaultBrowserContext(context);
         var page = await context.NewPageAsync();
+        var options = page.GetByRole(AriaRole.Option);
 
-        // 従業員 ID を入力し終えるまで、権限の応答を止める
-        var filled = new TaskCompletionSource();
-        await page.RouteAsync("**/api/me/permissions", async route =>
-        {
-            await filled.Task;
-            await route.ContinueAsync();
-        });
-        await OpenNewAsync(page, "user");
-        await page.GetByLabel("従業員ID").FillAsync("999999");
-        filled.SetResult();
+        await LoginAsync(page, _fixture.SpaUrl, "admin", "admin");
+        await page.GetByRole(AriaRole.Link, new() { Name = "勤務実績の登録" }).ClickAsync();
+        await page.GetByLabel("勤務日").FillAsync("2026-04-20");
+        await page.GetByRole(AriaRole.Button, new() { Name = "登録", Exact = true }).ClickAsync();
 
-        // 登録ボタンが活性になれば、権限を取得し終えている
-        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "登録", Exact = true })).ToBeEnabledAsync();
-        await Expect(page.GetByLabel("従業員ID")).ToHaveValueAsync("999999");
+        // SCR-WRK-110-26: 従業員を選んでいないときは、登録をせず、直す欄を示す
+        await Expect(page.GetByText("従業員を選択してください")).ToBeVisibleAsync();
+        Assert.EndsWith("/new", page.Url, StringComparison.Ordinal);
+
+        await SearchEmployeeAsync(page, "実績選択");
+
+        // SCR-WRK-110-25: 退職した従業員は、「退職した従業員も含める」を選んだときだけ選択肢に表示する
+        await Expect(options).ToHaveTextAsync([$"SPA-{employeeId} 実績選択太郎"]);
+        await page.Keyboard.PressAsync("Escape");
+        await page.GetByLabel("退職した従業員も含める").ClickAsync();
+        await SearchEmployeeAsync(page, "実績選択");
+        await Expect(options).ToHaveCountAsync(2);
+        await Expect(options.Filter(new() { HasText = "実績選択花子" })).ToContainTextAsync("退職日 2026-03-31");
+
+        // SCR-WRK-110-24: 従業員は、従業員番号か氏名で検索して選ぶ。検索できるのは従業員を管理できる役割の人だけで、ほかの人は本人だけを選べる
+        await options.Filter(new() { HasText = "実績選択太郎" }).ClickAsync();
+        await Expect(EmployeeSelect(page)).ToHaveTextAsync($"SPA-{employeeId} 実績選択太郎");
+        await Expect(page.GetByText("従業員を選択してください")).ToHaveCountAsync(0);
     }
 
     [Fact(Timeout = 240_000)]
@@ -322,7 +343,7 @@ public sealed class SpaWorkActualTest
 
         await LoginAsync(page, _fixture.SpaUrl, "admin", "admin");
         await page.GetByRole(AriaRole.Link, new() { Name = "勤務実績の登録" }).ClickAsync();
-        await page.GetByLabel("従業員ID").FillAsync(employeeId.ToString(CultureInfo.InvariantCulture));
+        await SelectEmployeeAsync(page, employeeId);
         await page.GetByLabel("勤務日").FillAsync("2026-04-10");
         await page.GetByRole(AriaRole.Button, new() { Name = "行追加" }).ClickAsync();
         await start.FillAsync("22:00");
@@ -358,13 +379,13 @@ public sealed class SpaWorkActualTest
 
     /// <summary>
     /// 新規モードで 9:00-12:00 の実績を登録し、詳細モードが表示されるまで待つ。
-    /// employeeId が null なら、最初から入っている従業員 ID のまま登録する。
+    /// employeeId が null なら、最初から入っている従業員のまま登録する。
     /// </summary>
     private static async Task RegisterAsync(IPage page, int? employeeId, string workDate)
     {
         if (employeeId is { } id)
         {
-            await page.GetByLabel("従業員ID").FillAsync(id.ToString(CultureInfo.InvariantCulture));
+            await SelectEmployeeAsync(page, id);
         }
 
         await page.GetByLabel("勤務日").FillAsync(workDate);

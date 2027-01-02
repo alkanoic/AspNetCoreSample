@@ -452,7 +452,7 @@ class GenerateTest(unittest.TestCase):
         aggregates, screens = load_docs(DOCS_ROOT)
         files, _ = generated_files(aggregates, self.CODE_ROOT, self.ROOT_NAMESPACE, None, ts_dir, screens)
         generated = {path.name: content for path, content in files.items() if path.suffix == ".ts"}
-        self.assertEqual({"WorkSchedule.ts", "WorkActual.ts"}, set(generated))
+        self.assertEqual({"Employee.ts", "WorkSchedule.ts", "WorkActual.ts"}, set(generated))
         # 画面設計書のない塊の定数は生成しない
         schedule_only = [s for s in screens if s.meta["id"].startswith("SCR-WRK-01")]
         files, _ = generated_files(aggregates, self.CODE_ROOT, self.ROOT_NAMESPACE, None, ts_dir, schedule_only)
@@ -1175,9 +1175,9 @@ class ScreenItemTest(unittest.TestCase):
     def test_comment_must_be_verified_in_a_running_test(self) -> None:
         comment = "        // SCR-WRK-010-01: 業務エラーは、エラーコードとメッセージをそのまま画面上部に表示する(画面側で文言を持たない)\n"
         check = "".join(
-            f'        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("{text}");\n' for text in ("WRK-E004", "従業員が存在しません")
+            f'        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("{text}");\n' for text in ("WRK-E002", "同一従業員・勤務日の予定が既に存在します")
         )
-        fact = "    [Fact(Timeout = 240_000)]\n    [Trait(\"Category\", nameof(SpaWorkScheduleTest))]\n    public async ValueTask 存在しない従業員"
+        fact = "    [Fact(Timeout = 240_000)]\n    [Trait(\"Category\", nameof(SpaWorkScheduleTest))]\n    public async ValueTask 同じ勤務日の登録"
         for old, new, expected in (
             (comment, "", "E2E がありません: // SCR-WRK-010-01"),
             (comment + check, comment, "確認(Expect / Assert / WaitForURLAsync)がありません"),
@@ -1257,7 +1257,8 @@ class ScreenFieldTest(unittest.TestCase):
         table = "| 画面項目 | 種類 | 対応 | 備考 |\n|---|---|---|---|\n| 開始 | 入力 | `startTime` | |\n\n"
         cases = (
             ("重複", (actual_doc, "## 操作:登録ボタン", heading + table + "## 操作:登録ボタン"), "1 か所にだけ書いてください(SCR-WRK-010 にあります)"),
-            ("参照がない", (actual_doc, "行は SCR-WRK-010 の「明細の行」", ""), "備考に SCR-WRK-010 と書いてください"),
+            ("参照がない", (actual_doc, "行は SCR-WRK-010 の「明細の行」", ""), "画面項目の節に SCR-WRK-010 の「明細の行」 と書いてください"),
+            ("別の部品への参照だけがない", (actual_doc, "SCR-WRK-010 の「従業員の選択」", "SCR-WRK-010"), "画面項目の節に SCR-WRK-010 の「従業員の選択」 と書いてください"),
             ("この画面の API にない項目", (actual_doc, "operations: [OP-WRK-101, OP-WRK-102, ", "operations: ["), "「開始」(入力)を、この画面で使えません"),
         )
         for name, edit, expected in cases:

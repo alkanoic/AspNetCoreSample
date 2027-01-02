@@ -4900,7 +4900,9 @@
       "MyPermissions": {
         "required": [
           "policies",
-          "employeeId"
+          "employeeId",
+          "employeeNumber",
+          "employeeName"
         ],
         "type": "object",
         "properties": {
@@ -4918,6 +4920,18 @@
               "string"
             ],
             "format": "int32"
+          },
+          "employeeNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "employeeName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

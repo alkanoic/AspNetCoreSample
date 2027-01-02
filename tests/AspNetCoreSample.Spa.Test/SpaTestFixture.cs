@@ -11,7 +11,6 @@ public sealed class SpaTestFixture : IAsyncLifetime
     private readonly object _logLock = new();
     private Process? _spaProcess;
     private StreamWriter? _spaLog;
-    private int _employeeCount;
 
     public string WebApiUrl => _webFactory.HostUrl;
 
@@ -28,7 +27,7 @@ public sealed class SpaTestFixture : IAsyncLifetime
     }
 
     /// <summary>
-    /// 画面のテストで使う従業員を DB に作り、採番した Id を返す。loginUserName を渡すと、そのユーザーの本人にする。
+    /// 画面のテストで使う従業員を DB に作り、採番した Id を返す。従業員番号は「SPA-Id」にする。loginUserName を渡すと、そのユーザーの本人にする。
     /// ログインユーザーと結び付く従業員は 1 人だけのため、ほかのテストが作った結び付きは外す。
     /// </summary>
     public async Task<int> CreateEmployeeAsync(string name, string? loginUserName = null)
@@ -37,12 +36,9 @@ public sealed class SpaTestFixture : IAsyncLifetime
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
         command.CommandText = "UPDATE employee SET login_user_name = NULL WHERE login_user_name = @loginUserName; "
-            + "INSERT INTO employee (employee_number, employee_name, login_user_name, row_version, create_at, create_user, update_at, update_user) "
-            + "VALUES (@number, @name, @loginUserName, 1, now(), 'spa-test', now(), 'spa-test') RETURNING id";
-        var number = command.CreateParameter();
-        number.ParameterName = "number";
-        number.Value = $"SPA-{Interlocked.Increment(ref _employeeCount)}";
-        command.Parameters.Add(number);
+            + "WITH n AS (SELECT nextval(pg_get_serial_sequence('employee', 'id')) AS id) "
+            + "INSERT INTO employee (id, employee_number, employee_name, login_user_name, row_version, create_at, create_user, update_at, update_user) OVERRIDING SYSTEM VALUE "
+            + "SELECT id, 'SPA-' || id, @name, @loginUserName, 1, now(), 'spa-test', now(), 'spa-test' FROM n RETURNING id";
         var parameter = command.CreateParameter();
         parameter.ParameterName = "name";
         parameter.Value = name;
@@ -54,6 +50,14 @@ public sealed class SpaTestFixture : IAsyncLifetime
         command.Parameters.Add(login);
         return Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
     }
+
+    /// <summary>従業員の退職日を登録する。</summary>
+    public Task RetireEmployeeAsync(int employeeId, DateOnly retirementDate) => ExecuteForEmployeeAsync(
+        $"UPDATE employee SET retirement_date = '{retirementDate:yyyy-MM-dd}' WHERE id = @employeeId", employeeId);
+
+    /// <summary>別のユーザーが先に更新した状態を作る。従業員の row_version を進める。</summary>
+    public Task AdvanceEmployeeRowVersionAsync(int employeeId) => ExecuteForEmployeeAsync(
+        "UPDATE employee SET row_version = row_version + 1 WHERE id = @employeeId", employeeId);
 
     /// <summary>ログインユーザーと従業員の結び付きを外す。</summary>
     public async Task UnlinkEmployeesAsync(string loginUserName)

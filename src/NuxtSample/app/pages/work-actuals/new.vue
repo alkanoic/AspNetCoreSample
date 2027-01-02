@@ -3,9 +3,13 @@
     <h1 class="text-xl font-bold">勤務実績の登録</h1>
     <ApiErrors :errors="errors.length > 0 ? errors : permissionErrors" />
     <form class="space-y-4" @submit.prevent="submit">
-      <UFormField label="従業員ID" name="employeeId" required>
-        <UInput v-model="employeeId" type="number" min="1" required />
-      </UFormField>
+      <EmployeeSelect
+        v-model="employeeId"
+        :loaded="loaded"
+        :own="ownEmployee"
+        :searchable="can(EmployeePolicies.Manage)"
+        :error="employeeError"
+      />
       <UFormField label="勤務日" name="workDate" required>
         <UInput v-model="workDate" type="date" required />
       </UFormField>
@@ -30,19 +34,29 @@
     WorkActualDetailInput,
     WorkActualError,
   } from "~/composables/useWorkActualApi";
+  import { EmployeePolicies } from "~/constants/generated/Employee";
   import { WorkActualPolicies } from "~/constants/generated/WorkActual";
 
   // SCR-WRK-110 勤務実績の登録画面(新規モード)
   definePageMeta({ middleware: "auth" });
 
   const api = useWorkActualApi();
-  const { hasTarget, fillOwnEmployeeId, permissionErrors } = usePermissions();
+  const {
+    can,
+    hasTarget,
+    loaded,
+    ownEmployee,
+    fillOwnEmployeeId,
+    permissionErrors,
+  } = usePermissions();
   // 登録できる従業員がいる
   const canRegister = computed(() =>
     hasTarget(WorkActualPolicies.AllEmployees)
   );
   const employeeId = ref("");
   fillOwnEmployeeId(employeeId);
+  const employeeError = ref("");
+  watch(employeeId, () => (employeeError.value = ""));
   const workDate = ref("");
   const details = ref<WorkActualDetailInput[]>([]);
   const errors = ref<WorkActualError[]>([]);
@@ -51,6 +65,11 @@
   // 登録ボタン(OP-WRK-101)。明細 0 件でも押下できる。業務ルールの判定は WebApi が行う
   async function submit() {
     errors.value = [];
+    // 従業員を選んでいなければ、登録せずにその欄を示す
+    if (employeeId.value === "") {
+      employeeError.value = "従業員を選択してください";
+      return;
+    }
     submitting.value = true;
     try {
       const result = await api.register({

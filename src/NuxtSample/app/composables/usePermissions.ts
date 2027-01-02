@@ -1,6 +1,10 @@
 import { mePermissions } from "~/api/generated/endpoints";
 import type { MyPermissions } from "~/api/generated/model";
 import { toResult, type ApiErrorItem } from "~/api/apiResult";
+import {
+  employeeLabel,
+  type EmployeeOption,
+} from "~/composables/useEmployeeApi";
 
 /**
  * ログインユーザーの権限。押せないボタンを非活性にするために使う。
@@ -27,17 +31,38 @@ export function usePermissions() {
   const hasTarget = (allEmployeesPolicy: string): boolean =>
     can(allEmployeesPolicy) || permissions.value?.employeeId != null;
 
-  /**
-   * 従業員 ID の入力欄に、本人の従業員 ID を入れる。本人がいなければ何もしない。
-   * 権限を取得するまでに入力された値は、上書きしない
-   */
+  /** 権限を取得し終えたか */
+  const loaded = computed(() => permissions.value !== undefined);
+
+  /** 本人の従業員。いなければ undefined */
+  const ownEmployee = computed<EmployeeOption | undefined>(() => {
+    const own = permissions.value;
+    return own?.employeeId == null
+      ? undefined
+      : {
+          id: own.employeeId,
+          label: employeeLabel({
+            employeeNumber: own.employeeNumber ?? "",
+            employeeName: own.employeeName ?? "",
+          }),
+        };
+  });
+
+  /** 従業員の選択に、本人を入れる。本人がいないか、選択済みなら何もしない */
   const fillOwnEmployeeId = (employeeId: Ref<string>): void => {
-    watch(permissions, (value) => {
-      if (value?.employeeId != null && employeeId.value === "") {
-        employeeId.value = String(value.employeeId);
+    watch(ownEmployee, (own) => {
+      if (own && employeeId.value === "") {
+        employeeId.value = String(own.id);
       }
     });
   };
 
-  return { can, hasTarget, fillOwnEmployeeId, permissionErrors };
+  return {
+    can,
+    hasTarget,
+    loaded,
+    ownEmployee,
+    fillOwnEmployeeId,
+    permissionErrors,
+  };
 }

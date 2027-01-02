@@ -315,8 +315,11 @@ def _check_shared(
     """ほかの画面設計書に表がある部品を、この画面の操作の API と照合する。文言は、表を書いた画面の検査で照合する。"""
     owner_id = owner.meta.get("id")
     issues: list[Issue] = []
-    if owner_id not in SCREEN_ID.findall(section_text(screen)):
-        issues.append(Issue(screen.path, f"部品の画面項目は {owner_id} にあります。画面項目の備考に {owner_id} と書いてください: {name}"))
+    # 同じ画面設計書に複数の部品の表があるため、画面 ID だけでなく見出しの名前でも参照を確かめる
+    title = re.search(rf"^### (.+?)\(`{re.escape(name)}`\)", section_text(owner), re.MULTILINE)
+    reference = f"{owner_id} の「{title.group(1)}」" if title else str(owner_id)
+    if reference not in section_text(screen):
+        issues.append(Issue(screen.path, f"部品の画面項目は {owner_id} にあります。画面項目の節に {reference} と書いてください: {name}"))
     for row in rows:
         if problem := _check_target(screen, row, template.bound_words, api):
             issues.append(Issue(screen.path, f"{owner_id} に書かれた部品の画面項目「{row.name}」({row.kind})を、この画面で使えません: {problem}"))

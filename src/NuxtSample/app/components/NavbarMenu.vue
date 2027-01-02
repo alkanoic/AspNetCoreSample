@@ -160,6 +160,14 @@
       ],
     },
     {
+      label: "従業員",
+      defaultOpen: true,
+      links: [
+        { label: "従業員の一覧", to: "/employees" },
+        { label: "従業員の登録", to: "/employees/new" },
+      ],
+    },
+    {
       label: "勤務予定",
       defaultOpen: true,
       links: [

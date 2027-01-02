@@ -33,7 +33,7 @@ export type WorkScheduleError = ApiErrorItem;
 export interface WorkScheduleSearchCondition {
   from: string;
   to: string;
-  employeeId: string | number;
+  employeeId: string;
   status: string;
 }
 

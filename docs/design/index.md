@@ -6,6 +6,10 @@ related:
     note: "業務ルール・更新仕様の正"
   - path: ssot/aggregates/AGG-WRK-002_勤務実績.md
     note: "勤務予定を参照する勤務実績の塊"
+  - path: screens/SCR-EMP-010_従業員登録.md
+    note: "従業員の画面設計"
+  - path: screens/SCR-EMP-011_従業員一覧.md
+    note: "従業員の一覧の画面設計"
   - path: screens/SCR-WRK-010_勤務予定登録.md
     note: "操作の仕様を展開した画面設計"
   - path: screens/SCR-WRK-011_勤務予定一覧.md
@@ -86,6 +90,8 @@ related:
 - [AGG-EMP-001 従業員](ssot/aggregates/AGG-EMP-001_従業員.md)
 - [AGG-WRK-001 勤務予定](ssot/aggregates/AGG-WRK-001_勤務予定.md)
 - [AGG-WRK-002 勤務実績](ssot/aggregates/AGG-WRK-002_勤務実績.md)
+- [SCR-EMP-010 従業員の登録画面](screens/SCR-EMP-010_従業員登録.md)
+- [SCR-EMP-011 従業員の一覧画面](screens/SCR-EMP-011_従業員一覧.md)
 - [SCR-WRK-010 勤務予定の登録画面](screens/SCR-WRK-010_勤務予定登録.md)
 - [SCR-WRK-011 勤務予定の一覧画面](screens/SCR-WRK-011_勤務予定一覧.md)
 - [SCR-WRK-110 勤務実績の登録画面](screens/SCR-WRK-110_勤務実績登録.md)
@@ -100,6 +106,8 @@ related:
 - [AGG-EMP-001 従業員](ssot/aggregates/AGG-EMP-001_従業員.md) — 勤務を登録する対象になる従業員の塊
 - [AGG-WRK-001 勤務予定](ssot/aggregates/AGG-WRK-001_勤務予定.md) — 業務ルール・更新仕様の正
 - [AGG-WRK-002 勤務実績](ssot/aggregates/AGG-WRK-002_勤務実績.md) — 勤務予定を参照する勤務実績の塊
+- [SCR-EMP-010 従業員の登録画面](screens/SCR-EMP-010_従業員登録.md) — 従業員の画面設計
+- [SCR-EMP-011 従業員の一覧画面](screens/SCR-EMP-011_従業員一覧.md) — 従業員の一覧の画面設計
 - [SCR-WRK-010 勤務予定の登録画面](screens/SCR-WRK-010_勤務予定登録.md) — 操作の仕様を展開した画面設計
 - [SCR-WRK-011 勤務予定の一覧画面](screens/SCR-WRK-011_勤務予定一覧.md) — 一覧取得を使う画面設計
 - [SCR-WRK-110 勤務実績の登録画面](screens/SCR-WRK-110_勤務実績登録.md) — 勤務実績の画面設計

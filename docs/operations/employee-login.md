@@ -1,5 +1,7 @@
 ---
 related:
+  - path: ../design/screens/SCR-EMP-010_従業員登録.md
+    note: "結び付けと退職日の登録に使う画面"
   - path: ../design/ssot/aggregates/AGG-EMP-001_従業員.md
     note: "従業員の登録・退職日・結び付けの決まり"
   - path: ../design/ssot/aggregates/AGG-WRK-001_勤務予定.md
@@ -11,43 +13,26 @@ related:
 ---
 # 従業員とログインユーザーの結び付け
 
-一般の従業員が自分の勤務予定と勤務実績を操作できるように、従業員を Keycloak のユーザーに結び付ける手順です。管理者は API（`/api/employees`）でも設定できますが、画面はまだありません。ここでは、システム管理者がデータベースに直接書き込む手順を説明します。
+一般の従業員が自分の勤務予定と勤務実績を操作できるように、従業員を Keycloak のユーザーに結び付ける手順です。管理者が、従業員の画面（[SCR-EMP-010](../design/screens/SCR-EMP-010_従業員登録.md)）で設定します。
 
 ## 前提
 
-- 作業する人は、データベース `sample` を更新でき、Keycloak の realm `Test` のユーザーを管理できる
-- 従業員が `employee` テーブルに登録されている
+- 作業する人は、クライアント `test-client` のロール `admin` を持ち、Keycloak の realm `Test` のユーザーを管理できる
 - だれをどのユーザーに結び付けるかの一覧は、個人の情報を含むため、リポジトリに置かず外部で管理する
 
 ## 決まり
 
-- `employee` テーブルの `login_user_name` に、Keycloak のユーザー名を書く。メールアドレスや表示名ではない
-- 大文字と小文字は区別する。Keycloak はユーザー名を小文字で保存するため、小文字で書く
-- 1 つのユーザー名に結び付けられる従業員は 1 人だけ。2 人目に書くと、一意制約 `employee_uk1` のエラーになる
-- 結び付けない従業員は、空文字ではなく `NULL` にする
+- ユーザー名の欄には、Keycloak のユーザー名を入力する。メールアドレスや表示名ではない
+- 1 つのユーザー名に結び付けられる従業員は 1 人だけ
 - 管理者のロール `admin` を持つ人は、結び付けがなくても、全従業員の勤務を操作できる
 
 ## 結び付ける
 
 1. Keycloak の管理画面で、対象のユーザーのユーザー名を確認する
 2. 同じ画面で、クライアント `test-client` のロール `user` が付いていることを確認する。ロールがないと、勤務予定を登録できない
-3. 従業員の ID を調べる。同姓同名の人がいるときは、従業員番号で区別する
-
-    ```sql
-    SELECT id, employee_number, employee_name, login_user_name, retirement_date FROM employee ORDER BY employee_number;
-    ```
-
-4. ユーザー名を書き込む。次の例の `1`・`taro.yamada`・`sysadmin` は、従業員の ID・ユーザー名・作業した人の名前に置き換える
-
-    ```sql
-    BEGIN;
-    UPDATE employee
-    SET login_user_name = 'taro.yamada', row_version = row_version + 1, update_at = LOCALTIMESTAMP, update_user = 'sysadmin'
-    WHERE id = 1 AND login_user_name IS NULL
-    RETURNING id, employee_number, employee_name, login_user_name;
-    ```
-
-5. 表示された従業員が正しければ `COMMIT;` を、違っていれば `ROLLBACK;` を実行する。1 件も表示されないときは、ID が違うか、すでに別のユーザーに結び付いている
+3. 「従業員の一覧」で対象の従業員を検索し、従業員番号のリンクを開く。まだ登録していなければ、「従業員の登録」で従業員番号と氏名を登録する
+4. ユーザー名を入力し、「結び付ける」を押す
+5. 「結び付いているユーザー名」に、入力したユーザー名が表示されることを確認する
 6. 「設定を確かめる」の手順で確認する
 
 結び付けはすぐに有効になります。画面を開いている人は、再読み込みすると反映されます。ロールを付けたり外したりしたときは、ログインし直すと反映されます。
@@ -56,43 +41,21 @@ related:
 
 | 場面 | 作業 |
 | ---- | ---- |
-| 退職 | 退職日を登録し、Keycloak でユーザーを無効にする。退職日を過ぎたら、結び付けを外す。勤務の記録を残すため、従業員の行は削除しない |
+| 退職 | 退職日を入力して保存し、Keycloak でユーザーを無効にする。退職日を過ぎたら、「解除」を押して結び付けを外す |
 | ユーザー名の変更 | Keycloak で変更した直後に、結び付けを外し、新しいユーザー名で結び付ける。結び付け直すまで、本人は操作できない |
 | 別の人に結び付けていた | 先に結び付けを外し、正しい従業員に結び付ける。誤っていた間に登録・変更された勤務を確認する |
 
-退職日を過ぎた人は、結び付けが残っていても、自分の勤務を操作できません。ただし、同じユーザー名を別の人が使うときは、先に外さないと、新しい人に結び付けられません。
-
-退職日を登録する SQL は次のとおりです。退職日の当日までは、本人が操作できます。
-
-```sql
-BEGIN;
-UPDATE employee
-SET retirement_date = '2027-03-31', row_version = row_version + 1, update_at = LOCALTIMESTAMP, update_user = 'sysadmin'
-WHERE id = 1
-RETURNING id, employee_number, employee_name, retirement_date;
-```
-
-結び付けを外す SQL は次のとおりです。
-
-```sql
-BEGIN;
-UPDATE employee
-SET login_user_name = NULL, row_version = row_version + 1, update_at = LOCALTIMESTAMP, update_user = 'sysadmin'
-WHERE id = 1 AND login_user_name = 'taro.yamada'
-RETURNING id, employee_number, employee_name, login_user_name;
-```
-
-表示された従業員が正しければ `COMMIT;` を、違っていれば `ROLLBACK;` を実行します。
+退職日の当日までは、本人が操作できます。退職日を過ぎた人は、結び付けが残っていても、自分の勤務を操作できません。ただし、同じユーザー名を別の人が使うときは、先に外さないと、新しい人に結び付けられません。
 
 ## 設定を確かめる
 
 ### 1 人分を確かめる
 
-対象の人にログインしてもらい、勤務予定の登録画面を開きます。従業員 ID の欄に本人の ID が最初から入っていれば、正しく結び付いています。空のときは、ユーザー名の違いか、書き込み忘れを疑ってください。
+対象の人にログインしてもらい、勤務予定の登録画面を開きます。従業員の欄に本人の従業員番号と氏名が最初から入っていれば、正しく結び付いています。「選択してください」と表示されるときは、結び付けを確認してください。
 
 ### 全員分を確かめる
 
-Keycloak のユーザーの一覧と従業員を突き合わせ、設定の漏れと誤りを探します。
+Keycloak のユーザーの一覧と従業員を突き合わせ、設定の漏れと誤りを探します。この作業では、データベース `sample` を参照します。
 
 1. Keycloak のサーバーで、ユーザーの一覧を CSV に出力する。`<Keycloak の URL>` と `<管理者>` は環境に合わせる
 
@@ -111,7 +74,7 @@ Keycloak のユーザーの一覧と従業員を突き合わせ、設定の漏�
 3. 突き合わせる
 
     ```sql
-    SELECT e.id, e.employee_name, COALESCE(e.login_user_name, k.username) AS user_name,
+    SELECT e.employee_number, e.employee_name, COALESCE(e.login_user_name, k.username) AS user_name,
            CASE
              WHEN e.id IS NULL THEN '従業員に結び付いていないユーザー'
              WHEN e.login_user_name IS NULL THEN '未設定の従業員'
@@ -121,7 +84,7 @@ Keycloak のユーザーの一覧と従業員を突き合わせ、設定の漏�
     FROM employee e
     FULL JOIN keycloak_user k ON k.username = e.login_user_name
     WHERE e.id IS NULL OR k.username IS NULL OR NOT k.enabled
-    ORDER BY problem, e.id, user_name;
+    ORDER BY problem, e.employee_number, user_name;
     ```
 
 4. 確認が終わったら、`keycloak-users.csv` を削除する
@@ -129,23 +92,25 @@ Keycloak のユーザーの一覧と従業員を突き合わせ、設定の漏�
 | 結果 | 対応 |
 | ---- | ---- |
 | 未設定の従業員 | システムを使う人なら結び付ける。使わない人や退職した人なら、そのままでよい |
-| Keycloak にいないユーザー名 | 書き間違いか、ユーザー名の変更や削除。正しい名前に直すか、結び付けを外す |
+| Keycloak にいないユーザー名 | 結び付けた後に、ユーザー名が変更されたか、ユーザーが削除された。結び付けを外し、必要なら新しい名前で結び付ける |
 | 無効なユーザーに結び付いている | 退職なら結び付けを外す。一時的な停止なら、そのままでよい |
 | 従業員に結び付いていないユーザー | 自分の勤務を登録しない管理者なら、そのままでよい。勤務を登録する人なら結び付ける |
 
-この突き合わせでは、別の人のユーザー名を書いた誤りは見つかりません。結び付けた後に、1 人ずつ確かめてください。
+この突き合わせでは、別の人に結び付けた誤りは見つかりません。結び付けた後に、1 人ずつ確かめてください。
 
 ## うまくいかないとき
 
 | 症状 | 原因と対応 |
 | ---- | ---------- |
-| 登録画面の従業員 ID が空のまま | 結び付けがないか、ユーザー名が一致していないか、退職日を過ぎている。大文字と余分な空白も確認する |
-| 従業員 ID は入るが、勤務予定の登録ボタンを押せない | ロール `user` がない。ロールを付けて、ログインし直してもらう |
-| `employee_uk1` のエラーになる | そのユーザー名は、別の従業員に結び付いている。正しい相手を確かめてから、先の結び付けを外す |
+| 登録画面に本人の従業員が入らない | 結び付けがないか、退職日を過ぎている。結び付けた後に、Keycloak でユーザー名を変更した可能性もある |
+| 本人の従業員は入るが、勤務予定の登録ボタンを押せない | ロール `user` がない。ロールを付けて、ログインし直してもらう |
+| 結び付けるときに `EMP-E011` が表示される | ユーザー名が、Keycloak の realm `Test` にない。書き間違いを確認する |
+| 結び付けるときに `EMP-E012` が表示される | そのユーザー名は、別の従業員に結び付いている。正しい相手を確かめてから、先の結び付けを外す |
 
 <!-- related:begin auto-generated by tools/doclinks/related.py -->
 ## 関連文書
 
+- [SCR-EMP-010 従業員の登録画面](../design/screens/SCR-EMP-010_従業員登録.md) — 結び付けと退職日の登録に使う画面
 - [AGG-EMP-001 従業員](../design/ssot/aggregates/AGG-EMP-001_従業員.md) — 従業員の登録・退職日・結び付けの決まり
 - [AGG-WRK-001 勤務予定](../design/ssot/aggregates/AGG-WRK-001_勤務予定.md) — 「本人」の意味と、操作できる人の決まり
 - [データモデル](../projects/datamodel.md) — `employee` テーブルを含むデータモデル

@@ -1,4 +1,6 @@
 nav:
+  - SCR-EMP-010_従業員登録.md
+  - SCR-EMP-011_従業員一覧.md
   - SCR-WRK-010_勤務予定登録.md
   - SCR-WRK-011_勤務予定一覧.md
   - SCR-WRK-110_勤務実績登録.md
