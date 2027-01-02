@@ -28,7 +28,7 @@ public static class MeEndpoints
     }
 
     /// <summary>ログインユーザーの権限を取得する（画面のボタンの活性を決めるため）</summary>
-    /// <returns>満たしている権限ポリシーの名前と、本人の従業員の ID（結び付いた従業員がいないか、退職日を過ぎていれば null）</returns>
+    /// <returns>満たしている権限ポリシーの名前と、本人の従業員の ID・従業員番号・氏名（結び付いた従業員がいないか、退職日を過ぎていれば null）</returns>
     internal static async Task<Ok<MyPermissions>> Permissions(
         ClaimsPrincipal user,
         IAuthorizationService authorization,
@@ -47,15 +47,16 @@ public static class MeEndpoints
 
         // ユーザー名が分からないときに、結び付けていない従業員(null)と一致させない
         var userName = user.Identity?.Name;
-        var employeeId = string.IsNullOrEmpty(userName)
+        var employee = string.IsNullOrEmpty(userName)
             ? null
             : await db.Employees.AsNoTracking()
                 .Where(e => e.LoginUserName == userName)
                 .Where(EmployeeRetirement.NotRetired(timeProvider))
-                .Select(e => (int?)e.Id)
+                .Select(e => new { e.Id, e.EmployeeNumber, e.EmployeeName })
                 .SingleOrDefaultAsync(cancellationToken);
-        return TypedResults.Ok(new MyPermissions(policies, employeeId));
+        return TypedResults.Ok(new MyPermissions(policies, employee?.Id, employee?.EmployeeNumber, employee?.EmployeeName));
     }
 }
 
-public sealed record MyPermissions(IReadOnlyList<string> Policies, int? EmployeeId);
+public sealed record MyPermissions(
+    IReadOnlyList<string> Policies, int? EmployeeId, string? EmployeeNumber, string? EmployeeName);

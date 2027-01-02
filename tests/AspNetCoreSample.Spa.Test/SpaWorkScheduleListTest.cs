@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.RegularExpressions;
 
 using Microsoft.Playwright;
@@ -51,14 +50,14 @@ public sealed class SpaWorkScheduleListTest
         await Expect(rows.First).ToContainTextAsync("一覧太郎");
         await Expect(page.GetByLabel("勤務日(から)")).ToHaveValueAsync("");
         await Expect(page.GetByLabel("勤務日(まで)")).ToHaveValueAsync("");
-        await Expect(page.GetByLabel("従業員ID")).ToHaveValueAsync("");
+        await Expect(EmployeeSelect(page)).ToHaveTextAsync("すべて");
         await Expect(page.GetByLabel("状態")).ToHaveTextAsync("すべて");
 
         // 2 ページ目には別の従業員の予定もある。そこから従業員で絞り込む
         await next.ClickAsync();
         await Expect(pageNumber).ToHaveTextAsync(new Regex(@"^2 / \d+$"));
         await Expect(rows.Filter(new() { HasText = "一覧花子" })).ToHaveCountAsync(1);
-        await page.GetByLabel("従業員ID").FillAsync(employeeId.ToString(CultureInfo.InvariantCulture));
+        await SelectEmployeeAsync(page, employeeId);
         await search.ClickAsync();
 
         // SCR-WRK-011-04: 入力した条件で絞り込み、1ページ目から表示する
@@ -67,6 +66,15 @@ public sealed class SpaWorkScheduleListTest
 
         // SCR-WRK-011-05: 1ページに20件を表示し、総件数を表示する
         await Expect(rows).ToHaveCountAsync(20);
+        await Expect(totalCount).ToHaveTextAsync("21件");
+
+        // SCR-WRK-011-11: 従業員は、登録画面と同じ方法で選ぶ。「すべて」は条件なし
+        await EmployeeSelect(page).ClickAsync();
+        await page.GetByRole(AriaRole.Option, new() { Name = "すべて", Exact = true }).ClickAsync();
+        await search.ClickAsync();
+        await Expect(totalCount).Not.ToHaveTextAsync("21件");
+        await SelectEmployeeAsync(page, employeeId);
+        await search.ClickAsync();
         await Expect(totalCount).ToHaveTextAsync("21件");
 
         // SCR-WRK-011-06: 先頭のページでは「前へ」、最後のページでは「次へ」を非活性にする
@@ -134,14 +142,14 @@ public sealed class SpaWorkScheduleListTest
 
         // SCR-WRK-011-08: 新規登録から、登録画面の新規モードへ遷移する
         await page.WaitForURLAsync("**/work-schedules/new");
-        await page.GetByLabel("従業員ID").FillAsync("1");
+        await SelectEmployeeAsync(page, employeeId);
 
         // SCR-WRK-010-11: 「戻る」は両方のモードに表示し、保存していない入力は破棄して一覧へ遷移する
         await back.ClickAsync();
         await page.WaitForURLAsync("**/work-schedules");
         await create.ClickAsync();
         await page.WaitForURLAsync("**/work-schedules/new");
-        await Expect(page.GetByLabel("従業員ID")).ToHaveValueAsync("");
+        await Expect(EmployeeSelect(page)).ToHaveTextAsync("選択してください");
         await back.ClickAsync();
         await SearchByEmployeeAsync(page, employeeId);
         await schedule.ClickAsync();
@@ -198,9 +206,9 @@ public sealed class SpaWorkScheduleListTest
     // ほかのテストのデータが先頭のページに並んでいても、対象の行を表示する
     private static async Task SearchByEmployeeAsync(IPage page, int employeeId)
     {
-        // 登録画面にも従業員ID の欄があるため、一覧に切り替わるのを待つ
+        // 登録画面にも従業員の欄があるため、一覧に切り替わるのを待つ
         await Expect(page.GetByTestId("total-count")).ToBeVisibleAsync();
-        await page.GetByLabel("従業員ID").FillAsync(employeeId.ToString(CultureInfo.InvariantCulture));
+        await SelectEmployeeAsync(page, employeeId);
         await page.GetByRole(AriaRole.Button, new() { Name = "検索" }).ClickAsync();
         await Expect(page.GetByTestId("total-count")).ToHaveTextAsync("2件");
     }

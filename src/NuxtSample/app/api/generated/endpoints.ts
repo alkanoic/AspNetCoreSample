@@ -5,10 +5,18 @@
  * OpenAPI spec version: 1.0.0
  */
 import type {
+  ChangeEmployeeRequest,
   ChangeWorkActualRequest,
   ChangeWorkScheduleRequest,
   ConfirmWorkActualRequest,
+  EmployeeCreated,
+  EmployeeDetailView,
+  EmployeeListResult,
+  EmployeeVersionRequest,
+  EmployeesListParams,
+  LinkEmployeeUserRequest,
   MyPermissions,
+  RegisterEmployeeRequest,
   RegisterWorkActualRequest,
   RegisterWorkScheduleRequest,
   UnconfirmWorkActualRequest,
@@ -70,6 +78,152 @@ export const mePermissions = async ( options?: Parameters<typeof webApiFetch>[1]
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export const getEmployeesRegisterUrl = () => {
+
+
+
+
+  return `/api/employees`
+}
+
+/**
+ * @summary OP-EMP-001 登録
+ */
+export const employeesRegister = async (registerEmployeeRequest: RegisterEmployeeRequest, options?: Parameters<typeof webApiFetch>[1]): Promise<EmployeeCreated> => {
+
+  return webApiFetch<EmployeeCreated>(getEmployeesRegisterUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', registerEmployeeRequest, options?.headers)
+  }
+);}
+
+
+
+export const getEmployeesListUrl = (params?: EmployeesListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/employees?${stringifiedParams}` : `/api/employees`
+}
+
+/**
+ * @summary OP-EMP-011 一覧取得
+ */
+export const employeesList = async (params?: EmployeesListParams, options?: Parameters<typeof webApiFetch>[1]): Promise<EmployeeListResult> => {
+
+  return webApiFetch<EmployeeListResult>(getEmployeesListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getEmployeesChangeUrl = (id: number,) => {
+
+
+
+
+  return `/api/employees/${id}`
+}
+
+/**
+ * @summary OP-EMP-002 変更
+ */
+export const employeesChange = async (id: number,
+    changeEmployeeRequest: ChangeEmployeeRequest, options?: Parameters<typeof webApiFetch>[1]): Promise<void> => {
+
+  return webApiFetch<void>(getEmployeesChangeUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', changeEmployeeRequest, options?.headers)
+  }
+);}
+
+
+
+export const getEmployeesGetUrl = (id: number,) => {
+
+
+
+
+  return `/api/employees/${id}`
+}
+
+/**
+ * @summary OP-EMP-010 詳細取得
+ */
+export const employeesGet = async (id: number, options?: Parameters<typeof webApiFetch>[1]): Promise<EmployeeDetailView> => {
+
+  return webApiFetch<EmployeeDetailView>(getEmployeesGetUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getEmployeesLinkUserUrl = (id: number,) => {
+
+
+
+
+  return `/api/employees/${id}/link-user`
+}
+
+/**
+ * @summary OP-EMP-003 ユーザーの結び付け
+ */
+export const employeesLinkUser = async (id: number,
+    linkEmployeeUserRequest: LinkEmployeeUserRequest, options?: Parameters<typeof webApiFetch>[1]): Promise<void> => {
+
+  return webApiFetch<void>(getEmployeesLinkUserUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', linkEmployeeUserRequest, options?.headers)
+  }
+);}
+
+
+
+export const getEmployeesUnlinkUserUrl = (id: number,) => {
+
+
+
+
+  return `/api/employees/${id}/unlink-user`
+}
+
+/**
+ * @summary OP-EMP-004 結び付けの解除
+ */
+export const employeesUnlinkUser = async (id: number,
+    employeeVersionRequest: EmployeeVersionRequest, options?: Parameters<typeof webApiFetch>[1]): Promise<void> => {
+
+  return webApiFetch<void>(getEmployeesUnlinkUserUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', employeeVersionRequest, options?.headers)
   }
 );}
 

@@ -9,4 +9,8 @@ export interface MyPermissions {
   policies: string[];
   /** @nullable */
   employeeId: number | null;
+  /** @nullable */
+  employeeNumber: string | null;
+  /** @nullable */
+  employeeName: string | null;
 }

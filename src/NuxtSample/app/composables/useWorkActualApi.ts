@@ -36,7 +36,7 @@ export type WorkActualError = ApiErrorItem;
 export interface WorkActualSearchCondition {
   from: string;
   to: string;
-  employeeId: string | number;
+  employeeId: string;
   status: string;
   differenceType: string;
 }

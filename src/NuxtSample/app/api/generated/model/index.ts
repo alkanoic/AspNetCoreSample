@@ -5,10 +5,21 @@
  * OpenAPI spec version: 1.0.0
  */
 
+export * from './changeEmployeeRequest.ts';
 export * from './changeWorkActualRequest.ts';
 export * from './changeWorkScheduleRequest.ts';
 export * from './confirmWorkActualRequest.ts';
+export * from './employeeCreated.ts';
+export * from './employeeDetailView.ts';
+export * from './employeeErrorItem.ts';
+export * from './employeeErrorResponse.ts';
+export * from './employeeListItem.ts';
+export * from './employeeListResult.ts';
+export * from './employeesListParams.ts';
+export * from './employeeVersionRequest.ts';
+export * from './linkEmployeeUserRequest.ts';
 export * from './myPermissions.ts';
+export * from './registerEmployeeRequest.ts';
 export * from './registerWorkActualRequest.ts';
 export * from './registerWorkScheduleRequest.ts';
 export * from './unconfirmWorkActualRequest.ts';

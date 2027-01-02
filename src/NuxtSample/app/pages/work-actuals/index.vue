@@ -10,9 +10,13 @@
       <UFormField label="勤務日(まで)" name="to">
         <UInput v-model="input.to" type="date" />
       </UFormField>
-      <UFormField label="従業員ID" name="employeeId">
-        <UInput v-model="input.employeeId" type="number" min="1" />
-      </UFormField>
+      <EmployeeSelect
+        v-model="input.employeeId"
+        allow-all
+        :loaded="loaded"
+        :own="ownEmployee"
+        :searchable="can(EmployeePolicies.Manage)"
+      />
       <UFormField label="状態" name="status">
         <USelect v-model="input.status" :items="statusItems" class="w-32" />
       </UFormField>
@@ -100,6 +104,7 @@
     type WorkActualList,
     type WorkActualSearchCondition,
   } from "~/composables/useWorkActualApi";
+  import { EmployeePolicies } from "~/constants/generated/Employee";
   import {
     WorkActualDifferenceType,
     WorkActualPolicies,
@@ -126,7 +131,8 @@
   );
 
   const api = useWorkActualApi();
-  const { hasTarget, permissionErrors } = usePermissions();
+  const { can, hasTarget, loaded, ownEmployee, permissionErrors } =
+    usePermissions();
   // 登録できる従業員がいる
   const canRegister = computed(() =>
     hasTarget(WorkActualPolicies.AllEmployees)

@@ -125,7 +125,7 @@ internal static async Task<Results<Ok<TokenResponse>, BadRequest<WebApiFailRespo
 - ロールごとの制御は `.RequireAuthorization("<ポリシー名>")` とする。ポリシーは `CustomAuthorizationPolicyProvider` が DB から動的に解決する。
 - 本人の従業員のデータだけに限る操作は、`EmployeeScopeResolver` で対象の範囲を求め、Handler か Query に渡す。更新系は `EmployeeScopeGuard` で確認し、範囲外なら 403 にする。一覧は、範囲内の行だけに絞り込む。
 - 本人かどうかは、`employee` テーブルの `login_user_name` とログインユーザー名の一致で判断する。`retirement_date` を過ぎた従業員は、本人として扱わない。退職したかどうかの判定は `EmployeeRetirement` にまとめる。
-- 画面は、ログインユーザーの権限を `GET /api/me/permissions` で取得し、押せないボタンを非活性にする。登録画面の従業員 ID の最初の値にも使う。応答は、満たすポリシーの名前と、本人の従業員 ID である。
+- 画面は、ログインユーザーの権限を `GET /api/me/permissions` で取得し、押せないボタンを非活性にする。登録画面で、最初に選ばれている従業員にも使う。応答は、満たすポリシーの名前と、本人の従業員の ID・番号・氏名である。
 - `[Authorize]` 属性は使わない。
 - 操作した人のユーザー名は `ClaimsPrincipal` の `Identity.Name` から取得する。`Program.cs` の `NameClaimType` で、Keycloak のトークンの `preferred_username` を割り当てている。
 - ユーザー名を保存する列は、Keycloak の上限に合わせて `varchar(255)` にする。
