@@ -26,6 +26,7 @@ from .decisions import (
     parse_decision_tables,
     parse_examples,
     parse_invariants,
+    parse_rules,
     parse_test_cases,
 )
 from .independence import AGGREGATE_ALLOWED_SECTIONS, SCREEN_ALLOWED_SECTIONS, find_method_terms
@@ -544,11 +545,16 @@ def _check_examples(aggregates: list[AggregateDoc]) -> list[Issue]:
 
 
 def _row_label(row_id: str) -> str:
+    if row_id.startswith("OP-") and "/" not in row_id:
+        return "業務ルール"
     return {"INV": "不変条件", "EX": "具体例", "OP": "更新に共通の決まり"}.get(row_id.split("-")[0], "判定表の行")
 
 
 def check_tests(aggregates: list[AggregateDoc], test_root: Path) -> list[Issue]:
-    """設計書の判定表(DT-xxx)の行・不変条件(INV-xxx)・具体例(EX-xxx)の行ごとに、テストケースがあることを検査する。"""
+    """設計書の判定表(DT-xxx)の行・不変条件(INV-xxx)・具体例(EX-xxx)の行ごとに、テストケースがあることを検査する。
+
+    front matter に rule-tests: required がある塊は、操作の業務ルールの文ごとにも検査する。
+    """
     cases = [
         case
         for path in sorted(test_root.rglob("*.cs"))
@@ -561,7 +567,12 @@ def check_tests(aggregates: list[AggregateDoc], test_root: Path) -> list[Issue]:
         tables.update({key: [invariant_row(sentence)] for key, sentence in parse_invariants(aggregate.text)[0]})
         tables.update(parse_examples(aggregate.text)[0])
         tables.update({key: [invariant_row(sentence)] for key, sentence in common_update_items(aggregate).items()})
-        defined.update(tables)
+        rules = {op.id: rows for op in aggregate.operations.values() if (rows := parse_rules(op.sections.get("業務ルール", "")))}
+        if (rule_tests := aggregate.meta.get("rule-tests")) == "required":
+            tables.update(rules)
+        elif rule_tests is not None:
+            issues.append(Issue(aggregate.path, f"front matter の rule-tests に書けるのは required だけです: {rule_tests}"))
+        defined.update({**rules, **tables})
         if aggregate.meta.get("code-status") == "planned":
             continue  # 未実装の塊はテストもない
         for dt_id, rows in tables.items():
@@ -585,7 +596,7 @@ def check_tests(aggregates: list[AggregateDoc], test_root: Path) -> list[Issue]:
             issues.append(Issue(case.path, f"{_row_label(case.dt_id)}のテストがスキップされています: {comment}"))
         else:
             issues.extend(
-                Issue(case.path, f"テストが判定表の結果を確かめていません({code}): {comment}")
+                Issue(case.path, f"テストが{'業務ルールのエラーコード' if _row_label(case.dt_id) == '業務ルール' else '判定表の結果'}を確かめていません({code}): {comment}")
                 for code in sorted(error_codes(" ".join(case.row)) - error_codes(case.body))
             )
             if case.dt_id.startswith("EX-"):

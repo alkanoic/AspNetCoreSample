@@ -316,7 +316,8 @@ class CodeAlignmentTest(unittest.TestCase):
             ('AssertSingleErrorAsync("WRK-E012"', 'AssertSingleErrorAsync("WRK-E013"', "結果を確かめていません(WRK-E012)"),
         ):
             with self.subTest(expected):
-                messages = self._test_messages(old, new)
+                # 同じテストに書いた業務ルールのコメントも報告されるため、判定表の行だけを数える
+                messages = [message for message in self._test_messages(old, new) if "業務ルール" not in message]
                 self.assertEqual(1, len(messages), messages)
                 self.assertIn(expected, messages[0])
         skipped = self._test_messages("    [Theory]\n    // DT-WRK-001: N", '    [Theory(Skip = "あとで")]\n    // DT-WRK-001: N')
@@ -417,6 +418,42 @@ class CommonUpdateTest(unittest.TestCase):
                 self.assertIn("保存しない。開き直してから", text)
                 self.assertIn("やり直しが必要なとき。「他のユーザーにより更新されています」と表示する", text)
                 self.assertNotIn("ssot:", text)
+
+
+class RuleTestsTest(unittest.TestCase):
+    """操作の業務ルールの文とテストの照合(front matter に rule-tests: required がある塊だけ)。"""
+
+    _messages = CommonUpdateTest._messages
+    TESTS = CommonUpdateTest.TESTS
+
+    def test_rule_without_test_is_reported(self) -> None:
+        rule = "- 勤務日の新しい順に並べる\n"
+        messages = self._messages(f"aggregates/{AGG1}", rule, rule + "- 10 件ずつ表示する\n- 判定: DT-WRK-001\n", with_tests=True)
+        self.assertEqual(["業務ルールに対応するテストがありません: // OP-WRK-011: 10 件ずつ表示する"], messages)
+
+    def test_changed_rule_is_reported_on_both_sides(self) -> None:
+        messages = self._messages(f"aggregates/{AGG1}", "勤務日の新しい順に並べる", "勤務日の古い順に並べる", with_tests=True)
+        self.assertEqual(2, len(messages), messages)
+        self.assertEqual("業務ルールに対応するテストがありません: // OP-WRK-011: 勤務日の古い順に並べる", messages[0])
+        self.assertIn("テストに書かれた業務ルールが設計書にありません", messages[1])
+
+    def test_error_code_must_appear_in_the_test(self) -> None:
+        sentence = "// OP-WRK-002: 明細の条件は登録と同じ → WRK-E001、WRK-E003、WRK-E005、WRK-E006"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "SampleTest.cs"
+            path.write_text(f'    {sentence}\n    [Fact]\n    public void A()\n    {{\n        Check("WRK-E001", "WRK-E003", "WRK-E005");\n    }}\n', encoding="utf-8")
+            messages = [issue.message for issue in check_tests(load_docs(DOCS_ROOT)[0], Path(temp_dir)) if issue.path == path]
+            self.assertEqual([f"テストが業務ルールのエラーコードを確かめていません(WRK-E006): 1 行目: {sentence}"], messages)
+            # [Theory] の前に書いたコメントには、すべての InlineData が対応する
+            codes = "".join(f'    [InlineData("WRK-E00{n}")]\n' for n in (1, 3, 5, 6))
+            path.write_text(f"    {sentence}\n    [Theory]\n{codes}    public void A(string code)\n    {{\n    }}\n", encoding="utf-8")
+            self.assertEqual([], [issue for issue in check_tests(load_docs(DOCS_ROOT)[0], Path(temp_dir)) if issue.path == path])
+
+    def test_rules_are_optional_without_the_setting(self) -> None:
+        rule = "- 勤務日の新しい順に並べる\n"
+        self.assertEqual([], self._messages("aggregates/AGG-WRK-002_勤務実績.md", rule, rule + "- 10 件ずつ表示する\n", with_tests=True))
+        messages = self._messages(f"aggregates/{AGG1}", "rule-tests: required", "rule-tests: yes", with_tests=True)
+        self.assertEqual(["front matter の rule-tests に書けるのは required だけです: yes"], messages)
 
 
 class SharedRulesTest(unittest.TestCase):

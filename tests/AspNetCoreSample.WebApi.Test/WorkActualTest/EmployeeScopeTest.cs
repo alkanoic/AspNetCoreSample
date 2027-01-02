@@ -40,6 +40,9 @@ public sealed class EmployeeScopeTest : IClassFixture<WebApplicationFactoryFixtu
 
     public void Dispose() => _client.Dispose();
 
+    // OP-WRK-001: 全従業員を対象にできる役割がない人は、本人の予定だけを登録できる
+    // OP-WRK-002: 全従業員を対象にできる役割がない人は、本人の予定だけを変更できる
+    // OP-WRK-010: 全従業員を対象にできる役割がない人は、本人の予定だけを見られる
     [Theory]
     [InlineData(Schedules)]
     [InlineData(Actuals)]
@@ -52,6 +55,9 @@ public sealed class EmployeeScopeTest : IClassFixture<WebApplicationFactoryFixtu
         Assert.Equal(HttpStatusCode.OK, (await SendAsync("user", HttpMethod.Get, $"api/{resource}/{id}")).StatusCode);
     }
 
+    // OP-WRK-001: 全従業員を対象にできる役割がない人は、本人の予定だけを登録できる
+    // OP-WRK-002: 全従業員を対象にできる役割がない人は、本人の予定だけを変更できる
+    // OP-WRK-010: 全従業員を対象にできる役割がない人は、本人の予定だけを見られる
     [Theory]
     [InlineData(Schedules)]
     [InlineData(Actuals)]
@@ -79,6 +85,7 @@ public sealed class EmployeeScopeTest : IClassFixture<WebApplicationFactoryFixtu
         Assert.Equal(HttpStatusCode.Forbidden, (await PostAsync("user", resource, int.MaxValue, Date)).StatusCode);
     }
 
+    // OP-WRK-011: 全従業員を対象にできる役割がない人は、本人の予定だけを見られる。ほかの従業員で絞り込むと 0 件になる
     [Theory]
     [InlineData(Schedules)]
     [InlineData(Actuals)]
@@ -109,6 +116,7 @@ public sealed class EmployeeScopeTest : IClassFixture<WebApplicationFactoryFixtu
         Assert.Equal(HttpStatusCode.Forbidden, (await PostAsync("test", resource, unlinked, Date.AddDays(1))).StatusCode);
     }
 
+    // OP-WRK-001: 退職日より後の勤務日は登録できない。退職日までの勤務は、退職日を過ぎた後でも登録できる
     [Theory]
     [InlineData(Schedules)]
     [InlineData(Actuals)]
@@ -132,6 +140,25 @@ public sealed class EmployeeScopeTest : IClassFixture<WebApplicationFactoryFixtu
 
         // 管理者は、退職日までの勤務を後から登録できる
         Assert.Equal(HttpStatusCode.Created, (await PostAsync("admin", resource, own, Date.AddDays(1))).StatusCode);
+    }
+
+    // OP-WRK-003: 確定できるのは、確定を許可された役割の人だけ。どの従業員の予定でも確定できる
+    // OP-WRK-004: 確定解除できるのは、確定解除を許可された役割の人だけ。どの従業員の予定でも確定解除できる
+    [Theory]
+    [InlineData(Schedules)]
+    [InlineData(Actuals)]
+    public async Task 確定と確定解除は_管理者だけが_どの従業員の分でもできる(string resource)
+    {
+        var (own, other) = await CreateEmployeesAsync();
+        foreach (var employeeId in new[] { own, other })
+        {
+            var id = await RegisterAsync("admin", resource, employeeId);
+
+            Assert.Equal(HttpStatusCode.Forbidden, await ActAsync("user", resource, id, "confirm", 1));
+            Assert.Equal(HttpStatusCode.NoContent, await ActAsync("admin", resource, id, "confirm", 1));
+            Assert.Equal(HttpStatusCode.Forbidden, await ActAsync("user", resource, id, "unconfirm", 2));
+            Assert.Equal(HttpStatusCode.NoContent, await ActAsync("admin", resource, id, "unconfirm", 2));
+        }
     }
 
     [Fact]
@@ -256,6 +283,10 @@ public sealed class EmployeeScopeTest : IClassFixture<WebApplicationFactoryFixtu
 
     private async Task<HttpStatusCode> ChangeAsync(string userName, string resource, int id) =>
         (await SendAsync(userName, HttpMethod.Put, $"api/{resource}/{id}", new { rowVersion = 1, details = Details })).StatusCode;
+
+    /// <summary>確定か確定解除をする。理由は、実績の確定だけで使われる。</summary>
+    private async Task<HttpStatusCode> ActAsync(string userName, string resource, int id, string action, int rowVersion) =>
+        (await SendAsync(userName, HttpMethod.Post, $"api/{resource}/{id}/{action}", new { rowVersion, reason = "急な出勤" })).StatusCode;
 
     /// <summary>一覧の総件数と、返った行数。</summary>
     private async Task<(int TotalCount, int Rows)> ListAsync(string userName, string resource, string query = "")

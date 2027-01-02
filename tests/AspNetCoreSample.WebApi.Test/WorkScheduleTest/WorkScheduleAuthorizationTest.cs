@@ -62,6 +62,7 @@ public sealed class WorkScheduleAuthorizationTest : IClassFixture<WebApplication
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    // OP-WRK-001: 登録できるのは、登録を許可された役割の人だけ
     [Fact]
     public async Task 登録のロールを持たないユーザーの登録は403()
     {

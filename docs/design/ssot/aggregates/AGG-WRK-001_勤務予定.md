@@ -5,6 +5,7 @@ root: WORK_SCHEDULE
 code: Features/WorkSchedules
 prefix: WorkSchedule
 agreement: draft
+rule-tests: required
 related:
   - path: ../work-common.md
     note: "勤務予定と勤務実績で同じ、用語・権限・登録の決まり"

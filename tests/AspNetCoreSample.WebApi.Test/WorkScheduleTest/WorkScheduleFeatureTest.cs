@@ -1,6 +1,7 @@
 using System.Globalization;
 
 using AspNetCoreSample.DataModel.Models;
+using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 using AspNetCoreSample.WebApi.Features.WorkActuals;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
 using AspNetCoreSample.WebApi.Features.WorkTimes;
@@ -91,6 +92,7 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         }
     }
 
+    // OP-WRK-001: 日をまたぐ勤務は、始まった日の 1 件に、24 時を超える時刻で書く(例: 翌 5:00 は 29:00)。書けるのは翌日の 5:00(29:00)まで
     [Theory]
     // EX-WRK-001: 9:00〜12:00 と 12:00〜15:00 | 登録できる
     [InlineData("9:00-12:00 12:00-15:00", null)]
@@ -191,6 +193,7 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
             version => UnconfirmAsync(id, version));
     }
 
+    // OP-WRK-001: 同じ人の予定は、前の日や次の日の予定とも、時間帯が重ならないようにする
     [Fact]
     public async Task 次の日の予定と重なる登録と変更はWRK_E006()
     {
@@ -282,6 +285,7 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         Assert.Equal(WorkTime.At(13, 0).Minutes, detail.StartMinutes); // 先の更新内容のまま(全置換がロールバックされている)
     }
 
+    // OP-WRK-002: 変更できるのは下書きの予定だけ。確定した予定は変更できない → WRK-E010
     [Fact]
     public async Task OP_WRK_002_確定済みはWRK_E010()
     {
@@ -292,12 +296,44 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         await AssertSingleErrorAsync("WRK-E010", () => ChangeAsync(id, 2, Afternoon));
     }
 
+    // OP-WRK-002: 変更できるのは明細だけ。従業員と勤務日は変更できない。退職日より後の予定が残っているときも、明細を変更できる
+    [Fact]
+    public async Task OP_WRK_002_退職日より後の予定も_明細だけを変更できる()
+    {
+        var employeeId = await CreateEmployeeAsync();
+        var id = await RegisterAsync(employeeId, Date, Morning);
+        await RetireAsync(employeeId, Date.AddDays(-1));
+
+        await ChangeAsync(id, 1, Afternoon);
+
+        await using var db = NewContext();
+        var saved = await db.WorkSchedules.Include(s => s.WorkScheduleDetails).SingleAsync(s => s.Id == id, TestContext.Current.CancellationToken);
+        Assert.Equal((employeeId, Date), (saved.EmployeeId, saved.WorkDate));
+        Assert.Equal(Afternoon.StartTime.Minutes, Assert.Single(saved.WorkScheduleDetails).StartMinutes);
+    }
+
+    // OP-WRK-002: 明細の条件は登録と同じ → WRK-E001、WRK-E003、WRK-E005、WRK-E006
+    [Theory]
+    [InlineData("12:00-9:00", "WRK-E001")]
+    [InlineData("9:00-12:00 11:00-15:00", "WRK-E003")]
+    [InlineData("22:00-29:01", "WRK-E005")]
+    [InlineData("22:00-29:00", "WRK-E006")]
+    public async Task OP_WRK_002_明細の条件は登録と同じ(string input, string expectedCode)
+    {
+        var employeeId = await CreateEmployeeAsync();
+        await RegisterAsync(employeeId, Date.AddDays(1), new WorkScheduleDetailInput(WorkTime.At(4, 0), WorkTime.At(12, 0)));
+        var id = await RegisterAsync(employeeId, Date, Morning);
+
+        await AssertSingleErrorAsync(expectedCode, () => ChangeAsync(id, 1, ParseDetails(input)));
+    }
+
     [Fact]
     public async Task OP_WRK_002_対象なしはNotFound()
     {
         await Assert.ThrowsAsync<WorkScheduleNotFoundException>(() => ChangeAsync(int.MaxValue, 1, Morning));
     }
 
+    // OP-WRK-003: 確定すると、確定した日時と人を記録する
     // DT-WRK-002: 下書き | Y | 可 | -
     [Fact]
     public async Task DT_WRK_002_下書きで明細ありは確定できる()
@@ -314,6 +350,7 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         Assert.Equal(2, saved.RowVersion);
     }
 
+    // OP-WRK-001: 明細がなくても登録できる(確定はできない)
     // DT-WRK-002: 下書き | N | 不可 | WRK-E012
     [Fact]
     public async Task DT_WRK_002_下書きで明細なしはWRK_E012()
@@ -333,6 +370,7 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         await AssertSingleErrorAsync("WRK-E013", () => ConfirmAsync(id, 2));
     }
 
+    // OP-WRK-004: 確定解除すると、確定した日時と人の記録は消える
     // DT-WRK-003: 確定 | N | 可 | -
     [Fact]
     public async Task DT_WRK_003_確定で実績なしは解除できる()
@@ -388,21 +426,28 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
         await AssertSingleErrorAsync("WRK-E015", () => UnconfirmAsync(id, 1));
     }
 
+    // OP-WRK-010: 1 件の予定の、従業員・勤務日・状態・明細(開始時刻の早い順)・確定した人を見られる
     [Fact]
     public async Task OP_WRK_010_詳細取得は明細を開始時刻順に射影する()
     {
         var employeeId = await CreateEmployeeAsync("詳細花子");
         var id = await RegisterAsync(employeeId, Date, Afternoon, Morning);
+        await ConfirmAsync(id, 1);
 
         await using var db = NewContext();
         var view = await new GetWorkScheduleQuery(db).ExecuteAsync(id, Scope, TestContext.Current.CancellationToken);
 
-        Assert.Equal("詳細花子", view.EmployeeName);
-        Assert.Equal([Morning.StartTime, Afternoon.StartTime], view.Details.Select(d => d.StartTime));
+        Assert.Equal(
+            (employeeId, "詳細花子", Date, WorkScheduleStatus.Confirmed, User),
+            (view.EmployeeId, view.EmployeeName, view.WorkDate, view.Status, view.ConfirmedBy));
+        Assert.Equal(
+            [(Morning.StartTime, Morning.EndTime), (Afternoon.StartTime, Afternoon.EndTime)],
+            view.Details.Select(d => (d.StartTime, d.EndTime)));
         await Assert.ThrowsAsync<WorkScheduleNotFoundException>(
             () => new GetWorkScheduleQuery(db).ExecuteAsync(int.MaxValue, Scope, TestContext.Current.CancellationToken));
     }
 
+    // OP-WRK-011: 勤務日の新しい順に並べる
     [Fact]
     public async Task OP_WRK_011_一覧取得は条件で絞り込み勤務日降順でページングする()
     {
@@ -428,5 +473,38 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
             new WorkScheduleSearchCriteria(new DateOnly(2026, 5, 2), new DateOnly(2026, 5, 2), employeeId, WorkScheduleStatus.Draft),
             Scope, TestContext.Current.CancellationToken);
         Assert.Equal(1, ranged.TotalCount);
+    }
+
+    // OP-WRK-011: 期間・従業員・状態で絞り込める。条件を指定しなければ、見られる予定をすべて表示する
+    [Fact]
+    public async Task OP_WRK_011_期間と従業員と状態で絞り込める()
+    {
+        // 条件を指定しない場合も件数が決まるよう、この従業員の本人として見る
+        var loginUserName = Guid.NewGuid().ToString("N");
+        var employeeId = await CreateEmployeeAsync(loginUserName: loginUserName);
+        var ids = new List<int>();
+        foreach (var day in new[] { 1, 2, 3 })
+        {
+            ids.Add(await RegisterAsync(employeeId, new DateOnly(2026, 5, day), Morning));
+        }
+
+        await ConfirmAsync(ids[0], 1);
+        var otherId = await RegisterAsync(await CreateEmployeeAsync(), new DateOnly(2026, 5, 1), Morning);
+
+        await using var db = NewContext();
+        async Task<int[]> ListAsync(WorkScheduleSearchCriteria criteria, EmployeeScope scope) =>
+            (await new ListWorkSchedulesQuery(db).ExecuteAsync(criteria, scope, TestContext.Current.CancellationToken))
+                .Items.Select(i => i.Id).Order().ToArray();
+        var own = EmployeeScope.Own(loginUserName);
+
+        Assert.Equal(ids, await ListAsync(new WorkScheduleSearchCriteria(), own));
+        Assert.Equal(ids[1..], await ListAsync(new WorkScheduleSearchCriteria(From: new DateOnly(2026, 5, 2)), own));
+        Assert.Equal(ids[..2], await ListAsync(new WorkScheduleSearchCriteria(To: new DateOnly(2026, 5, 2)), own));
+        Assert.Equal([ids[0]], await ListAsync(new WorkScheduleSearchCriteria(Status: WorkScheduleStatus.Confirmed), own));
+        Assert.Equal(ids[1..], await ListAsync(new WorkScheduleSearchCriteria(Status: WorkScheduleStatus.Draft), own));
+
+        var filtered = await ListAsync(new WorkScheduleSearchCriteria(EmployeeId: employeeId), EmployeeScope.All);
+        Assert.Equal(ids, filtered);
+        Assert.DoesNotContain(otherId, filtered);
     }
 }
