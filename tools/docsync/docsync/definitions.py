@@ -1,13 +1,12 @@
-"""設計書の表から、コードの定数の定義(エラーコード・状態・権限ポリシー・値の集合)を読み取る。"""
+"""設計書の表から、コードの定数の定義(状態・権限ポリシー・値の集合)を読み取る。"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 import re
 
-from .parser import ERROR_CODE, OPERATION_ID, AggregateDoc, extract_tables
+from .parser import ERROR_CODE, OPERATION_ID, extract_tables
 
-ERROR_HEADERS = ["コード", "識別子", "メッセージ"]
 STATE_HEADERS = ["状態", "識別子", "DB 保存値"]
 POLICY_HEADERS = ["ポリシー", "識別子", "対象操作", "ロール"]
 # 操作を呼べるかどうかではなく、本人以外の従業員も対象にできるかどうかを決めるポリシーの表
@@ -32,13 +31,6 @@ CSHARP_KEYWORDS = {"abstract", "as", "base", "bool", "break", "byte", "case", "c
 
 
 @dataclass(frozen=True)
-class ErrorDefinition:
-    code: str
-    identifier: str
-    message: str
-
-
-@dataclass(frozen=True)
 class StateDefinition:
     name: str
     identifier: str
@@ -59,17 +51,6 @@ class ValueSetDefinition:
     identifier: str
     name: str
     values: tuple[StateDefinition, ...]
-
-
-def parse_error_definitions(text: str) -> list[ErrorDefinition]:
-    """「コード | 識別子 | メッセージ」の表をすべて集め、文書の出現順に返す。"""
-    definitions: list[ErrorDefinition] = []
-    for headers, rows in extract_tables(text):
-        if headers == ERROR_HEADERS:
-            definitions.extend(
-                ErrorDefinition(row["コード"], row["識別子"], row["メッセージ"]) for row in rows
-            )
-    return definitions
 
 
 def parse_state_definitions(text: str) -> list[StateDefinition]:
@@ -137,7 +118,3 @@ def referenced_error_codes(text: str) -> set[str]:
 
 def valid_identifier(identifier: str) -> bool:
     return bool(CSHARP_IDENTIFIER.match(identifier)) and identifier.lower() not in CSHARP_KEYWORDS
-
-
-def definitions_of(aggregate: AggregateDoc) -> tuple[list[ErrorDefinition], list[StateDefinition]]:
-    return parse_error_definitions(aggregate.text), parse_state_definitions(aggregate.text)
