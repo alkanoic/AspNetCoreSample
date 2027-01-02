@@ -28,24 +28,26 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         Assert.Equal(expectedCode, error.ErrorCode);
     }
 
-    // DT-WRK-103 登録可否。優先順(E101 → E104 → E102 → E103)を、他の条件も不成立側にして確かめる
+    // DT-WRK-103 登録可否。優先順(E101 → E105 → E104 → E107 → E102 → E103 → E106)を、他の条件も不成立側にして確かめる
     [Theory]
-    // DT-WRK-103: N | - | - | - | - | - | 不可 | WRK-E101
-    [InlineData(false, false, true, true, true, true, "WRK-E101")]
-    // DT-WRK-103: Y | N | - | - | - | - | 不可 | WRK-E105
-    [InlineData(true, false, false, false, true, false, "WRK-E105")]
-    // DT-WRK-103: Y | Y | N | - | - | - | 不可 | WRK-E104
-    [InlineData(true, true, false, false, true, false, "WRK-E104")]
-    // DT-WRK-103: Y | Y | Y | Y | - | - | 不可 | WRK-E102
-    [InlineData(true, true, true, true, true, true, "WRK-E102")]
-    // DT-WRK-103: Y | Y | Y | N | Y | - | 不可 | WRK-E103
-    [InlineData(true, true, true, false, true, true, "WRK-E103")]
-    // DT-WRK-103: Y | Y | Y | N | N | Y | 不可 | WRK-E106
-    [InlineData(true, true, true, false, false, true, "WRK-E106")]
-    // DT-WRK-103: Y | Y | Y | N | N | N | 可 | -
-    [InlineData(true, true, true, false, false, false, null)]
+    // DT-WRK-103: N | - | - | - | - | - | - | 不可 | WRK-E101
+    [InlineData(false, false, true, true, true, true, true, "WRK-E101")]
+    // DT-WRK-103: Y | N | - | - | - | - | - | 不可 | WRK-E105
+    [InlineData(true, false, false, true, false, true, false, "WRK-E105")]
+    // DT-WRK-103: Y | Y | N | - | - | - | - | 不可 | WRK-E104
+    [InlineData(true, true, false, true, false, true, false, "WRK-E104")]
+    // DT-WRK-103: Y | Y | Y | Y | - | - | - | 不可 | WRK-E107
+    [InlineData(true, true, true, true, true, true, true, "WRK-E107")]
+    // DT-WRK-103: Y | Y | Y | N | Y | - | - | 不可 | WRK-E102
+    [InlineData(true, true, true, false, true, true, true, "WRK-E102")]
+    // DT-WRK-103: Y | Y | Y | N | N | Y | - | 不可 | WRK-E103
+    [InlineData(true, true, true, false, false, true, true, "WRK-E103")]
+    // DT-WRK-103: Y | Y | Y | N | N | N | Y | 不可 | WRK-E106
+    [InlineData(true, true, true, false, false, false, true, "WRK-E106")]
+    // DT-WRK-103: Y | Y | Y | N | N | N | N | 可 | -
+    [InlineData(true, true, true, false, false, false, false, null)]
     public async Task DT_WRK_103_登録可否(
-        bool startBeforeEnd, bool endsByLatest, bool employeeExists, bool sameDayExists, bool overlapped, bool overlapsAdjacentDay,
+        bool startBeforeEnd, bool endsByLatest, bool employeeExists, bool afterRetirement, bool sameDayExists, bool overlapped, bool overlapsAdjacentDay,
         string? expectedCode)
     {
         var employeeId = employeeExists ? await CreateEmployeeAsync() : int.MaxValue;
@@ -69,6 +71,7 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
             details.Add(new WorkActualDetailInput(WorkTime.At(4, 0), WorkTime.At(6, 0)));
         }
 
+        await RetireAsync(employeeId, afterRetirement ? Date.AddDays(-1) : Date);
         Task<int> Act() => RegisterActualAsync(employeeId, Date, [.. details]);
 
         if (expectedCode is null)

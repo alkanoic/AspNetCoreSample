@@ -32,22 +32,24 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
     // DT-WRK-001 登録可否。"-" の列は、データを作れる範囲で他の条件も不成立側にして優先順位を確かめる
     // (存在しない従業員の予定は FK 制約で作れないため、E004 の行のみ「同一日の予定あり」は false)。
     [Theory]
-    // DT-WRK-001: N | - | - | - | - | - | 不可 | WRK-E001
-    [InlineData(false, false, true, true, true, true, "WRK-E001")]
-    // DT-WRK-001: Y | N | - | - | - | - | 不可 | WRK-E005
-    [InlineData(true, false, false, false, true, false, "WRK-E005")]
-    // DT-WRK-001: Y | Y | N | - | - | - | 不可 | WRK-E004
-    [InlineData(true, true, false, false, true, false, "WRK-E004")]
-    // DT-WRK-001: Y | Y | Y | Y | - | - | 不可 | WRK-E002
-    [InlineData(true, true, true, true, true, true, "WRK-E002")]
-    // DT-WRK-001: Y | Y | Y | N | Y | - | 不可 | WRK-E003
-    [InlineData(true, true, true, false, true, true, "WRK-E003")]
-    // DT-WRK-001: Y | Y | Y | N | N | Y | 不可 | WRK-E006
-    [InlineData(true, true, true, false, false, true, "WRK-E006")]
-    // DT-WRK-001: Y | Y | Y | N | N | N | 可 | -
-    [InlineData(true, true, true, false, false, false, null)]
+    // DT-WRK-001: N | - | - | - | - | - | - | 不可 | WRK-E001
+    [InlineData(false, false, true, true, true, true, true, "WRK-E001")]
+    // DT-WRK-001: Y | N | - | - | - | - | - | 不可 | WRK-E005
+    [InlineData(true, false, false, true, false, true, false, "WRK-E005")]
+    // DT-WRK-001: Y | Y | N | - | - | - | - | 不可 | WRK-E004
+    [InlineData(true, true, false, true, false, true, false, "WRK-E004")]
+    // DT-WRK-001: Y | Y | Y | Y | - | - | - | 不可 | WRK-E007
+    [InlineData(true, true, true, true, true, true, true, "WRK-E007")]
+    // DT-WRK-001: Y | Y | Y | N | Y | - | - | 不可 | WRK-E002
+    [InlineData(true, true, true, false, true, true, true, "WRK-E002")]
+    // DT-WRK-001: Y | Y | Y | N | N | Y | - | 不可 | WRK-E003
+    [InlineData(true, true, true, false, false, true, true, "WRK-E003")]
+    // DT-WRK-001: Y | Y | Y | N | N | N | Y | 不可 | WRK-E006
+    [InlineData(true, true, true, false, false, false, true, "WRK-E006")]
+    // DT-WRK-001: Y | Y | Y | N | N | N | N | 可 | -
+    [InlineData(true, true, true, false, false, false, false, null)]
     public async Task DT_WRK_001_登録可否(
-        bool startBeforeEnd, bool endsByLatest, bool employeeExists, bool sameDayExists, bool overlapped, bool overlapsAdjacentDay,
+        bool startBeforeEnd, bool endsByLatest, bool employeeExists, bool afterRetirement, bool sameDayExists, bool overlapped, bool overlapsAdjacentDay,
         string? expectedCode)
     {
         var employeeId = employeeExists ? await CreateEmployeeAsync() : int.MaxValue;
@@ -71,6 +73,7 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
             details.Add(new WorkScheduleDetailInput(WorkTime.At(4, 0), WorkTime.At(6, 0)));
         }
 
+        await RetireAsync(employeeId, afterRetirement ? Date.AddDays(-1) : Date);
         Task<int> Act() => RegisterAsync(employeeId, Date, [.. details]);
 
         if (expectedCode is null)

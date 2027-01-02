@@ -2438,6 +2438,594 @@
         ]
       }
     },
+    "/api/employees": {
+      "post": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "OP-EMP-001 登録",
+        "operationId": "Employees_Register",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language preference for the response.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ],
+              "type": "string",
+              "default": "ja-JP"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "登録内容",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterEmployeeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeErrorResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeCreated"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT": [
+              "Employee.Manage"
+            ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "OP-EMP-011 一覧取得",
+        "operationId": "Employees_List",
+        "parameters": [
+          {
+            "name": "Keyword",
+            "in": "query",
+            "description": "従業員番号か氏名の一部。省略すると絞り込まない",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "IncludeRetired",
+            "in": "query",
+            "description": "退職した従業員も含めるか",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "Page",
+            "in": "query",
+            "description": "ページ（1 から）",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "PageSize",
+            "in": "query",
+            "description": "1 ページの件数（100 まで）",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 20
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language preference for the response.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ],
+              "type": "string",
+              "default": "ja-JP"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeListResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT": [
+              "Employee.Manage"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/employees/{id}": {
+      "put": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "OP-EMP-002 変更",
+        "operationId": "Employees_Change",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "従業員 ID",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language preference for the response.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ],
+              "type": "string",
+              "default": "ja-JP"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "変更内容（排他制御用の行バージョンを含む）",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeEmployeeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeErrorResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "JWT": [
+              "Employee.Manage"
+            ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "OP-EMP-010 詳細取得",
+        "operationId": "Employees_Get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "従業員 ID",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language preference for the response.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ],
+              "type": "string",
+              "default": "ja-JP"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeDetailView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT": [
+              "Employee.Manage"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/employees/{id}/link-user": {
+      "post": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "OP-EMP-003 ユーザーの結び付け",
+        "operationId": "Employees_LinkUser",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "従業員 ID",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language preference for the response.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ],
+              "type": "string",
+              "default": "ja-JP"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "結び付けるユーザー名（排他制御用の行バージョンを含む）",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkEmployeeUserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeErrorResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "JWT": [
+              "Employee.Manage"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/employees/{id}/unlink-user": {
+      "post": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "OP-EMP-004 結び付けの解除",
+        "operationId": "Employees_UnlinkUser",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "従業員 ID",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Language preference for the response.",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ja-JP",
+                "en-US"
+              ],
+              "type": "string",
+              "default": "ja-JP"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "排他制御用の行バージョン",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeVersionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeErrorResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "JWT": [
+              "Employee.Manage"
+            ]
+          }
+        ]
+      }
+    },
     "/api/work-schedules": {
       "post": {
         "tags": [
@@ -3701,6 +4289,38 @@
           }
         }
       },
+      "ChangeEmployeeRequest": {
+        "required": [
+          "rowVersion",
+          "employeeNumber",
+          "employeeName",
+          "retirementDate"
+        ],
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "employeeNumber": {
+            "type": "string"
+          },
+          "employeeName": {
+            "type": "string"
+          },
+          "retirementDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
       "ChangePasswordByUsernameInput": {
         "required": [
           "username",
@@ -3917,6 +4537,204 @@
           }
         }
       },
+      "EmployeeCreated": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "EmployeeDetailView": {
+        "required": [
+          "id",
+          "employeeNumber",
+          "employeeName",
+          "retirementDate",
+          "loginUserName",
+          "rowVersion",
+          "createAt",
+          "createUser",
+          "updateAt",
+          "updateUser"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "employeeNumber": {
+            "type": "string"
+          },
+          "employeeName": {
+            "type": "string"
+          },
+          "retirementDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "loginUserName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "createAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createUser": {
+            "type": "string"
+          },
+          "updateAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updateUser": {
+            "type": "string"
+          }
+        },
+        "description": "OP-EMP-010 詳細取得の読み取りモデル(Entity は返さない)。"
+      },
+      "EmployeeErrorItem": {
+        "required": [
+          "code",
+          "message",
+          "field"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "field": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "EmployeeErrorResponse": {
+        "required": [
+          "errors"
+        ],
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmployeeErrorItem"
+            }
+          }
+        }
+      },
+      "EmployeeListItem": {
+        "required": [
+          "id",
+          "employeeNumber",
+          "employeeName",
+          "retirementDate",
+          "loginUserName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "employeeNumber": {
+            "type": "string"
+          },
+          "employeeName": {
+            "type": "string"
+          },
+          "retirementDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "loginUserName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "一覧の 1 行。"
+      },
+      "EmployeeListResult": {
+        "required": [
+          "totalCount",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "totalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmployeeListItem"
+            }
+          }
+        }
+      },
+      "EmployeeVersionRequest": {
+        "required": [
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ErrorModel": {
         "required": [
           "propertyName",
@@ -4059,6 +4877,26 @@
           }
         }
       },
+      "LinkEmployeeUserRequest": {
+        "required": [
+          "rowVersion",
+          "loginUserName"
+        ],
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "loginUserName": {
+            "type": "string"
+          }
+        }
+      },
       "MyPermissions": {
         "required": [
           "policies",
@@ -4109,6 +4947,21 @@
         "type": "object",
         "properties": {
           "qrCode": {
+            "type": "string"
+          }
+        }
+      },
+      "RegisterEmployeeRequest": {
+        "required": [
+          "employeeNumber",
+          "employeeName"
+        ],
+        "type": "object",
+        "properties": {
+          "employeeNumber": {
+            "type": "string"
+          },
+          "employeeName": {
             "type": "string"
           }
         }
@@ -5068,6 +5921,9 @@
     },
     {
       "name": "Me"
+    },
+    {
+      "name": "Employees"
     },
     {
       "name": "WorkSchedules"

@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AspNetCoreSample.WebApi.Features.WorkSchedules;
 
 /// <summary>
-/// DT-WRK-001 登録可否。ルールの記述順が DT の行の優先順(E001 → E005 → E004 → E002 → E003 → E006)。
+/// DT-WRK-001 登録可否。ルールの記述順が DT の行の優先順(E001 → E005 → E004 → E007 → E002 → E003 → E006)。
 /// 一意制約違反による E002 は Saver 側でも変換する(同時登録の競合対策)。
 /// </summary>
 public sealed class RegisterWorkScheduleValidator : AbstractValidator<RegisterWorkScheduleCommand>
@@ -28,6 +28,14 @@ public sealed class RegisterWorkScheduleValidator : AbstractValidator<RegisterWo
             .MustAsync((id, ct) => db.Employees.AnyAsync(e => e.Id == id, ct))
             .WithErrorCode(WorkScheduleErrors.EmployeeNotFound)
             .WithMessage(WorkScheduleErrors.EmployeeNotFoundMessage);
+
+        // 退職日より後の勤務日 (WRK-E007)
+        RuleFor(x => x)
+            .MustAsync((c, ct) => db.Employees.AnyAsync(
+                e => e.Id == c.EmployeeId && (e.RetirementDate == null || e.RetirementDate >= c.WorkDate), ct))
+            .WithName(nameof(RegisterWorkScheduleCommand.WorkDate))
+            .WithErrorCode(WorkScheduleErrors.AfterRetirement)
+            .WithMessage(WorkScheduleErrors.AfterRetirementMessage);
 
         // 同一日の予定あり (WRK-E002)
         RuleFor(x => x)

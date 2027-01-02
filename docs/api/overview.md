@@ -125,6 +125,17 @@ Authorization: Bearer <token>
 | -------- | ---- | ---- | ---- |
 | GET | `/api/me/permissions` | ログインユーザーの権限を取得する（画面のボタンの活性を決めるため） | 要 |
 
+### Employees
+
+| メソッド | パス | 概要 | 認証 |
+| -------- | ---- | ---- | ---- |
+| GET | `/api/employees` | OP-EMP-011 一覧取得 | 要（ポリシー `Employee.Manage`） |
+| POST | `/api/employees` | OP-EMP-001 登録 | 要（ポリシー `Employee.Manage`） |
+| GET | `/api/employees/{id}` | OP-EMP-010 詳細取得 | 要（ポリシー `Employee.Manage`） |
+| PUT | `/api/employees/{id}` | OP-EMP-002 変更 | 要（ポリシー `Employee.Manage`） |
+| POST | `/api/employees/{id}/link-user` | OP-EMP-003 ユーザーの結び付け | 要（ポリシー `Employee.Manage`） |
+| POST | `/api/employees/{id}/unlink-user` | OP-EMP-004 結び付けの解除 | 要（ポリシー `Employee.Manage`） |
+
 ### WorkSchedules
 
 | メソッド | パス | 概要 | 認証 |

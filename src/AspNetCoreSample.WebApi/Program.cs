@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using AspNetCoreSample.DataModel.Models;
 using AspNetCoreSample.WebApi;
 using AspNetCoreSample.WebApi.Endpoints;
+using AspNetCoreSample.WebApi.Features.Employees;
 using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 using AspNetCoreSample.WebApi.Features.WorkActuals;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
@@ -80,6 +81,7 @@ try
     builder.Services.AddScoped<EmployeeScopeResolver>();
     builder.Services.AddScoped<EmployeeScopeGuard>();
     builder.Services.AddScoped<EmployeeWorkLock>();
+    builder.Services.AddEmployees();
     builder.Services.AddWorkSchedules();
     builder.Services.AddWorkActuals();
 
@@ -121,6 +123,7 @@ try
 
     builder.Services.AddTransient<ITokenService, TokenService>();
     builder.Services.AddTransient<IKeycloakService, KeycloakService>();
+    builder.Services.AddTransient<IUserDirectory, KeycloakUserDirectory>();
     builder.Services.AddSingleton<ISharedResource, SharedResource>();
 
     var app = builder.Build();

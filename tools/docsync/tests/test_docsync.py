@@ -37,7 +37,7 @@ DOCS_ROOT = REPO_ROOT / "docs" / "design"
 class DocSyncTest(unittest.TestCase):
     def test_sample_docs_are_valid(self) -> None:
         aggregates, screens = load_docs(DOCS_ROOT)
-        self.assertEqual(2, len(aggregates))
+        self.assertEqual(3, len(aggregates))
         self.assertGreater(len(screens), 0)
         self.assertEqual([], [str(issue) for issue in check_docs(aggregates, screens)])
 
@@ -284,6 +284,7 @@ class CodeAlignmentTest(unittest.TestCase):
             docs_root = Path(temp_dir) / "design"
             shutil.copytree(self.TESTS / "WorkScheduleTest", test_root / "WorkScheduleTest")
             shutil.copytree(self.TESTS / "WorkActualTest", test_root / "WorkActualTest")
+            shutil.copytree(self.TESTS / "EmployeeTest", test_root / "EmployeeTest")
             shutil.copytree(DOCS_ROOT, docs_root)
             feature = next(test_root.rglob("WorkScheduleFeatureTest.cs"))
             document = next(docs_root.rglob("AGG-WRK-001_*.md"))
@@ -306,7 +307,7 @@ class CodeAlignmentTest(unittest.TestCase):
 
     def test_decision_table_comment_must_belong_to_a_running_test(self) -> None:
         comment = "    // DT-WRK-002: 下書き | N | 不可 | WRK-E012\n"
-        inline = '    [InlineData(true, true, false, false, true, false, "WRK-E004")]\n'
+        inline = '    [InlineData(true, true, false, true, false, true, false, "WRK-E004")]\n'
         for old, new, expected in (
             (comment, "", "対応するテストがありません"),
             (comment + "    [Fact]\n", comment, "の直前に書いてください"),
@@ -319,7 +320,7 @@ class CodeAlignmentTest(unittest.TestCase):
                 self.assertEqual(1, len(messages), messages)
                 self.assertIn(expected, messages[0])
         skipped = self._test_messages("    [Theory]\n    // DT-WRK-001: N", '    [Theory(Skip = "あとで")]\n    // DT-WRK-001: N')
-        self.assertEqual(7, len(skipped), skipped)
+        self.assertEqual(8, len(skipped), skipped)
 
 
 class DecisionCoverageTest(unittest.TestCase):
@@ -339,7 +340,7 @@ class DecisionCoverageTest(unittest.TestCase):
         cases = [
             (schedule, "| 下書き | N | 不可 | WRK-E012 |\n", "", "当てはまる行がない条件があります: DT-WRK-002 状態=下書き、明細が1件以上ある=N"),
             # 片方の値がすべて消えても、Y / N と あり / なし は組とみなす
-            (schedule, "| N | - | - | - | - | - | 不可 | WRK-E001 |\n", "", "DT-WRK-001 開始が終了より前=N、"),
+            (schedule, "| N | - | - | - | - | - | - | 不可 | WRK-E001 |\n", "", "DT-WRK-001 開始が終了より前=N、"),
             (actual, "| 予定外・超過・不足 | 200文字以内 | 可 |", "| 予定外・不足 | 200文字以内 | 可 |", "差異区分=超過、理由=200文字以内"),
             (actual, "| 予定外・超過・不足 | なし |", "| 予定外・超過 | なし |", "差異区分=不足"),
             (schedule, "| 確定 | Y | 不可 | WRK-E014 |", "| 確定 | - | 不可 | WRK-E014 |", "結果の異なる行が当てはまります: DT-WRK-003 「確定 | N | 可 | -」"),
@@ -374,6 +375,7 @@ class InvariantTest(unittest.TestCase):
             docs_root = Path(temp_dir) / "design"
             test_root = Path(temp_dir) / "tests"
             shutil.copytree(DOCS_ROOT, docs_root)
+            shutil.copytree(CodeAlignmentTest.TESTS / "EmployeeTest", test_root / "EmployeeTest")
             shutil.copytree(CodeAlignmentTest.TESTS / "WorkActualTest", test_root / "WorkActualTest")
             shutil.copytree(CodeAlignmentTest.TESTS / "WorkScheduleTest", test_root / "WorkScheduleTest")
             document = next(docs_root.rglob(f"{doc_name}_*.md"))
@@ -428,7 +430,7 @@ class GenerateTest(unittest.TestCase):
         aggregates, _ = load_docs(DOCS_ROOT)
         files, issues = generated_files(aggregates, self.CODE_ROOT, self.ROOT_NAMESPACE)
         self.assertEqual([], issues)
-        self.assertEqual(7, len(files))  # 勤務予定・勤務実績 × エラー・状態・権限 + 勤務実績の差異区分
+        self.assertEqual(9, len(files))  # 勤務予定・勤務実績 × エラー・状態・権限 + 勤務実績の差異区分 + 従業員のエラー・権限
         for path, content in files.items():
             self.assertEqual(content, path.read_text(encoding="utf-8"), str(path))
         self.assertEqual(0, docsync_main(self._generate_args(self.CODE_ROOT, check=True)))
@@ -614,7 +616,7 @@ class PolicyTest(unittest.TestCase):
         constant = "WorkSchedulePolicies.AllEmployees"
         row = "| `WorkSchedule.AllEmployees` | AllEmployees | OP-WRK-001, OP-WRK-002, OP-WRK-010, OP-WRK-011 | admin |"
         self.assertIn(row, (DOCS_ROOT / "ssot" / "aggregates" / AGG1).read_text(encoding="utf-8"))
-        resolve = f"await scopes.ResolveAsync(user, {constant})"
+        resolve = f"await scopes.ResolveAsync(user, {constant}, cancellationToken)"
         messages = self._endpoint_messages(f"ExecuteAsync(id, {resolve}", "ExecuteAsync(id, EmployeeScope.All")
         self.assertEqual([f"操作 OP-WRK-010 の対象の範囲を決めるポリシー {constant} が、設計書にあり、コードにありません"], messages)
         messages = self._endpoint_messages(
@@ -836,8 +838,8 @@ class AgreementTest(unittest.TestCase):
     def test_technical_parts_are_removed(self) -> None:
         content, issues = self._generate()
         self.assertEqual([], issues)
-        self.assertIsNone(re.search(r"WRK-E\d|OP-WRK|HTTP|WORK_SCHEDULE|ROW_VERSION|`WorkSchedule|Draft|\.md", content))
-        self.assertIn("| いいえ | 問わない | 問わない | 問わない | 問わない | 問わない | 不可 | 開始時刻は終了時刻より前にしてください |", content)
+        self.assertIsNone(re.search(r"(?:WRK|EMP)-E\d|OP-(?:WRK|EMP)|HTTP|EMPLOYEE|WORK_SCHEDULE|ROW_VERSION|`WorkSchedule|Draft|\.md", content))
+        self.assertIn("| いいえ | 問わない | 問わない | 問わない | 問わない | 問わない | 問わない | 不可 | 開始時刻は終了時刻より前にしてください |", content)
         self.assertIn("    下書き --> 確定: 確定\n", content)
         self.assertIn("確定した予定は変更できない。「確定済みの予定は変更できません」と表示する", content)
 

@@ -36,6 +36,7 @@ dotnet run --project src/AspNetCoreSample.WebApi
 
 | 業務機能（`Features/`） | パス | 設計書 |
 | ----------------------- | ---- | ------ |
+| `EmployeesEndpoints` | `/api/employees` | AGG-EMP-001 従業員 |
 | `WorkSchedulesEndpoints` | `/api/work-schedules` | AGG-WRK-001 勤務予定 |
 | `WorkActualsEndpoints` | `/api/work-actuals` | AGG-WRK-002 勤務実績 |
 

@@ -56,10 +56,18 @@ public abstract class WorkScheduleTestBase
     {
         await using var db = NewContext();
         var now = DateTime.Now;
-        var employee = new Employee { EmployeeName = name, LoginUserName = loginUserName, CreateAt = now, CreateUser = User, UpdateAt = now, UpdateUser = User };
+        var employee = new Employee { EmployeeNumber = TestEmployeeNumber.Next(), RowVersion = 1, EmployeeName = name, LoginUserName = loginUserName, CreateAt = now, CreateUser = User, UpdateAt = now, UpdateUser = User };
         db.Employees.Add(employee);
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         return employee.Id;
+    }
+
+    /// <summary>従業員に退職日を設定する。従業員がいなければ何もしない。</summary>
+    protected async Task RetireAsync(int employeeId, DateOnly retirementDate)
+    {
+        await using var db = NewContext();
+        await db.Employees.Where(e => e.Id == employeeId).ExecuteUpdateAsync(
+            s => s.SetProperty(e => e.RetirementDate, retirementDate), TestContext.Current.CancellationToken);
     }
 
     protected async Task<int> RegisterAsync(int employeeId, DateOnly date, params WorkScheduleDetailInput[] details)

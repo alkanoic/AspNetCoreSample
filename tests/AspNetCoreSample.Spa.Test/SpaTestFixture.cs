@@ -11,6 +11,7 @@ public sealed class SpaTestFixture : IAsyncLifetime
     private readonly object _logLock = new();
     private Process? _spaProcess;
     private StreamWriter? _spaLog;
+    private int _employeeCount;
 
     public string WebApiUrl => _webFactory.HostUrl;
 
@@ -36,8 +37,12 @@ public sealed class SpaTestFixture : IAsyncLifetime
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
         command.CommandText = "UPDATE employee SET login_user_name = NULL WHERE login_user_name = @loginUserName; "
-            + "INSERT INTO employee (employee_name, login_user_name, create_at, create_user, update_at, update_user) "
-            + "VALUES (@name, @loginUserName, now(), 'spa-test', now(), 'spa-test') RETURNING id";
+            + "INSERT INTO employee (employee_number, employee_name, login_user_name, row_version, create_at, create_user, update_at, update_user) "
+            + "VALUES (@number, @name, @loginUserName, 1, now(), 'spa-test', now(), 'spa-test') RETURNING id";
+        var number = command.CreateParameter();
+        number.ParameterName = "number";
+        number.Value = $"SPA-{Interlocked.Increment(ref _employeeCount)}";
+        command.Parameters.Add(number);
         var parameter = command.CreateParameter();
         parameter.ParameterName = "name";
         parameter.Value = name;

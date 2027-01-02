@@ -101,6 +101,8 @@ public partial class SampleContext : DbContext
 
             entity.HasIndex(e => e.LoginUserName, "employee_uk1").IsUnique();
 
+            entity.HasIndex(e => e.EmployeeNumber, "employee_uk2").IsUnique();
+
             entity.Property(e => e.Id)
                 .HasComment("従業員Id")
                 .HasColumnName("id");
@@ -109,23 +111,33 @@ public partial class SampleContext : DbContext
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("create_at");
             entity.Property(e => e.CreateUser)
-                .HasMaxLength(20)
+                .HasMaxLength(255)
                 .HasComment("作成ユーザー")
                 .HasColumnName("create_user");
             entity.Property(e => e.EmployeeName)
                 .HasMaxLength(100)
                 .HasComment("従業員名")
                 .HasColumnName("employee_name");
+            entity.Property(e => e.EmployeeNumber)
+                .HasMaxLength(20)
+                .HasComment("従業員番号")
+                .HasColumnName("employee_number");
             entity.Property(e => e.LoginUserName)
                 .HasMaxLength(255)
                 .HasComment("ログインユーザー名")
                 .HasColumnName("login_user_name");
+            entity.Property(e => e.RetirementDate)
+                .HasComment("退職日")
+                .HasColumnName("retirement_date");
+            entity.Property(e => e.RowVersion)
+                .HasComment("バージョン")
+                .HasColumnName("row_version");
             entity.Property(e => e.UpdateAt)
                 .HasComment("更新日時")
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("update_at");
             entity.Property(e => e.UpdateUser)
-                .HasMaxLength(20)
+                .HasMaxLength(255)
                 .HasComment("更新ユーザー")
                 .HasColumnName("update_user");
         });

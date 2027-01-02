@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AspNetCoreSample.WebApi.Features.WorkActuals;
 
 /// <summary>
-/// OP-WRK-101 の検証。ルールの記述順が検証の優先順(E101 → E105 → E104 → E102 → E103 → E106)。
+/// OP-WRK-101 の検証。ルールの記述順が検証の優先順(E101 → E105 → E104 → E107 → E102 → E103 → E106)。
 /// 一意制約違反による E102 は Saver 側でも変換する(同時登録の競合対策)。
 /// </summary>
 public sealed class RegisterWorkActualValidator : AbstractValidator<RegisterWorkActualCommand>
@@ -28,6 +28,14 @@ public sealed class RegisterWorkActualValidator : AbstractValidator<RegisterWork
             .MustAsync((id, ct) => db.Employees.AnyAsync(e => e.Id == id, ct))
             .WithErrorCode(WorkActualErrors.EmployeeNotFound)
             .WithMessage(WorkActualErrors.EmployeeNotFoundMessage);
+
+        // 退職日より後の勤務日 (WRK-E107)
+        RuleFor(x => x)
+            .MustAsync((c, ct) => db.Employees.AnyAsync(
+                e => e.Id == c.EmployeeId && (e.RetirementDate == null || e.RetirementDate >= c.WorkDate), ct))
+            .WithName(nameof(RegisterWorkActualCommand.WorkDate))
+            .WithErrorCode(WorkActualErrors.AfterRetirement)
+            .WithMessage(WorkActualErrors.AfterRetirementMessage);
 
         // 同一日の実績あり (WRK-E102)
         RuleFor(x => x)

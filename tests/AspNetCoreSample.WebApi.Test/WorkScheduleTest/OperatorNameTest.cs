@@ -95,7 +95,7 @@ public sealed class OperatorNameTest : IClassFixture<WebApplicationFactoryFixtur
         }
 
         var now = DateTime.Now;
-        var employee = new Employee { EmployeeName = "記録太郎", LoginUserName = loginUserName, CreateAt = now, CreateUser = "test", UpdateAt = now, UpdateUser = "test" };
+        var employee = new Employee { EmployeeNumber = TestEmployeeNumber.Next(), RowVersion = 1, EmployeeName = "記録太郎", LoginUserName = loginUserName, CreateAt = now, CreateUser = "test", UpdateAt = now, UpdateUser = "test" };
         db.Employees.Add(employee);
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         return employee.Id;

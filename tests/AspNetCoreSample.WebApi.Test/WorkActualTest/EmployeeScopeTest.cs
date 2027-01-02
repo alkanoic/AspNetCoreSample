@@ -9,6 +9,7 @@ using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 using AspNetCoreSample.WebApi.Features.WorkActuals;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
 using AspNetCoreSample.WebApi.Services.Keycloak.Token;
+using AspNetCoreSample.WebApi.Test.WorkScheduleTest;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -108,6 +109,31 @@ public sealed class EmployeeScopeTest : IClassFixture<WebApplicationFactoryFixtu
         Assert.Equal(HttpStatusCode.Forbidden, (await PostAsync("test", resource, unlinked, Date.AddDays(1))).StatusCode);
     }
 
+    [Theory]
+    [InlineData(Schedules)]
+    [InlineData(Actuals)]
+    public async Task 退職日の当日までは本人として操作でき_過ぎると操作できない(string resource)
+    {
+        var (own, _) = await CreateEmployeesAsync();
+        var id = await RegisterAsync("user", resource, own);
+        var today = DateOnly.FromDateTime(DateTime.Now);
+
+        await RetireAsync(own, today);
+        Assert.Equal(own, (await PermissionsAsync("user")).EmployeeId);
+        Assert.Equal((1, 1), await ListAsync("user", resource));
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync("user", HttpMethod.Get, $"api/{resource}/{id}")).StatusCode);
+
+        await RetireAsync(own, today.AddDays(-1));
+        Assert.Null((await PermissionsAsync("user")).EmployeeId);
+        Assert.Equal((0, 0), await ListAsync("user", resource));
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync("user", HttpMethod.Get, $"api/{resource}/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, await ChangeAsync("user", resource, id));
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostAsync("user", resource, own, Date.AddDays(1))).StatusCode);
+
+        // 管理者は、退職日までの勤務を後から登録できる
+        Assert.Equal(HttpStatusCode.Created, (await PostAsync("admin", resource, own, Date.AddDays(1))).StatusCode);
+    }
+
     [Fact]
     public async Task ユーザー名が分からないときは_結び付けていない従業員とも一致しない()
     {
@@ -193,12 +219,21 @@ public sealed class EmployeeScopeTest : IClassFixture<WebApplicationFactoryFixtu
         return (own.Id, other.Id);
     }
 
+    private async Task RetireAsync(int employeeId, DateOnly retirementDate)
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<SampleContext>().Employees.Where(e => e.Id == employeeId).ExecuteUpdateAsync(
+            s => s.SetProperty(e => e.RetirementDate, retirementDate), TestContext.Current.CancellationToken);
+    }
+
     private static Employee NewEmployee(string name, string? loginUserName)
     {
         var now = DateTime.Now;
         return new Employee
         {
+            EmployeeNumber = TestEmployeeNumber.Next(),
             EmployeeName = name,
+            RowVersion = 1,
             LoginUserName = loginUserName,
             CreateAt = now,
             CreateUser = "test",
