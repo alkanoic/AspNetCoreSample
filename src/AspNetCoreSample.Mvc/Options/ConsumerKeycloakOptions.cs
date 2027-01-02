@@ -10,4 +10,7 @@ public class ConsumerKeycloakOptions
     public string Authority { get; set; } = string.Empty;
     public string ClientId { get; set; } = string.Empty;
     public string ClientSecret { get; set; } = string.Empty;
+
+    /// <summary>接続先が設定されているか。Keycloak がない環境では設定せず、サンプルを使えない状態で表示する</summary>
+    public bool IsConfigured => !string.IsNullOrEmpty(Authority) && !string.IsNullOrEmpty(ClientId);
 }

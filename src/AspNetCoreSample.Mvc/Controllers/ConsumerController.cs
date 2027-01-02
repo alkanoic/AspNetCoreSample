@@ -1,9 +1,11 @@
 using AspNetCoreSample.Mvc.Logging;
+using AspNetCoreSample.Mvc.Options;
 
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace AspNetCoreSample.Mvc.Controllers;
 
@@ -19,13 +21,21 @@ public class ConsumerController : Controller
     /// <summary>Keycloak の realm Consumer に接続するスキーム</summary>
     public const string OidcScheme = "ConsumerOidc";
 
+    private readonly ConsumerKeycloakOptions _options;
+
+    public ConsumerController(IOptions<ConsumerKeycloakOptions> options)
+    {
+        _options = options.Value;
+    }
+
     [Logging]
-    public IActionResult Index() => View();
+    public IActionResult Index() => View(_options.IsConfigured);
 
     /// <summary>Keycloak の登録画面に移動する。登録とメールの確認が終わると、ログインした状態でマイページに戻る</summary>
     [Logging]
-    public IActionResult Register() =>
-        Challenge(new OpenIdConnectChallengeProperties { RedirectUri = Url.Action(nameof(MyPage)), Prompt = "create" }, OidcScheme);
+    public IActionResult Register() => !_options.IsConfigured
+        ? RedirectToAction(nameof(Index))
+        : Challenge(new OpenIdConnectChallengeProperties { RedirectUri = Url.Action(nameof(MyPage)), Prompt = "create" }, OidcScheme);
 
     /// <summary>ログインした人だけが見られるページ。ログインしていなければ、Keycloak のログイン画面に移動する</summary>
     [Authorize(AuthenticationSchemes = CookieScheme)]
