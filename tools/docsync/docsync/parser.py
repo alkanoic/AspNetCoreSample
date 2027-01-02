@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 import re
 
-# COM は、複数の画面に共通する振る舞いの組(ssot/screens-common.md)
+# COM は、共通の決まりの組(ssot/screens-common.md と ssot/updates-common.md)
 OPERATION_HEADING = re.compile(r"^###\s+((?:OP|COM)-[A-Z0-9]+-\d+)\s+(.+?)\s*$")
 SECTION_HEADING = re.compile(r"^####\s+(.+?)\s*$")
 MARKER_BEGIN = re.compile(r"<!--\s*ssot:begin\s+((?:OP|COM)-[A-Z0-9]+-\d+)#([^>]+?)\s*-->")
@@ -61,6 +61,8 @@ class AggregateDoc:
     operations: dict[str, Operation]
     # エラーコードの一覧(ssot/errors.md)のうち、この塊の節に書かれたもの
     errors: list[ErrorDefinition] = field(default_factory=list)
+    # 更新に共通の決まり(ssot/updates-common.md)
+    common: AggregateDoc | None = None
 
     @property
     def id(self) -> str:
@@ -227,15 +229,7 @@ def parse_aggregate(path: Path) -> AggregateDoc:
     return AggregateDoc(path=path, text=text, meta=meta, tables=tables, operations=operations)
 
 
-def parse_screen(path: Path) -> ScreenDoc:
-    text = path.read_text(encoding="utf-8")
-    lines = text.splitlines()
-    meta, _ = parse_frontmatter(lines)
-    operations = [
-        op.strip()
-        for op in meta.get("operations", "").strip().strip("[]").split(",")
-        if op.strip()
-    ]
+def parse_markers(path: Path, lines: list[str]) -> list[Marker]:
     markers: list[Marker] = []
     index = 0
     while index < len(lines):
@@ -264,6 +258,19 @@ def parse_screen(path: Path) -> ScreenDoc:
             )
         )
         index += 1
+    return markers
+
+
+def parse_screen(path: Path) -> ScreenDoc:
+    text = path.read_text(encoding="utf-8")
+    lines = text.splitlines()
+    meta, _ = parse_frontmatter(lines)
+    operations = [
+        op.strip()
+        for op in meta.get("operations", "").strip().strip("[]").split(",")
+        if op.strip()
+    ]
+    markers = parse_markers(path, lines)
     return ScreenDoc(path=path, text=text, meta=meta, operations=operations, markers=markers)
 
 
@@ -307,6 +314,11 @@ def load_docs(docs_root: Path) -> tuple[list[AggregateDoc], list[ScreenDoc]]:
         errors = parse_error_list(errors_path.read_text(encoding="utf-8"))
         for aggregate in aggregates:
             aggregate.errors = errors.get(aggregate.id, [])
+    updates_path = docs_root / "ssot" / "updates-common.md"
+    if updates_path.is_file():
+        updates = parse_aggregate(updates_path)
+        for aggregate in aggregates:
+            aggregate.common = updates
     common_path = docs_root / "ssot" / "screens-common.md"
     if common_path.is_file():
         common = parse_aggregate(common_path)

@@ -25,13 +25,14 @@ NOT_AGREED = "draft"
 VERSION = re.compile(r"v[0-9a-f]{8}")
 RULE_SECTION = "業務ルール"
 # 顧客に見せる節と、確認用の文書での見出し
-SECTIONS = {"目的": "目的", "用語": "用語", "関係する業務": "関係する業務", "状態遷移": "状態の流れ", "権限": "操作できる人", "不変条件": "常に守る条件"}
+SECTIONS = {"目的": "目的", "用語": "用語", "関係する業務": "関係する業務", "状態遷移": "状態の流れ", "権限": "操作できる人", "不変条件": "常に守る条件", "更新に共通の決まり": "更新に共通の決まり"}
 REQUIRED_SECTIONS = ("目的", "用語", "状態遷移", "権限")
 # 確認用の文書に出さない節。どちらにもない節は、見せ忘れに気づけるようエラーにする
 HIDDEN_SECTIONS = ("構成一覧", "値の集合", "実装への注記", "未確定事項", "操作", "関連文書")
 HIDDEN_COLUMNS = {"識別子", "DB 保存値", "ポリシー"}
 RESULT_HEADER = "結果"
 CODE_HEADER = "エラーコード"
+SSOT_MARKER = re.compile(r"^<!-- ssot:(?:begin|end)\b.*-->$")
 EXAMPLE_ID = re.compile(r"^\*\*EX-[A-Z0-9]+-\d+ 具体例\*\*")
 LINK = re.compile(r"\[([^\]]+)\]\([^)]+\)")
 # 「条件 → WRK-E001、WRK-E003」の書き方
@@ -146,6 +147,9 @@ class _Renderer:
             elif in_code:
                 output.append(MERMAID_LABEL.sub(r"\1", line))
             else:
+                if SSOT_MARKER.match(line):
+                    index += 1
+                    continue
                 line = EXAMPLE_ID.sub("**具体例**", line)  # ID はテストとの照合に使うもので、顧客には見せない
                 is_decision = bool(DT_DEFINITION.match(line)) or (is_decision and not line.strip())
                 output.append(self.replace_ids(line))

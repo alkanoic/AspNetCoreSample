@@ -151,13 +151,26 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
             .Select(times => new WorkScheduleDetailInput(WorkTime.Parse(times[0]), WorkTime.Parse(times[1])))
             .ToArray();
 
+    // OP-WRK-001/COM-UPD-001-01: 作成者と更新者に、操作した人のユーザー名を記録する。作成日時と更新日時に、登録した日時を記録する
+    // OP-WRK-001/COM-UPD-001-02: ROW_VERSION は 1 にする
+    // OP-WRK-002/COM-UPD-002-01: 更新者に操作した人のユーザー名を、更新日時に操作した日時を記録する。作成者と作成日時は変えない
+    // OP-WRK-002/COM-UPD-002-02: ROW_VERSION に 1 を加える
+    // OP-WRK-002/COM-UPD-002-03: 利用者が開いたときの ROW_VERSION と、保存するときの値が違えば、排他エラーにして何も変えない
+    // OP-WRK-003/COM-UPD-002-01: 更新者に操作した人のユーザー名を、更新日時に操作した日時を記録する。作成者と作成日時は変えない
+    // OP-WRK-003/COM-UPD-002-02: ROW_VERSION に 1 を加える
+    // OP-WRK-003/COM-UPD-002-03: 利用者が開いたときの ROW_VERSION と、保存するときの値が違えば、排他エラーにして何も変えない
+    // OP-WRK-004/COM-UPD-002-01: 更新者に操作した人のユーザー名を、更新日時に操作した日時を記録する。作成者と作成日時は変えない
+    // OP-WRK-004/COM-UPD-002-02: ROW_VERSION に 1 を加える
+    // OP-WRK-004/COM-UPD-002-03: 利用者が開いたときの ROW_VERSION と、保存するときの値が違えば、排他エラーにして何も変えない
     [Fact]
-    public async Task 変更と確定と確定解除は_更新した人と日時を記録する()
+    public async Task 登録と更新は_共通の決まりに従う()
     {
         var employeeId = await CreateEmployeeAsync();
         var id = await RegisterAsync(employeeId, Date, Morning);
 
-        await AssertRecordsUpdaterAsync(
+        await AssertCommonUpdateRulesAsync<WorkScheduleRuleException>(
+            ex => ex.ErrorCode,
+            "WRK-E011",
             async () =>
             {
                 await using var db = NewContext();
@@ -167,12 +180,15 @@ public sealed class WorkScheduleFeatureTest : WorkScheduleTestBase, IClassFixtur
             async () =>
             {
                 await using var db = NewContext();
-                var saved = await db.WorkSchedules.AsNoTracking().SingleAsync(x => x.Id == id, TestContext.Current.CancellationToken);
-                return (saved.CreateUser, saved.UpdateUser, saved.UpdateAt);
+                var saved = await db.WorkSchedules.AsNoTracking().Include(x => x.WorkScheduleDetails)
+                    .SingleAsync(x => x.Id == id, TestContext.Current.CancellationToken);
+                return new SavedRecord(
+                    saved.CreateUser, saved.CreateAt, saved.UpdateUser, saved.UpdateAt, saved.RowVersion,
+                    $"{saved.Status} {saved.ConfirmedBy} {saved.ConfirmedAt} {string.Join(',', saved.WorkScheduleDetails.Select(d => d.StartMinutes).Order())}");
             },
-            () => ChangeAsync(id, 1, Morning),
-            () => ConfirmAsync(id, 2),
-            () => UnconfirmAsync(id, 3));
+            version => ChangeAsync(id, version, Afternoon),
+            version => ConfirmAsync(id, version),
+            version => UnconfirmAsync(id, version));
     }
 
     [Fact]

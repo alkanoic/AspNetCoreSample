@@ -231,13 +231,26 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
         }
     }
 
+    // OP-WRK-101/COM-UPD-001-01: 作成者と更新者に、操作した人のユーザー名を記録する。作成日時と更新日時に、登録した日時を記録する
+    // OP-WRK-101/COM-UPD-001-02: ROW_VERSION は 1 にする
+    // OP-WRK-102/COM-UPD-002-01: 更新者に操作した人のユーザー名を、更新日時に操作した日時を記録する。作成者と作成日時は変えない
+    // OP-WRK-102/COM-UPD-002-02: ROW_VERSION に 1 を加える
+    // OP-WRK-102/COM-UPD-002-03: 利用者が開いたときの ROW_VERSION と、保存するときの値が違えば、排他エラーにして何も変えない
+    // OP-WRK-103/COM-UPD-002-01: 更新者に操作した人のユーザー名を、更新日時に操作した日時を記録する。作成者と作成日時は変えない
+    // OP-WRK-103/COM-UPD-002-02: ROW_VERSION に 1 を加える
+    // OP-WRK-103/COM-UPD-002-03: 利用者が開いたときの ROW_VERSION と、保存するときの値が違えば、排他エラーにして何も変えない
+    // OP-WRK-104/COM-UPD-002-01: 更新者に操作した人のユーザー名を、更新日時に操作した日時を記録する。作成者と作成日時は変えない
+    // OP-WRK-104/COM-UPD-002-02: ROW_VERSION に 1 を加える
+    // OP-WRK-104/COM-UPD-002-03: 利用者が開いたときの ROW_VERSION と、保存するときの値が違えば、排他エラーにして何も変えない
     [Fact]
-    public async Task 変更と確定と確定解除は_更新した人と日時を記録する()
+    public async Task 登録と更新は_共通の決まりに従う()
     {
         var employeeId = await CreateEmployeeAsync();
         var id = await RegisterActualAsync(employeeId, Date, ActualMorning);
 
-        await AssertRecordsUpdaterAsync(
+        await AssertCommonUpdateRulesAsync<WorkActualRuleException>(
+            ex => ex.ErrorCode,
+            "WRK-E111",
             async () =>
             {
                 await using var db = NewContext();
@@ -247,12 +260,15 @@ public sealed class WorkActualFeatureTest : WorkActualTestBase, IClassFixture<Db
             async () =>
             {
                 await using var db = NewContext();
-                var saved = await db.WorkActuals.AsNoTracking().SingleAsync(x => x.Id == id, TestContext.Current.CancellationToken);
-                return (saved.CreateUser, saved.UpdateUser, saved.UpdateAt);
+                var saved = await db.WorkActuals.AsNoTracking().Include(x => x.WorkActualDetails)
+                    .SingleAsync(x => x.Id == id, TestContext.Current.CancellationToken);
+                return new SavedRecord(
+                    saved.CreateUser, saved.CreateAt, saved.UpdateUser, saved.UpdateAt, saved.RowVersion,
+                    $"{saved.Status} {saved.ConfirmedBy} {saved.ConfirmedAt} {string.Join(',', saved.WorkActualDetails.Select(d => d.StartMinutes).Order())}");
             },
-            () => ChangeActualAsync(id, 1, ActualMorning),
-            () => ConfirmActualAsync(id, 2, "急な出勤"),
-            () => UnconfirmActualAsync(id, 3));
+            version => ChangeActualAsync(id, version, ActualAfternoon),
+            version => ConfirmActualAsync(id, version, "急な出勤"),
+            version => UnconfirmActualAsync(id, version));
     }
 
     [Fact]

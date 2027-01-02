@@ -8,6 +8,8 @@
 具体例の表も同じ書き方にする。「理由」の列は書かない。表に前提があれば、前提も 1 行として書く。
     // EX-WRK-002: 前提: 4 月 1 日に 22:00〜29:00 の予定があるとき
     // EX-WRK-002: 5:00〜12:00 | 登録できる
+更新に共通の決まりは、当てはまる操作ごとに書く。
+    // OP-WRK-002/COM-UPD-002-02: ROW_VERSION に 1 を加える
 """
 
 from __future__ import annotations
@@ -18,7 +20,7 @@ import re
 
 from .parser import DT_DEFINITION, ERROR_CODE, extract_tables
 
-ROW_COMMENT = re.compile(r"^\s*//\s*((?:DT|INV|EX)-[A-Z0-9]+-\d+):\s*(.*?)\s*$")
+ROW_COMMENT = re.compile(r"^\s*//\s*((?:DT|INV|EX)-[A-Z0-9]+-\d+|OP-[A-Z0-9]+-\d+/COM-[A-Z0-9]+-\d+-\d+):\s*(.*?)\s*$")
 INVARIANT_HEADING = "## 不変条件"
 INVARIANT = re.compile(r"^- (INV-[A-Z0-9]+-\d+): (\S.*?)\s*$")
 INVARIANT_ID = re.compile(r"\bINV-[A-Z0-9]+-\d+\b")

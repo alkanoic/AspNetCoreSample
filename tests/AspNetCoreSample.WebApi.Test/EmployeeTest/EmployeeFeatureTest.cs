@@ -156,14 +156,27 @@ public sealed class EmployeeFeatureTest : EmployeeTestBase, IClassFixture<DbFixt
         Assert.Equal(("テスト太郎", user, 2), (saved.EmployeeName, saved.LoginUserName, saved.RowVersion));
     }
 
+    // OP-EMP-001/COM-UPD-001-01: 作成者と更新者に、操作した人のユーザー名を記録する。作成日時と更新日時に、登録した日時を記録する
+    // OP-EMP-001/COM-UPD-001-02: ROW_VERSION は 1 にする
+    // OP-EMP-002/COM-UPD-002-01: 更新者に操作した人のユーザー名を、更新日時に操作した日時を記録する。作成者と作成日時は変えない
+    // OP-EMP-002/COM-UPD-002-02: ROW_VERSION に 1 を加える
+    // OP-EMP-002/COM-UPD-002-03: 利用者が開いたときの ROW_VERSION と、保存するときの値が違えば、排他エラーにして何も変えない
+    // OP-EMP-003/COM-UPD-002-01: 更新者に操作した人のユーザー名を、更新日時に操作した日時を記録する。作成者と作成日時は変えない
+    // OP-EMP-003/COM-UPD-002-02: ROW_VERSION に 1 を加える
+    // OP-EMP-003/COM-UPD-002-03: 利用者が開いたときの ROW_VERSION と、保存するときの値が違えば、排他エラーにして何も変えない
+    // OP-EMP-004/COM-UPD-002-01: 更新者に操作した人のユーザー名を、更新日時に操作した日時を記録する。作成者と作成日時は変えない
+    // OP-EMP-004/COM-UPD-002-02: ROW_VERSION に 1 を加える
+    // OP-EMP-004/COM-UPD-002-03: 利用者が開いたときの ROW_VERSION と、保存するときの値が違えば、排他エラーにして何も変えない
     [Fact]
-    public async Task 変更と結び付けと解除は_更新した人と日時を記録する()
+    public async Task 登録と更新は_共通の決まりに従う()
     {
         var number = TestEmployeeNumber.Next();
         var id = await RegisterEmployeeAsync(number);
         var user = NewUserName();
 
-        await AssertRecordsUpdaterAsync(
+        await AssertCommonUpdateRulesAsync<EmployeeRuleException>(
+            ex => ex.ErrorCode,
+            "EMP-E010",
             async () =>
             {
                 await using var db = NewContext();
@@ -174,11 +187,13 @@ public sealed class EmployeeFeatureTest : EmployeeTestBase, IClassFixture<DbFixt
             {
                 await using var db = NewContext();
                 var saved = await db.Employees.AsNoTracking().SingleAsync(x => x.Id == id, TestContext.Current.CancellationToken);
-                return (saved.CreateUser, saved.UpdateUser, saved.UpdateAt);
+                return new SavedRecord(
+                    saved.CreateUser, saved.CreateAt, saved.UpdateUser, saved.UpdateAt, saved.RowVersion,
+                    $"{saved.EmployeeNumber} {saved.EmployeeName} {saved.RetirementDate} {saved.LoginUserName}");
             },
-            () => ChangeEmployeeAsync(id, 1, number),
-            () => LinkUserAsync(id, 2, user, user),
-            () => UnlinkUserAsync(id, 3));
+            version => ChangeEmployeeAsync(id, version, number, "改名"),
+            version => LinkUserAsync(id, version, user, user),
+            version => UnlinkUserAsync(id, version));
     }
 
     [Fact]
