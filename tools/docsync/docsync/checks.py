@@ -37,10 +37,13 @@ from .parser import (
     parse_error_list,
     DT_DEFINITION,
     DT_ID,
+    Marker,
     OPERATION_ID,
+    Operation,
     ScreenDoc,
     extract_tables,
     get_section,
+    parse_markers,
     primary_table_name,
 )
 
@@ -67,6 +70,10 @@ CODE_MESSAGE_CONSTANTS = re.compile(
 SCREEN_ID = re.compile(r"\bSCR-[A-Z0-9]+-\d+\b")
 # 画面に共通の振る舞い(ssot/screens-common.md)
 COMMON_SECTION = "振る舞い"
+# 更新に共通の決まり(ssot/updates-common.md)。ルートのテーブルへの操作 → 当てはまる組
+COMMON_UPDATE_GROUPS = {"INSERT": "COM-UPD-001", "UPDATE": "COM-UPD-002"}
+COMMON_UPDATE_SECTION = re.compile(r"^## 更新に共通の決まり[ \t]*$(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
+COMMON_UPDATE_WORD = re.compile(r"ROW_VERSION|更新者|更新日時|作成者|作成日時|楽観排他|自分が開いた後に")
 COMMON_ITEM = re.compile(r"^- (COM-[A-Z0-9]+-\d+-\d+): (\S.*)$")
 SCREEN_SOURCE_SUFFIXES = {".vue", ".ts", ".cs", ".cshtml", ".razor"}
 SCREEN_SOURCE_EXCLUDED_DIRS = {"node_modules", ".nuxt", ".output", ".data", "bin", "obj", "dist"}
@@ -102,20 +109,24 @@ def expand_screen(
     screen: ScreenDoc, aggregates: list[AggregateDoc]
 ) -> tuple[str, list[Issue]]:
     """screen の ssot マーカーを AGG の節本文で展開したテキストを返す。"""
-    lines = screen.text.splitlines()
+    return _expand_markers(screen.path, screen.text, screen.markers, [*aggregates, *([screen.common] if screen.common else [])])
+
+
+def expand_aggregate(aggregate: AggregateDoc) -> tuple[str, list[Issue]]:
+    """塊の設計書の ssot マーカーを、更新に共通の決まりで展開したテキストを返す。"""
+    markers = parse_markers(aggregate.path, aggregate.text.splitlines())
+    return _expand_markers(aggregate.path, aggregate.text, markers, [aggregate.common] if aggregate.common else [])
+
+
+def _expand_markers(path: Path, text: str, markers: list[Marker], sources: list[AggregateDoc]) -> tuple[str, list[Issue]]:
+    lines = text.splitlines()
     issues: list[Issue] = []
     output: list[str] = []
     cursor = 0
-    sources = [*aggregates, *([screen.common] if screen.common else [])]
-    for marker in screen.markers:
+    for marker in markers:
         content = canonical_section(sources, marker.operation_id, marker.section)
         if content is None:
-            issues.append(
-                Issue(
-                    screen.path,
-                    f"参照先が見つかりません: {marker.operation_id}#{marker.section}",
-                )
-            )
+            issues.append(Issue(path, f"参照先が見つかりません: {marker.operation_id}#{marker.section}"))
             content = ""
         output.extend(lines[cursor : marker.start_line + 1])
         if content:
@@ -123,10 +134,7 @@ def expand_screen(
         output.append(lines[marker.end_line])
         cursor = marker.end_line + 1
     output.extend(lines[cursor:])
-    text = "\n".join(output)
-    if screen.text.endswith("\n"):
-        text += "\n"
-    return text, issues
+    return "\n".join(output) + ("\n" if text.endswith("\n") else ""), issues
 
 
 def _check_aggregate_ids(aggregates: list[AggregateDoc]) -> list[Issue]:
@@ -535,7 +543,7 @@ def _check_examples(aggregates: list[AggregateDoc]) -> list[Issue]:
 
 
 def _row_label(row_id: str) -> str:
-    return {"INV": "不変条件", "EX": "具体例"}.get(row_id.split("-")[0], "判定表の行")
+    return {"INV": "不変条件", "EX": "具体例", "OP": "更新に共通の決まり"}.get(row_id.split("-")[0], "判定表の行")
 
 
 def check_tests(aggregates: list[AggregateDoc], test_root: Path) -> list[Issue]:
@@ -551,6 +559,7 @@ def check_tests(aggregates: list[AggregateDoc], test_root: Path) -> list[Issue]:
         tables = parse_decision_tables(aggregate.text)
         tables.update({key: [invariant_row(sentence)] for key, sentence in parse_invariants(aggregate.text)[0]})
         tables.update(parse_examples(aggregate.text)[0])
+        tables.update({key: [invariant_row(sentence)] for key, sentence in common_update_items(aggregate).items()})
         defined.update(tables)
         if aggregate.meta.get("code-status") == "planned":
             continue  # 未実装の塊はテストもない
@@ -654,7 +663,8 @@ def _check_definitions(aggregate: AggregateDoc) -> list[Issue]:
     # 塊の設計書は <docs>/ssot/aggregates/ にある
     list_path = error_list_path(aggregate.path.parents[2])
     seen_identifiers: set[str] = set()
-    used = referenced_error_codes("\n".join(operation.sections.get("業務ルール", "") for operation in aggregate.operations.values()))
+    rules = [operation.sections.get("業務ルール", "") for operation in aggregate.operations.values()]
+    used = referenced_error_codes("\n".join([common_update_section(aggregate.text) or "", *rules]))
     for error in aggregate.errors:
         if not ERROR_CODE.fullmatch(error.code):
             issues.append(Issue(list_path, f"エラーコードの書式が不正です: {error.code}"))
@@ -689,6 +699,81 @@ def _check_definitions(aggregate: AggregateDoc) -> list[Issue]:
         for name in sorted(table - diagram):
             issues.append(Issue(aggregate.path, f"状態の表の状態が状態遷移図にありません: {name}"))
     issues.extend(_check_transitions(aggregate))
+    return issues
+
+
+def common_update_section(text: str) -> str | None:
+    match = COMMON_UPDATE_SECTION.search(text)
+    return match.group(1) if match else None
+
+
+def common_update_items(aggregate: AggregateDoc) -> dict[str, str]:
+    """この塊の操作に当てはまる、更新に共通の決まりを「操作 ID/決まりの ID」→ 本文で返す。
+
+    当てはまるかどうかは、ルートのテーブルへの操作(INSERT・UPDATE)で決める。操作を追加したときに、書き忘れが起きないようにするため。
+    """
+    items: dict[str, str] = {}
+    for operation in aggregate.operations.values() if aggregate.common else ():
+        for group_id in sorted(_common_update_groups(aggregate, operation)):
+            group = aggregate.common.operations.get(group_id)
+            for line in group.sections.get("データ更新仕様", "").splitlines() if group else ():
+                if match := COMMON_ITEM.match(line):
+                    items[f"{operation.id}/{match.group(1)}"] = match.group(2).strip()
+    return items
+
+
+def _common_update_groups(aggregate: AggregateDoc, operation: Operation) -> set[str]:
+    return {
+        group_id
+        for headers, rows in extract_tables(operation.sections.get("データ更新仕様", ""))
+        for row in rows
+        if primary_table_name(row.get("テーブル", "")) == aggregate.meta.get("root")
+        for action, group_id in COMMON_UPDATE_GROUPS.items()
+        if action in row.get("操作", "").upper()
+    }
+
+
+def _check_common_updates(aggregates: list[AggregateDoc]) -> list[Issue]:
+    """更新に共通の決まりの書式と、塊の設計書での使い方を検査する。"""
+    common = aggregates[0].common if aggregates else None
+    if common is None:
+        return [Issue(aggregates[0].path, "更新に共通の決まり(ssot/updates-common.md)がありません")] if aggregates else []
+    issues: list[Issue] = []
+    for group_id in COMMON_UPDATE_GROUPS.values():
+        group = common.operations.get(group_id)
+        lines = [line for line in group.sections.get("データ更新仕様", "").splitlines() if line.strip()] if group else []
+        if not lines:
+            issues.append(Issue(common.path, f"更新に共通の決まりがありません: {group_id}#データ更新仕様"))
+        ids = [match.group(1) if (match := COMMON_ITEM.match(line)) else "" for line in lines]
+        issues.extend(
+            Issue(common.path, f"更新に共通の決まりは「- {group_id}-01: 内容」の形で、重複しない ID で書いてください: {line}")
+            for line, item_id in zip(lines, ids)
+            if not item_id.startswith(f"{group_id}-") or ids.count(item_id) > 1
+        )
+    issues.extend(
+        Issue(common.path, f"画面や API の方式に依存する用語があります: {line} 行目 {word}")
+        for line, word in find_method_terms(common.text, AGGREGATE_ALLOWED_SECTIONS)
+    )
+    for aggregate in aggregates:
+        expanded, expand_issues = expand_aggregate(aggregate)
+        issues.extend(expand_issues)
+        if not expand_issues and expanded != aggregate.text:
+            issues.append(Issue(aggregate.path, "ssot マーカー展開が最新ではありません (docsync expand を実行してください)"))
+        for operation in aggregate.operations.values():
+            for section in ("業務ルール", "データ更新仕様", "事後条件・排他"):
+                issues.extend(
+                    Issue(aggregate.path, f"更新に共通の決まりは書かないでください(違うことだけを「- 例外: 内容」で書く): {operation.id} {line.strip()}")
+                    for line in operation.sections.get(section, "").splitlines()
+                    if COMMON_UPDATE_WORD.search(line) and not line.startswith("- 例外: ")
+                )
+        if not any("COM-UPD-002" in _common_update_groups(aggregate, operation) for operation in aggregate.operations.values()):
+            continue
+        section = common_update_section(aggregate.text) or ""
+        if "ssot:begin COM-UPD-002#業務ルール" not in section:
+            issues.append(Issue(aggregate.path, "登録済みの内容を変える操作があるため、「## 更新に共通の決まり」の節に COM-UPD-002#業務ルール を展開してください"))
+        conflict = {error.code for error in aggregate.errors if error.identifier == "ConcurrencyConflict"}
+        if not conflict or referenced_error_codes(section) != conflict:
+            issues.append(Issue(aggregate.path, "「## 更新に共通の決まり」の節に、排他エラー(識別子 ConcurrencyConflict)のコードを書いてください"))
     return issues
 
 
@@ -830,6 +915,7 @@ def check_docs(aggregates: list[AggregateDoc], screens: list[ScreenDoc]) -> list
     issues.extend(_check_tables(aggregates))
     issues.extend(_check_screens(aggregates, screens))
     issues.extend(_check_common(screens))
+    issues.extend(_check_common_updates(aggregates))
     issues.extend(check_open_items(aggregates))
     issues.extend(_check_invariants(aggregates))
     issues.extend(_check_examples(aggregates))

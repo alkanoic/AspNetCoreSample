@@ -354,6 +354,71 @@ class CodeAlignmentTest(unittest.TestCase):
                 self.assertTrue(any(expected in message for message in messages), messages)
 
 
+class CommonUpdateTest(unittest.TestCase):
+    """更新に共通の決まり(ssot/updates-common.md)と、塊の設計書・テストの照合。"""
+
+    TESTS = REPO_ROOT / "tests" / "AspNetCoreSample.WebApi.Test"
+
+    def _messages(self, name: str, old: str, new: str, with_tests: bool = False) -> list[str]:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            docs_root = Path(temp_dir) / "design"
+            shutil.copytree(DOCS_ROOT, docs_root)
+            path = docs_root / "ssot" / name
+            text = path.read_text(encoding="utf-8")
+            self.assertIn(old, text)
+            path.write_text(text.replace(old, new, 1), encoding="utf-8")
+            aggregates, screens = load_docs(docs_root)
+            issues = check_tests(aggregates, self.TESTS) if with_tests else check_docs(aggregates, screens)
+            return [issue.message for issue in issues]
+
+    def test_every_updating_operation_needs_a_test(self) -> None:
+        item = "- COM-UPD-002-02: ROW_VERSION に 1 を加える"
+        messages = self._messages("updates-common.md", item, item + "\n- COM-UPD-002-99: 新しい決まり", with_tests=True)
+        operations = [f"OP-{i}" for i in ("EMP-002", "EMP-003", "EMP-004", "WRK-002", "WRK-003", "WRK-004", "WRK-102", "WRK-103", "WRK-104")]
+        self.assertEqual([f"更新に共通の決まりに対応するテストがありません: // {op}/COM-UPD-002-99: 新しい決まり" for op in operations], messages)
+
+    def test_new_operation_needs_tests_without_declaring_it(self) -> None:
+        operation = (
+            "### OP-EMP-005 休職\n#### 業務ルール\n- 休職にする\n\n#### データ更新仕様\n| テーブル | 操作 | 内容 |\n|---|---|---|\n"
+            "| EMPLOYEE | UPDATE | 休職日を設定 |\n\n### OP-EMP-010 詳細取得\n"
+        )
+        messages = self._messages("aggregates/AGG-EMP-001_従業員.md", "### OP-EMP-010 詳細取得\n", operation, with_tests=True)
+        self.assertEqual(3, len(messages), messages)
+        self.assertTrue(all("// OP-EMP-005/COM-UPD-002-0" in message for message in messages), messages)
+
+    def test_problems_are_reported(self) -> None:
+        for name, old, new, expected in (
+            ("updates-common.md", "何も変えない。開き直してから", "上書きする。開き直してから", "展開が最新ではありません"),
+            ("updates-common.md", "- COM-UPD-002-02: ", "- COM-UPD-002-01: ", "重複しない ID で書いてください"),
+            ("updates-common.md", "ROW_VERSION に 1 を加える", "API で ROW_VERSION に 1 を加える", "方式に依存する用語"),
+            (f"aggregates/{AGG1}", "状態=確定、確定日時・確定者を設定 |", "状態=確定、更新者を設定 |", "共通の決まりは書かないでください(違うことだけを「- 例外: 内容」で書く): OP-WRK-003"),
+            (f"aggregates/{AGG1}", "<!-- ssot:begin COM-UPD-002#業務ルール -->", "<!-- ssot:begin COM-UPD-009#業務ルール -->", "参照先が見つかりません: COM-UPD-009#業務ルール"),
+            (f"aggregates/{AGG1}", "やり直しが必要なとき → WRK-E011", "やり直しが必要なとき → WRK-E010", "排他エラー(識別子 ConcurrencyConflict)のコードを書いてください"),
+            (f"aggregates/{AGG1}", "## 更新に共通の決まり\n", "## 更新\n", "COM-UPD-002#業務ルール を展開してください"),
+        ):
+            with self.subTest(expected):
+                messages = self._messages(name, old, new)
+                self.assertTrue(any(expected in message for message in messages), messages)
+        exception = self._messages(f"aggregates/{AGG1}", "#### 事後条件・排他\n- なし\n", "#### 事後条件・排他\n- 例外: 更新者を変えない\n")
+        self.assertEqual([], exception)
+
+    def test_expand_updates_aggregates_and_agreements(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            docs_root = Path(temp_dir) / "design"
+            shutil.copytree(DOCS_ROOT, docs_root)
+            common = docs_root / "ssot" / "updates-common.md"
+            common.write_text(common.read_text(encoding="utf-8").replace("何も変えない。開き直してから", "保存しない。開き直してから", 1), encoding="utf-8")
+            self.assertEqual(1, docsync_main(["expand", "--check", "--docs", str(docs_root)]))
+            self.assertEqual(0, docsync_main(["expand", "--docs", str(docs_root)]))
+            # 1 回の展開で、塊の設計書から作る合意用の文書まで反映する
+            self.assertEqual(0, docsync_main(["expand", "--check", "--docs", str(docs_root)]))
+            for path in (docs_root / "agreements").glob("AGR-*.md"):
+                text = path.read_text(encoding="utf-8")
+                self.assertIn("保存しない。開き直してから", text)
+                self.assertIn("やり直しが必要なとき。「他のユーザーにより更新されています」と表示する", text)
+                self.assertNotIn("ssot:", text)
+
+
 class DecisionCoverageTest(unittest.TestCase):
     """判定表の条件の組の漏れと重複。"""
 

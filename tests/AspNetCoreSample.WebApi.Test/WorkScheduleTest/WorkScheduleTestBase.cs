@@ -116,21 +116,38 @@ public abstract class WorkScheduleTestBase
             new ChangeWorkScheduleCommand(id, rowVersion, details, Operator, Scope), TestContext.Current.CancellationToken);
     }
 
+    /// <summary>更新に共通の決まりを確かめるための、保存済みの値。Content には、操作で変わりうる値をまとめて入れる。</summary>
+    protected sealed record SavedRecord(
+        string CreateUser, DateTime CreateAt, string UpdateUser, DateTime UpdateAt, int RowVersion, string Content);
+
     /// <summary>
-    /// 操作ごとに人を変えて、更新者と更新日時が記録され、作成者は変わらないことを確かめる。
+    /// 登録した直後の記録を確かめてから、操作ごとに、古い ROW_VERSION では何も変わらないことと、正しい ROW_VERSION での記録を確かめる。
     /// </summary>
-    protected async Task AssertRecordsUpdaterAsync(
-        Func<Task> ageUpdateAt, Func<Task<(string CreateUser, string UpdateUser, DateTime UpdateAt)>> load, params Func<Task>[] operations)
+    protected async Task AssertCommonUpdateRulesAsync<TException>(
+        Func<TException, string> errorCodeOf, string conflictCode, Func<Task> ageUpdateAt, Func<Task<SavedRecord>> load, params Func<int, Task>[] operations)
+        where TException : Exception
     {
+        var registered = await load();
+        Assert.Equal((User, User, 1), (registered.CreateUser, registered.UpdateUser, registered.RowVersion));
+        Assert.Equal(registered.CreateAt, registered.UpdateAt);
+        Assert.InRange(TimeProvider.System.GetLocalNow().DateTime - registered.CreateAt, TimeSpan.Zero, TimeSpan.FromMinutes(5));
+
         for (var i = 0; i < operations.Length; i++)
         {
             await ageUpdateAt();
+            var before = await load();
             Operator = $"operator-{i}";
-            await operations[i]();
 
-            var saved = await load();
-            Assert.Equal((User, Operator), (saved.CreateUser, saved.UpdateUser));
-            Assert.NotEqual(LongAgo, saved.UpdateAt);
+            var exception = await Assert.ThrowsAsync<TException>(() => operations[i](before.RowVersion - 1));
+            Assert.Equal(conflictCode, errorCodeOf(exception));
+            Assert.Equal(before, await load());
+
+            await operations[i](before.RowVersion);
+            var after = await load();
+            Assert.Equal((before.CreateUser, before.CreateAt), (after.CreateUser, after.CreateAt));
+            Assert.Equal((Operator, before.RowVersion + 1), (after.UpdateUser, after.RowVersion));
+            Assert.InRange(TimeProvider.System.GetLocalNow().DateTime - after.UpdateAt, TimeSpan.Zero, TimeSpan.FromMinutes(5));
+            Assert.NotEqual(before.Content, after.Content);
         }
     }
 

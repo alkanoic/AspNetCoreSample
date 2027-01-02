@@ -13,7 +13,7 @@ from .ddl import DEFAULT_HEADER, render_ddl, split_header
 from .generate import generated_files
 from .identifiers import check_identifiers, load_index
 from .abbreviations import abbreviations_path, render_abbreviations
-from .checks import Issue, check_code_root, check_docs, check_er, check_screens_impl, check_tests, expand_screen
+from .checks import Issue, check_code_root, check_docs, check_er, check_screens_impl, check_tests, expand_aggregate, expand_screen
 from .openitems import count_open, expand_index
 from .parser import ParseError, load_docs
 from .schema import check_schema
@@ -92,6 +92,17 @@ def _run_expand(args: argparse.Namespace) -> int:
     aggregates, screens = load_docs(args.docs)
     issues = []
     changed = 0
+    # 画面設計書と合意用の文書は塊の設計書から作るため、先に展開する
+    for aggregate in aggregates:
+        expanded, expand_issues = expand_aggregate(aggregate)
+        issues.extend(expand_issues)
+        if expanded != aggregate.text:
+            changed += 1
+            if args.check:
+                issues.append(Issue(aggregate.path, "ssot マーカー展開が最新ではありません"))
+            else:
+                aggregate.path.write_text(expanded, encoding="utf-8")
+                aggregate.text = expanded
     for screen in screens:
         expanded, expand_issues = expand_screen(screen, aggregates)
         issues.extend(expand_issues)
