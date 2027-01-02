@@ -98,11 +98,11 @@ Enum カラムの使用例を示すエンティティ。
 - `Policy`: ポリシー名（`PolicyName`）を保持
 - `RolePolicy`: ロールとポリシーのマッピング（複合キー: `RoleName` + `PolicyName`）
 
-### 勤務予定・勤務実績
+### 従業員・勤務予定・勤務実績
 
-`Employee`、`WorkSchedule` / `WorkScheduleDetail`、`WorkActual` / `WorkActualDetail` は、勤務予定と勤務実績の機能で使うエンティティです。項目の意味は [設計書](../design/index.md) を参照してください。
+`Employee`、`WorkSchedule` / `WorkScheduleDetail`、`WorkActual` / `WorkActualDetail` は、従業員・勤務予定・勤務実績の機能で使うエンティティです。項目の意味は [設計書](../design/index.md) を参照してください。
 
-`Employee` の `LoginUserName` は、従業員と結び付ける Keycloak のユーザー名です。設定する画面はないため、データベースに直接書き込みます。設定しない従業員のデータは、管理者だけが操作できます。手順は [従業員とログインユーザーの結び付け](../operations/employee-login.md) を参照してください。
+`Employee` の `LoginUserName` は、従業員と結び付ける Keycloak のユーザー名です。従業員の API（`/api/employees`）で設定します。設定しない従業員のデータは、管理者だけが操作できます。手順は [従業員とログインユーザーの結び付け](../operations/employee-login.md) を参照してください。
 
 ## スキーマの変更
 

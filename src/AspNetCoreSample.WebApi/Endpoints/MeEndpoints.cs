@@ -1,6 +1,7 @@
 using System.Security.Claims;
 
 using AspNetCoreSample.DataModel.Models;
+using AspNetCoreSample.WebApi.Features.EmployeeScopes;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -27,11 +28,12 @@ public static class MeEndpoints
     }
 
     /// <summary>ログインユーザーの権限を取得する（画面のボタンの活性を決めるため）</summary>
-    /// <returns>満たしている権限ポリシーの名前と、結び付いた従業員の ID（いなければ null）</returns>
+    /// <returns>満たしている権限ポリシーの名前と、本人の従業員の ID（結び付いた従業員がいないか、退職日を過ぎていれば null）</returns>
     internal static async Task<Ok<MyPermissions>> Permissions(
         ClaimsPrincipal user,
         IAuthorizationService authorization,
         SampleContext db,
+        TimeProvider timeProvider,
         CancellationToken cancellationToken)
     {
         var policies = new List<string>();
@@ -49,6 +51,7 @@ public static class MeEndpoints
             ? null
             : await db.Employees.AsNoTracking()
                 .Where(e => e.LoginUserName == userName)
+                .Where(EmployeeRetirement.NotRetired(timeProvider))
                 .Select(e => (int?)e.Id)
                 .SingleOrDefaultAsync(cancellationToken);
         return TypedResults.Ok(new MyPermissions(policies, employeeId));

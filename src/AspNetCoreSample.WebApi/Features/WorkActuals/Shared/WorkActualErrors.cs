@@ -27,6 +27,9 @@ public static class WorkActualErrors
     public const string OverlappedAdjacentDay = "WRK-E106";
     public const string OverlappedAdjacentDayMessage = "前後の日の実績と時間帯が重複しています";
 
+    public const string AfterRetirement = "WRK-E107";
+    public const string AfterRetirementMessage = "退職日より後の勤務日は登録できません";
+
     public const string AlreadyConfirmedCannotChange = "WRK-E110";
     public const string AlreadyConfirmedCannotChangeMessage = "確定済みの実績は変更できません";
 

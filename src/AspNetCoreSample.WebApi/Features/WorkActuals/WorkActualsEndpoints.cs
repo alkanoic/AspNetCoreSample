@@ -54,7 +54,7 @@ public static class WorkActualsEndpoints
         RegisterWorkActualHandler handler,
         CancellationToken cancellationToken)
     {
-        var scope = await scopes.ResolveAsync(user, WorkActualPolicies.AllEmployees);
+        var scope = await scopes.ResolveAsync(user, WorkActualPolicies.AllEmployees, cancellationToken);
         var id = await handler.HandleAsync(
             new RegisterWorkActualCommand(request.EmployeeId, request.WorkDate, request.Details, UserName(user), scope),
             cancellationToken);
@@ -73,7 +73,7 @@ public static class WorkActualsEndpoints
         ChangeWorkActualHandler handler,
         CancellationToken cancellationToken)
     {
-        var scope = await scopes.ResolveAsync(user, WorkActualPolicies.AllEmployees);
+        var scope = await scopes.ResolveAsync(user, WorkActualPolicies.AllEmployees, cancellationToken);
         await handler.HandleAsync(
             new ChangeWorkActualCommand(id, request.RowVersion, request.Details, request.Reason, UserName(user), scope), cancellationToken);
         return TypedResults.NoContent();
@@ -119,7 +119,7 @@ public static class WorkActualsEndpoints
         EmployeeScopeResolver scopes,
         GetWorkActualQuery query,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await query.ExecuteAsync(id, await scopes.ResolveAsync(user, WorkActualPolicies.AllEmployees), cancellationToken));
+        TypedResults.Ok(await query.ExecuteAsync(id, await scopes.ResolveAsync(user, WorkActualPolicies.AllEmployees, cancellationToken), cancellationToken));
 
     /// <summary>OP-WRK-111 一覧取得</summary>
     /// <param name="criteria">検索条件（期間・従業員・状態・差異区分・ページ）</param>
@@ -131,7 +131,7 @@ public static class WorkActualsEndpoints
         ListWorkActualsQuery query,
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await query.ExecuteAsync(
-            criteria, await scopes.ResolveAsync(user, WorkActualPolicies.AllEmployees), cancellationToken));
+            criteria, await scopes.ResolveAsync(user, WorkActualPolicies.AllEmployees, cancellationToken), cancellationToken));
 }
 
 public sealed record RegisterWorkActualRequest(

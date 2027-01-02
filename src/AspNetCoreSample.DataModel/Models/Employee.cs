@@ -14,6 +14,11 @@ public partial class Employee
     public int Id { get; set; }
 
     /// <summary>
+    /// 従業員番号
+    /// </summary>
+    public string EmployeeNumber { get; set; } = null!;
+
+    /// <summary>
     /// 従業員名
     /// </summary>
     public string EmployeeName { get; set; } = null!;
@@ -22,6 +27,16 @@ public partial class Employee
     /// ログインユーザー名
     /// </summary>
     public string? LoginUserName { get; set; }
+
+    /// <summary>
+    /// 退職日
+    /// </summary>
+    public DateOnly? RetirementDate { get; set; }
+
+    /// <summary>
+    /// バージョン
+    /// </summary>
+    public int RowVersion { get; set; }
 
     /// <summary>
     /// 作成日時

@@ -24,6 +24,7 @@ export const WorkScheduleErrors = {
   EmployeeNotFound: "WRK-E004",
   EndTooLate: "WRK-E005",
   OverlappedAdjacentDay: "WRK-E006",
+  AfterRetirement: "WRK-E007",
   AlreadyConfirmedCannotChange: "WRK-E010",
   ConcurrencyConflict: "WRK-E011",
   ConfirmRequiresDetail: "WRK-E012",

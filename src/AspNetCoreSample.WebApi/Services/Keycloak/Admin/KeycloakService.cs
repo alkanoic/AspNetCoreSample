@@ -15,6 +15,7 @@ namespace AspNetCoreSample.WebApi.Services.Keycloak.Admin;
 public interface IKeycloakService
 {
     ValueTask<FetchUserResponse> FetchUserAsync(FetchUserRequest fetchUserRequest, CancellationToken ct = default);
+    ValueTask<FetchUserResponse?> FindUserAsync(FetchUserRequest fetchUserRequest, CancellationToken ct = default);
     ValueTask<CreateUserResponse> CreateUserAsync(CreateUserRequest createUserRequest, CancellationToken ct = default);
     ValueTask UpdateUserAsync(string userId, UpdateUserRequest updateUserRequest, CancellationToken ct = default);
     ValueTask UpdateUserByUsernameAsync(string username, UpdateUserRequest updateUserRequest, CancellationToken ct = default);
@@ -97,7 +98,14 @@ public class KeycloakService : IKeycloakService
     /// ユーザー名からユーザー情報を取得する
     /// ユーザー名は完全一致で取得
     /// </summary>
-    public async ValueTask<FetchUserResponse> FetchUserAsync(FetchUserRequest fetchUserRequest, CancellationToken ct = default)
+    public async ValueTask<FetchUserResponse> FetchUserAsync(FetchUserRequest fetchUserRequest, CancellationToken ct = default) =>
+        await FindUserAsync(fetchUserRequest, ct) ?? throw new InvalidDataException($"fetch user fail no content");
+
+    /// <summary>
+    /// ユーザー名からユーザー情報を取得する。いなければ null
+    /// ユーザー名は完全一致で取得（大文字と小文字は区別しない）
+    /// </summary>
+    public async ValueTask<FetchUserResponse?> FindUserAsync(FetchUserRequest fetchUserRequest, CancellationToken ct = default)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, $"{_httpClient.BaseAddress}admin/realms/{_keycloakOptions.TargetRealmName}/users?exact=true&username={Uri.EscapeDataString(fetchUserRequest.Username)}");
         request.Headers.Authorization = await AdminAuthorizationAsync(ct);
@@ -108,12 +116,7 @@ public class KeycloakService : IKeycloakService
         {
             throw new InvalidDataException($"fetch user fail response detail:{content}");
         }
-        var result = JsonSerializer.Deserialize<List<FetchUserResponse>>(content, _jsonSerializerOptions)?.FirstOrDefault();
-        if (result is null)
-        {
-            throw new InvalidDataException($"fetch user fail no content");
-        }
-        return result;
+        return JsonSerializer.Deserialize<List<FetchUserResponse>>(content, _jsonSerializerOptions)?.FirstOrDefault();
     }
 
     /// <summary>

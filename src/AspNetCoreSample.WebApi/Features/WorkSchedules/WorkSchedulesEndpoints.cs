@@ -56,7 +56,7 @@ public static class WorkSchedulesEndpoints
         RegisterWorkScheduleHandler handler,
         CancellationToken cancellationToken)
     {
-        var scope = await scopes.ResolveAsync(user, WorkSchedulePolicies.AllEmployees);
+        var scope = await scopes.ResolveAsync(user, WorkSchedulePolicies.AllEmployees, cancellationToken);
         var id = await handler.HandleAsync(
             new RegisterWorkScheduleCommand(request.EmployeeId, request.WorkDate, request.Details, UserName(user), scope),
             cancellationToken);
@@ -75,7 +75,7 @@ public static class WorkSchedulesEndpoints
         ChangeWorkScheduleHandler handler,
         CancellationToken cancellationToken)
     {
-        var scope = await scopes.ResolveAsync(user, WorkSchedulePolicies.AllEmployees);
+        var scope = await scopes.ResolveAsync(user, WorkSchedulePolicies.AllEmployees, cancellationToken);
         await handler.HandleAsync(
             new ChangeWorkScheduleCommand(id, request.RowVersion, request.Details, UserName(user), scope), cancellationToken);
         return TypedResults.NoContent();
@@ -120,7 +120,7 @@ public static class WorkSchedulesEndpoints
         EmployeeScopeResolver scopes,
         GetWorkScheduleQuery query,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await query.ExecuteAsync(id, await scopes.ResolveAsync(user, WorkSchedulePolicies.AllEmployees), cancellationToken));
+        TypedResults.Ok(await query.ExecuteAsync(id, await scopes.ResolveAsync(user, WorkSchedulePolicies.AllEmployees, cancellationToken), cancellationToken));
 
     /// <summary>OP-WRK-011 一覧取得</summary>
     /// <param name="criteria">検索条件（期間・従業員・状態・ページ）</param>
@@ -132,7 +132,7 @@ public static class WorkSchedulesEndpoints
         ListWorkSchedulesQuery query,
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await query.ExecuteAsync(
-            criteria, await scopes.ResolveAsync(user, WorkSchedulePolicies.AllEmployees), cancellationToken));
+            criteria, await scopes.ResolveAsync(user, WorkSchedulePolicies.AllEmployees, cancellationToken), cancellationToken));
 }
 
 public sealed record RegisterWorkScheduleRequest(

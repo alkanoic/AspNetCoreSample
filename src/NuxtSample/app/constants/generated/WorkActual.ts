@@ -42,6 +42,7 @@ export const WorkActualErrors = {
   EmployeeNotFound: "WRK-E104",
   EndTooLate: "WRK-E105",
   OverlappedAdjacentDay: "WRK-E106",
+  AfterRetirement: "WRK-E107",
   AlreadyConfirmedCannotChange: "WRK-E110",
   ConcurrencyConflict: "WRK-E111",
   ConfirmRequiresDetail: "WRK-E112",

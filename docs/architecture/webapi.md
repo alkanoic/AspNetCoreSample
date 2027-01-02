@@ -102,7 +102,7 @@ internal static async Task<Results<Ok<TokenResponse>, BadRequest<WebApiFailRespo
 | ---- | ---- |
 | Keycloak 管理 API | `ValidateAndRun` / `Run` で共通化する。`UnauthorizedAccessException` は 401、`InvalidDataException` は 400、それ以外は 500（`WebApiFailResponse`）とする |
 | Token | 例外をすべて捕捉して警告ログを出し、400（`WebApiFailResponse`）とする |
-| 勤務予定・勤務実績 | 機能ごとの例外フィルター（`WorkScheduleExceptionEndpointFilter` / `WorkActualExceptionEndpointFilter`）で変換する。対応は下の表のとおり |
+| 勤務予定・勤務実績・従業員 | 機能ごとの例外フィルター（`WorkScheduleExceptionEndpointFilter` / `WorkActualExceptionEndpointFilter` / `EmployeeExceptionEndpointFilter`）で変換する。対応は下の表のとおり |
 | その他 | 捕捉しない。未処理の例外は 500 になる（`Simple/Exception` はこの挙動の確認用） |
 
 設計書に書いたエラーは、次の HTTP の応答にする。
@@ -111,7 +111,7 @@ internal static async Task<Results<Ok<TokenResponse>, BadRequest<WebApiFailRespo
 | -------------- | ----------- |
 | 権限エラー | 403（本文なし） |
 | 対象なしのエラー | 404（コードは `NOT_FOUND`） |
-| 排他エラー（楽観排他の不一致。`WRK-E011`・`WRK-E111`） | 409（業務エラーコードとメッセージ） |
+| 排他エラー（楽観排他の不一致。`WRK-E011`・`WRK-E111`・`EMP-E010`） | 409（業務エラーコードとメッセージ） |
 | 上記以外の業務エラー | 422（業務エラーコードとメッセージ） |
 
 - 本文の形式の誤り（例: 勤務の時刻が `HH:mm` でない）は、業務エラーではなく 400 になる。画面が送る前に確かめる。
@@ -124,7 +124,7 @@ internal static async Task<Results<Ok<TokenResponse>, BadRequest<WebApiFailRespo
 - 例外的に匿名にする操作は `.AllowAnonymous()` を付ける。
 - ロールごとの制御は `.RequireAuthorization("<ポリシー名>")` とする。ポリシーは `CustomAuthorizationPolicyProvider` が DB から動的に解決する。
 - 本人の従業員のデータだけに限る操作は、`EmployeeScopeResolver` で対象の範囲を求め、Handler か Query に渡す。更新系は `EmployeeScopeGuard` で確認し、範囲外なら 403 にする。一覧は、範囲内の行だけに絞り込む。
-- 本人かどうかは、`employee` テーブルの `login_user_name` とログインユーザー名の一致で判断する。
+- 本人かどうかは、`employee` テーブルの `login_user_name` とログインユーザー名の一致で判断する。`retirement_date` を過ぎた従業員は、本人として扱わない。退職したかどうかの判定は `EmployeeRetirement` にまとめる。
 - 画面は、ログインユーザーの権限を `GET /api/me/permissions` で取得し、押せないボタンを非活性にする。登録画面の従業員 ID の最初の値にも使う。応答は、満たすポリシーの名前と、本人の従業員 ID である。
 - `[Authorize]` 属性は使わない。
 - 操作した人のユーザー名は `ClaimsPrincipal` の `Identity.Name` から取得する。`Program.cs` の `NameClaimType` で、Keycloak のトークンの `preferred_username` を割り当てている。

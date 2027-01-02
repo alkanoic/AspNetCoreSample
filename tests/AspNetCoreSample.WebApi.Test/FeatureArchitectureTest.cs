@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 
 using AspNetCoreSample.DataModel.Models;
+using AspNetCoreSample.WebApi.Features.Employees;
 using AspNetCoreSample.WebApi.Features.WorkActuals;
 using AspNetCoreSample.WebApi.Features.WorkSchedules;
 
@@ -10,7 +11,7 @@ using NetArchTest.Rules;
 namespace AspNetCoreSample.WebApi.Test;
 
 /// <summary>
-/// 縦割りの機能単位(Features 配下の塊)のアーキテクチャ規約を検査する。勤務予定・勤務実績の両方に同じ規約を適用する。
+/// 縦割りの機能単位(Features 配下の塊)のアーキテクチャ規約を検査する。すべての塊に同じ規約を適用する。
 /// 依存方向と型の規約はアセンブリ(NetArchTest)で、コードの書き方(生 SQL・更新の置き場所)はソースで検査する。
 /// </summary>
 public sealed partial class FeatureArchitectureTest
@@ -20,6 +21,7 @@ public sealed partial class FeatureArchitectureTest
     /// <summary>機能名 → (名前空間, 型名の接頭辞)。Features/ の同名フォルダがソースの場所。</summary>
     private static readonly Dictionary<string, (string Namespace, string Prefix)> Features = new()
     {
+        ["Employees"] = (typeof(RegisterEmployeeHandler).Namespace!, "Employee"),
         ["WorkSchedules"] = (typeof(RegisterWorkScheduleHandler).Namespace!, "WorkSchedule"),
         ["WorkActuals"] = (typeof(RegisterWorkActualHandler).Namespace!, "WorkActual"),
     };
@@ -115,6 +117,11 @@ public sealed partial class FeatureArchitectureTest
     }
 
     [Theory]
+    [InlineData("Employees", "Handler")]
+    [InlineData("Employees", "Query")]
+    [InlineData("Employees", "Validator")]
+    [InlineData("Employees", "Loader")]
+    [InlineData("Employees", "Saver")]
     [InlineData("WorkSchedules", "Handler")]
     [InlineData("WorkSchedules", "Query")]
     [InlineData("WorkSchedules", "Validator")]
@@ -194,8 +201,8 @@ public sealed partial class FeatureArchitectureTest
     [MemberData(nameof(FeatureNames))]
     public void 操作フォルダの型は対応する操作の命名規約に従う(string feature)
     {
-        // OP-WRK-nnn フォルダには「Command / Validator / Handler」の 3 点が揃う(参照系は Query)
-        var operationDirs = FeatureDirectory(feature).GetDirectories("OP-WRK-*");
+        // OP-xxx-nnn フォルダには「Command / Validator / Handler」の 3 点が揃う(参照系は Query)
+        var operationDirs = FeatureDirectory(feature).GetDirectories("OP-*");
         Assert.NotEmpty(operationDirs);
         foreach (var dir in operationDirs)
         {

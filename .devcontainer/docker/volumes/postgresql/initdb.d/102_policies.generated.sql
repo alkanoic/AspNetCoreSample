@@ -5,6 +5,7 @@
 INSERT INTO policies(
     policy_name
 )VALUES
+('Employee.Manage'),
 ('WorkSchedule.Register'),
 ('WorkSchedule.Confirm'),
 ('WorkSchedule.Unconfirm'),
@@ -17,6 +18,7 @@ INSERT INTO policies(
 INSERT INTO role_policies(
     policy_name, role_name
 )VALUES
+('Employee.Manage', 'admin'),
 ('WorkSchedule.Register', 'admin'),
 ('WorkSchedule.Register', 'user'),
 ('WorkSchedule.Confirm', 'admin'),
